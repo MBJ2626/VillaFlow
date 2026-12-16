@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import tn.villaflow.app.R
@@ -46,6 +45,7 @@ import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.LoadingRow
+import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.theme.Tones
 
 private val listWidth = 560.dp
@@ -153,6 +153,16 @@ fun OperationRow(
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val decoration = if (voided) TextDecoration.LineThrough else null
+    val figures = @Composable {
+        Text(
+            amount,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (voided) muted else amountColor,
+            textDecoration = decoration
+        )
+        amountDetail()
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -172,17 +182,13 @@ fun OperationRow(
                 textDecoration = decoration
             )
             details.forEach { Explanation(it) }
+            if (isLargeText()) figures()
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                amount,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.End,
-                color = if (voided) muted else amountColor,
-                textDecoration = decoration
-            )
-            amountDetail()
+        if (!isLargeText()) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) { figures() }
         }
     }
 }

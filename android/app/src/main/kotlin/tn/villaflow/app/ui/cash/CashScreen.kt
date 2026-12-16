@@ -1,5 +1,6 @@
 package tn.villaflow.app.ui.cash
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
+import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.MonthMenu
 import tn.villaflow.app.ui.operations.OperationRow
@@ -157,19 +159,28 @@ private fun Actions(onAdd: (MovementType) -> Unit) {
                 modifier = Modifier.padding(start = 8.dp)
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val others =
             listOf(
                 MovementType.OTHER_INCOME to R.string.cash_other_income,
                 MovementType.ADJUSTMENT to R.string.cash_adjustment
-            ).forEach { (type, label) ->
-                OutlinedButton(
-                    onClick = { onAdd(type) },
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) { Text(stringResource(label), fontWeight = FontWeight.SemiBold) }
+            )
+        if (isLargeText()) {
+            others.forEach { (type, label) -> OtherAction(label, Modifier.fillMaxWidth()) { onAdd(type) } }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                others.forEach { (type, label) -> OtherAction(label, Modifier.weight(1f)) { onAdd(type) } }
             }
         }
     }
+}
+
+@Composable
+private fun OtherAction(@StringRes label: Int, modifier: Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.heightIn(min = 48.dp)
+    ) { Text(stringResource(label), fontWeight = FontWeight.SemiBold) }
 }
 
 /** Of the month shown, unlike the balance above. */

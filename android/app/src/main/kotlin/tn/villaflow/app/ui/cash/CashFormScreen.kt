@@ -44,7 +44,7 @@ import tn.villaflow.app.ui.theme.Tones
 
 private val types =
     listOf(
-        MovementType.TOP_UP to R.string.movement_top_up,
+        MovementType.TOP_UP to R.string.cash_top_up,
         MovementType.OTHER_INCOME to R.string.cash_other_income,
         MovementType.ADJUSTMENT to R.string.cash_adjustment
     )

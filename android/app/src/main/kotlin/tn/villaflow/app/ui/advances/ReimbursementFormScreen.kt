@@ -51,7 +51,7 @@ import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
-import tn.villaflow.app.ui.label
+import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.operations.AmountField
 import tn.villaflow.app.ui.operations.DateField
 import tn.villaflow.app.ui.operations.Notice
@@ -59,7 +59,9 @@ import tn.villaflow.app.ui.operations.OperationFormScreen
 import tn.villaflow.app.ui.operations.PaymentField
 import tn.villaflow.app.ui.operations.ReceiptPicker
 import tn.villaflow.app.ui.operations.SourceCard
+import tn.villaflow.app.ui.relativeTo
 import tn.villaflow.app.ui.theme.Tones
+import tn.villaflow.app.ui.villaToday
 
 @Composable
 fun ReimbursementFormScreen(
@@ -256,32 +258,42 @@ private fun Part(
                     Explanation(
                         stringResource(
                             R.string.reimbursement_remaining,
-                            advance.date.label(),
+                            advance.date.relativeTo(villaToday()),
                             formatAmount(advance.remaining)
                         )
                     )
                     if (showManager) Explanation(advance.managerName)
                 }
             }
-            if (amount != null) {
-                val description = stringResource(R.string.reimbursement_part, advance.title)
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = onChange,
-                    isError = error != null,
-                    singleLine = true,
-                    textStyle =
-                    MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.End
-                    ),
-                    keyboardOptions =
-                    KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.width(124.dp).semantics { contentDescription = description }
-                )
+            if (amount != null && !isLargeText()) {
+                PartField(advance, amount, error, Modifier.width(136.dp), onChange)
             }
+        }
+        if (amount != null && isLargeText()) {
+            PartField(advance, amount, error, Modifier.fillMaxWidth(), onChange)
         }
         ErrorMessage(error)
     }
+}
+
+@Composable
+private fun PartField(
+    advance: Advance,
+    amount: String,
+    error: AppError?,
+    modifier: Modifier,
+    onChange: (String) -> Unit
+) {
+    val description = stringResource(R.string.reimbursement_part, advance.title)
+    OutlinedTextField(
+        value = amount,
+        onValueChange = onChange,
+        isError = error != null,
+        singleLine = true,
+        textStyle =
+        MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.semantics { contentDescription = description }
+    )
 }

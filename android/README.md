@@ -55,7 +55,7 @@ adb reverse tcp:55321 tcp:55321
 ./gradlew ktlintCheck lintDebug testDebugUnitTest
 ```
 
-Deux parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`. Le premier demande une base neuve :
+Trois parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`, `CashJourneyTest` recharge la caisse, rembourse des avances, annule le tout, puis compare les soldes des 50 opérations avec le compte `controle`. Ils demandent une base neuve :
 
 ```bash
 (cd .. && supabase db reset)

@@ -45,10 +45,10 @@
 
 ## Tâches
 
-- [ ] **1. Domaine** : `Cash.kt`, `Advances.kt`, `CashForm.kt`, `ReimbursementForm.kt` ; tests JUnit
-- [ ] **2. Données** : `SupabaseCashRepository`, `SupabaseAdvanceRepository`, justificatifs, commentaires et historique communs ; tests JUnit avec réponses simulées
-- [ ] **3. Caisse** : liste, formulaire, détail, annulation ; ViewModels testés
-- [ ] **4. Avances** : liste à trois onglets, formulaire de remboursement, détail, annulation ; ViewModels testés
-- [ ] **5. Critère de sortie** : 50 opérations dans le seed, calcul manuel, test pgTAP et test sur émulateur sur les mêmes données
-- [ ] **6. Parcours** : test sur émulateur à deux comptes, captures claires et sombres
-- [ ] **7. Docs et PR** : `ROADMAP`, `DATABASE`, `TEST_PLAN`, `android/README.md`, PR vers `main`, APK de test
+- [x] **1. Domaine** : `Cash.kt`, `Advances.kt`, `CashForm.kt`, `ReimbursementForm.kt` ; tests JUnit
+- [x] **2. Données** : `SupabaseCashRepository`, `SupabaseAdvanceRepository`, justificatifs, commentaires et historique communs ; tests JUnit avec réponses simulées
+- [x] **3. Caisse** : liste, formulaire, détail, annulation ; ViewModels testés
+- [x] **4. Avances** : liste à trois onglets, formulaire de remboursement, détail, annulation ; ViewModels testés
+- [x] **5. Critère de sortie** : 50 opérations dans le seed, calcul manuel, test pgTAP et test sur émulateur sur les mêmes données
+- [x] **6. Parcours** : test sur émulateur à deux comptes, captures claires et sombres
+- [x] **7. Docs et PR** : `ROADMAP`, `DATABASE`, `TEST_PLAN`, `android/README.md`, PR vers `main`, APK de test
