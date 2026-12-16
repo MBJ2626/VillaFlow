@@ -8,14 +8,18 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
@@ -318,7 +322,12 @@ private fun PeriodDialog(period: Period, onChoose: (Period) -> Unit, onDismiss: 
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     ) {
-        DateRangePicker(picker, Modifier.weight(1f), title = null, showModeToggle = false)
+        DateRangePicker(
+            picker,
+            Modifier.weight(1f).padding(top = 16.dp),
+            title = null,
+            showModeToggle = false
+        )
     }
 }
 
@@ -484,13 +493,19 @@ private fun ExportBar(state: ReportsState, report: Report, onExport: (ExportForm
                     color = MaterialTheme.colorScheme.error
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // As high as each other when the text is large.
+            Row(
+                Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 val enabled = !report.isEmpty && state.exporting == null
                 OutlinedButton(
                     onClick = { onExport(ExportFormat.CSV) },
                     enabled = enabled,
                     shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                    colors =
+                    ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)
                 ) {
                     Text(
                         stringResource(R.string.report_export_csv),
@@ -507,7 +522,7 @@ private fun ExportBar(state: ReportsState, report: Report, onExport: (ExportForm
                         }
                     ),
                     onClick = { onExport(ExportFormat.PDF) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     enabled = enabled
                 )
             }

@@ -1,5 +1,7 @@
 package tn.villaflow.app
 
+import android.Manifest
+import android.os.Build
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -13,8 +15,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.ExternalResource
 
 /** Only for the accounts of supabase/seed.sql. */
 const val LOCAL_PASSWORD = "villaflow-local"
@@ -22,7 +26,18 @@ const val LOCAL_PASSWORD = "villaflow-local"
 /** What a person does on any screen. Runs against the local backend, see android/README.md. */
 @OptIn(ExperimentalTestApi::class)
 abstract class JourneyTest {
-    @get:Rule
+    /** Before the app opens: the question of the system would hide it. */
+    @get:Rule(order = 0)
+    val allowed =
+        object : ExternalResource() {
+            override fun before() {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+                InstrumentationRegistry.getInstrumentation().uiAutomation
+                    .grantRuntimePermission("tn.villaflow.app", Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     /** The session of a previous run, or of a manual check, is kept by the app. */
