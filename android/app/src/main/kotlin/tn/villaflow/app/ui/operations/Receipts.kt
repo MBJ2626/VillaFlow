@@ -85,8 +85,9 @@ private const val MAX_ZOOM = 5f
 private const val PDF_PAGE_WIDTH = 2000
 private val thumbnail = 88.dp
 
+/** [prominent] where the receipt is what people start with, as for an expense. */
 @Composable
-fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts) {
+fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts, prominent: Boolean = true) {
     val (importing, error) = drafts.state.collectAsStateWithLifecycle().value
     // Kept across a restart: Android may close the app while the camera is open.
     var photo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -130,20 +131,25 @@ fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts) {
                 }
             }
         }
-        Button(
-            onClick = {
-                val address = drafts.newPhoto()
-                photo = address
-                try {
-                    camera.launch(address.toUri())
-                } catch (_: ActivityNotFoundException) {
-                    drafts.noCamera()
-                }
-            },
-            enabled = !importing,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) { IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take)) }
+        val takePhoto = {
+            val address = drafts.newPhoto()
+            photo = address
+            try {
+                camera.launch(address.toUri())
+            } catch (_: ActivityNotFoundException) {
+                drafts.noCamera()
+            }
+        }
+        val cameraButton = Modifier.fillMaxWidth().heightIn(min = if (prominent) 52.dp else 48.dp)
+        if (prominent) {
+            Button(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
+                IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take))
+            }
+        } else {
+            OutlinedButton(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
+                IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take))
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },

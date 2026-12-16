@@ -1,6 +1,5 @@
 package tn.villaflow.app.ui.expenses
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,16 +47,12 @@ import tn.villaflow.app.domain.ExpenseForm
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.formatAmount
-import tn.villaflow.app.ui.components.ConfirmDialog
-import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.FormField
-import tn.villaflow.app.ui.components.LoadingRow
-import tn.villaflow.app.ui.components.PrimaryButton
-import tn.villaflow.app.ui.components.TitledScreen
 import tn.villaflow.app.ui.message
 import tn.villaflow.app.ui.operations.AmountField
 import tn.villaflow.app.ui.operations.DateField
 import tn.villaflow.app.ui.operations.Notice
+import tn.villaflow.app.ui.operations.OperationFormScreen
 import tn.villaflow.app.ui.operations.PaymentField
 import tn.villaflow.app.ui.operations.ReceiptPicker
 import tn.villaflow.app.ui.operations.SourceCard
@@ -73,55 +67,21 @@ fun ExpenseFormScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val submit by model.submit.collectAsStateWithLifecycle()
-    var leaving by rememberSaveable { mutableStateOf(false) }
-    val leave = {
-        when {
-            submit.busy || submit.done -> Unit
-            state.touched -> leaving = true
-            else -> onClose()
-        }
-    }
-    BackHandler(enabled = state.touched || submit.busy, onBack = leave)
-    LaunchedEffect(submit.done) { if (submit.done) onSaved() }
-
-    TitledScreen(
+    OperationFormScreen(
         title = stringResource(if (state.isNew) R.string.expense_new else R.string.expense_edit),
-        onBack = leave,
-        backIcon = R.drawable.ic_close,
-        backLabel = R.string.close
-    ) {
-        if (state.loadError != null) {
-            ErrorMessage(state.loadError)
-            if (state.loadError != AppError.ALREADY_VOIDED) {
-                TextButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
-            }
-        }
+        submitLabel = stringResource(if (state.isNew) R.string.expense_submit else R.string.save),
         // An edited expense must be read before it can be shown.
-        if (!state.isNew && state.original == null) {
-            if (state.loadError == null) LoadingRow()
-        } else {
-            Fields(state, model)
-            if (submit.error != AppError.INSUFFICIENT_CASH || !state.lacksCash) ErrorMessage(submit.error)
-            PrimaryButton(
-                stringResource(if (state.isNew) R.string.expense_submit else R.string.save),
-                onClick = model::submit,
-                busy = submit.busy
-            )
-        }
-    }
-    if (leaving) {
-        ConfirmDialog(
-            title = stringResource(R.string.leave_title),
-            text = stringResource(R.string.leave_text),
-            confirm = stringResource(R.string.leave_confirm),
-            dismiss = stringResource(R.string.leave_stay),
-            onConfirm = {
-                model.discard()
-                onClose()
-            },
-            onDismiss = { leaving = false }
-        )
-    }
+        ready = state.isNew || state.original != null,
+        touched = state.touched,
+        loadError = state.loadError,
+        submit = submit,
+        onLoad = model::load,
+        onSubmit = model::submit,
+        onDiscard = model::discard,
+        onClose = onClose,
+        onSaved = onSaved,
+        explained = submit.error == AppError.INSUFFICIENT_CASH && state.lacksCash
+    ) { Fields(state, model) }
 }
 
 @Composable

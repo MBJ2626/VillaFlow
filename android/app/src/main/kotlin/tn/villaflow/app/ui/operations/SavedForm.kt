@@ -1,10 +1,6 @@
 package tn.villaflow.app.ui.operations
 
 import androidx.lifecycle.SavedStateHandle
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
@@ -15,14 +11,13 @@ class SavedForm<F>(
     blank: () -> F
 ) {
     private val restored = saved.get<String>(KEY)?.let { Json.decodeFromString(serializer, it) }
-    private val mutableValue = MutableStateFlow(restored ?: blank())
-    val value: StateFlow<F> = mutableValue.asStateFlow()
     val wasRestored: Boolean = restored != null
 
-    fun update(change: F.() -> F) {
-        mutableValue.update { it.change() }
-        saved[KEY] = Json.encodeToString(serializer, mutableValue.value)
-    }
+    var value: F = restored ?: blank()
+        set(next) {
+            field = next
+            saved[KEY] = Json.encodeToString(serializer, next)
+        }
 
     private companion object {
         const val KEY = "form"

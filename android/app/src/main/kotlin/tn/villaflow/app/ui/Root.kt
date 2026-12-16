@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -41,9 +43,17 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.domain.MovementType
+import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.ui.advances.AdvancesScreen
+import tn.villaflow.app.ui.advances.ReimbursementDetailScreen
+import tn.villaflow.app.ui.advances.ReimbursementFormScreen
+import tn.villaflow.app.ui.cash.CashFormScreen
+import tn.villaflow.app.ui.cash.CashScreen
+import tn.villaflow.app.ui.cash.MovementDetailScreen
 import tn.villaflow.app.ui.categories.CategoriesScreen
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.LoadingRow
@@ -117,6 +127,16 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 /** A new expense without an id, an edit with one. */
 @Serializable private data class ExpenseEdit(val expenseId: String? = null)
 
+/** A new movement of this type without an id, an edit with one. */
+@Serializable
+private data class MovementEdit(val movementId: String? = null, val type: String = MovementType.TOP_UP.name)
+
+@Serializable private data class MovementDetail(val movementId: String)
+
+@Serializable private data class ReimbursementEdit(val reimbursementId: String? = null)
+
+@Serializable private data class ReimbursementDetail(val reimbursementId: String)
+
 private enum class Tab(val route: Any, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     HOME(Home, R.string.tab_home, R.drawable.ic_home),
     EXPENSES(Expenses, R.string.tab_expenses, R.drawable.ic_receipt),
@@ -163,8 +183,12 @@ private fun VillaNavHost(
     messages: SnackbarHostState
 ) {
     val scope = rememberCoroutineScope()
-    val added = stringResource(R.string.expense_added)
+    val resources = LocalResources.current
     val close: () -> Unit = { navigation.popBackStack() }
+    val saved: (Int?) -> Unit = { message ->
+        close()
+        if (message != null) scope.launch { messages.showSnackbar(resources.getString(message)) }
+    }
     val isOwner = session.me.role == Role.OWNER
     NavHost(navigation, startDestination = Home, Modifier.padding(insets).consumeWindowInsets(insets)) {
         composable<Home> {
@@ -179,7 +203,7 @@ private fun VillaNavHost(
         composable<Expenses> {
             ExpenseListScreen(
                 onAdd = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
-                onOpen = { navigation.navigate(ExpenseDetail(it)) { launchSingleTop = true } }
+                onOpen = { navigation.open(ExpenseDetail(it)) }
             )
         }
         composable<ExpenseDetail> { entry ->
@@ -191,17 +215,10 @@ private fun VillaNavHost(
         }
         composable<ExpenseEdit> { entry ->
             val isNew = entry.toRoute<ExpenseEdit>().expenseId == null
-            ExpenseFormScreen(
-                onClose = close,
-                onSaved = {
-                    close()
-                    if (isNew) scope.launch { messages.showSnackbar(added) }
-                }
-            )
+            ExpenseFormScreen(onClose = close, onSaved = { saved(R.string.expense_added.takeIf { isNew }) })
         }
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
-        composable<Cash> { Upcoming(Tab.CASH, R.string.soon_history) }
-        composable<Advances> { Upcoming(Tab.ADVANCES, R.string.soon_history) }
+        cashAndAdvances(navigation, close, saved)
         composable<History> { Upcoming(Tab.HISTORY, R.string.soon_history) }
         composable<Settings> {
             SettingsScreen(
@@ -219,6 +236,65 @@ private fun VillaNavHost(
         }
     }
 }
+
+/** [onSaved] closes the form and shows a message, if any. */
+private fun NavGraphBuilder.cashAndAdvances(
+    navigation: NavHostController,
+    close: () -> Unit,
+    onSaved: (Int?) -> Unit
+) {
+    composable<Cash> {
+        CashScreen(
+            onAdd = { navigation.open(MovementEdit(type = it.name)) },
+            onOpen = { movement ->
+                val origin = movement.origin
+                navigation.open(
+                    when (origin?.type) {
+                        OperationType.EXPENSE -> ExpenseDetail(origin.id)
+                        OperationType.REIMBURSEMENT -> ReimbursementDetail(origin.id)
+                        else -> MovementDetail(movement.id)
+                    }
+                )
+            }
+        )
+    }
+    composable<MovementDetail> { entry ->
+        val id = entry.toRoute<MovementDetail>().movementId
+        MovementDetailScreen(
+            onBack = dropUnlessResumed(block = close),
+            onEdit = dropUnlessResumed { navigation.navigate(MovementEdit(id)) }
+        )
+    }
+    composable<MovementEdit> { entry ->
+        val isNew = entry.toRoute<MovementEdit>().movementId == null
+        CashFormScreen(onClose = close, onSaved = { onSaved(R.string.movement_added.takeIf { isNew }) })
+    }
+    composable<Advances> {
+        AdvancesScreen(
+            onReimburse = dropUnlessResumed { navigation.navigate(ReimbursementEdit()) },
+            onOpenExpense = { navigation.open(ExpenseDetail(it)) },
+            onOpenReimbursement = { navigation.open(ReimbursementDetail(it)) }
+        )
+    }
+    composable<ReimbursementDetail> { entry ->
+        val id = entry.toRoute<ReimbursementDetail>().reimbursementId
+        ReimbursementDetailScreen(
+            onBack = dropUnlessResumed(block = close),
+            onEdit = dropUnlessResumed { navigation.navigate(ReimbursementEdit(id)) },
+            onOpenExpense = { navigation.open(ExpenseDetail(it)) }
+        )
+    }
+    composable<ReimbursementEdit> { entry ->
+        val isNew = entry.toRoute<ReimbursementEdit>().reimbursementId == null
+        ReimbursementFormScreen(
+            onClose = close,
+            onSaved = { onSaved(R.string.reimbursement_added.takeIf { isNew }) }
+        )
+    }
+}
+
+/** A second tap on the same row does not open it twice. */
+private fun NavHostController.open(route: Any) = navigate(route) { launchSingleTop = true }
 
 @Composable
 private fun Upcoming(tab: Tab, @StringRes text: Int) =

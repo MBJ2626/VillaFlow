@@ -66,7 +66,13 @@ import tn.villaflow.app.ui.villaToday
 
 /** The figure people look at first, so the largest thing on the screen. */
 @Composable
-fun AmountField(value: String, error: AppError?, takeFocus: Boolean, onChange: (String) -> Unit) {
+fun AmountField(
+    value: String,
+    error: AppError?,
+    takeFocus: Boolean,
+    help: String? = null,
+    onChange: (String) -> Unit
+) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (takeFocus) focus.requestFocus() }
     OutlinedTextField(
@@ -83,7 +89,7 @@ fun AmountField(value: String, error: AppError?, takeFocus: Boolean, onChange: (
         textStyle =
         MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End),
         isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it.message)) } },
+        supportingText = (error?.let { stringResource(it.message) } ?: help)?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
         shape = MaterialTheme.shapes.medium,
@@ -164,13 +170,7 @@ fun Notice(text: String, action: String? = null, onAction: () -> Unit = {}) {
                     start = 16.dp,
                     end = 16.dp,
                     top = 12.dp,
-                    bottom = if (action ==
-                        null
-                    ) {
-                        12.dp
-                    } else {
-                        4.dp
-                    }
+                    bottom = if (action == null) 12.dp else 4.dp
                 )
         ) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
