@@ -7,7 +7,7 @@ select no_plan();
 select set_eq(
   $$select tablename::text from pg_publication_tables
     where pubname = 'supabase_realtime' and schemaname = 'public'$$,
-  $$values ('activity_logs'), ('attachments'), ('categories'), ('comments'), ('properties'), ('property_members')$$,
+  $$values ('activity_logs'), ('attachments'), ('categories'), ('comments'), ('notifications'), ('properties'), ('property_members')$$,
   'tables that announce a change');
 
 -- Realtime checks the select policies before sending a row: without RLS, every account would get it.

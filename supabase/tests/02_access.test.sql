@@ -115,7 +115,7 @@ select t.logout();
 insert into device_tokens (user_id, fcm_token) values (t.id('manager'), 'token');
 insert into auth.sessions (id, user_id) values (gen_random_uuid(), t.id('manager'));
 insert into notifications (user_id, property_id, type, title, body)
-  values (t.id('manager'), t.id('villa'), 'expense', 't', 'b');
+  values (t.id('manager'), t.id('villa'), 'expense_created', 't', 'b');
 select t.login('owner');
 select is((remove_member(t.id('villa'), t.id('manager'))).status, 'removed', 'owner removes the manager');
 select is((select full_name from profiles where id = t.id('manager')), 'Manager', 'their name stays visible');
