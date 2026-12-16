@@ -1,8 +1,6 @@
 package tn.villaflow.app.data
 
 import java.math.BigDecimal
-import java.time.Instant
-import java.time.OffsetDateTime
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -40,9 +38,10 @@ internal data class VillaRow(
     val name: String,
     val address: String? = null,
     @SerialName("low_cash_threshold") @Serializable(with = AmountSerializer::class) val lowCashThreshold:
-    BigDecimal
+    BigDecimal,
+    @SerialName("manager_can_manage_categories") val managerCanManageCategories: Boolean = true
 ) {
-    fun toDomain() = Villa(id, name, address, lowCashThreshold)
+    fun toDomain() = Villa(id, name, address, lowCashThreshold, managerCanManageCategories)
 }
 
 @Serializable
@@ -69,5 +68,3 @@ internal data class ReceivedInvitationRow(
 ) {
     fun toDomain() = ReceivedInvitation(id, propertyName, inviterName, expiresAt.toInstant())
 }
-
-private fun String.toInstant(): Instant = OffsetDateTime.parse(this).toInstant()

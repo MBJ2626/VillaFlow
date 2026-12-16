@@ -1,0 +1,74 @@
+package tn.villaflow.app
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import org.junit.Before
+import org.junit.Rule
+
+/** What a person does on any screen. Runs against the local backend, see android/README.md. */
+@OptIn(ExperimentalTestApi::class)
+abstract class JourneyTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    /** The session of a previous run, or of a manual check, is kept by the app. */
+    @Before
+    fun startSignedOut() {
+        val settings = hasContentDescription("Paramètres")
+        compose.waitUntilAtLeastOneExists(hasText("Se connecter") or settings, 15_000)
+        if (compose.onAllNodes(settings).fetchSemanticsNodes().isNotEmpty()) signOut()
+    }
+
+    protected fun signIn(login: String, retyping: Boolean = false) {
+        waitFor("Se connecter")
+        if (retyping) {
+            compose.activityRule.scenario.recreate()
+            waitFor("Se connecter")
+        } else {
+            type("Login", login)
+        }
+        type("Mot de passe", "villaflow-local")
+        tap("Se connecter")
+    }
+
+    protected fun signOut() {
+        compose.onNodeWithContentDescription("Paramètres").performClick()
+        waitFor("Se déconnecter")
+        tap("Se déconnecter")
+        waitFor("Se déconnecter ?")
+        compose
+            .onNode(hasText("Se déconnecter") and hasAnyAncestor(isDialog()))
+            .performClick()
+        waitFor("Se connecter")
+    }
+
+    protected fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), 15_000)
+
+    protected fun type(label: String, text: String) {
+        compose.onNode(hasText(label) and hasSetTextAction()).performScrollTo().performTextInput(text)
+    }
+
+    protected fun tap(text: String) {
+        compose.onNodeWithText(text).performScrollTo().performClick()
+    }
+
+    /** For what does not scroll: the tabs, and the buttons that only have an icon. */
+    protected fun tapIcon(description: String) {
+        compose.onNodeWithContentDescription(description).performClick()
+    }
+
+    protected fun openTab(name: String) {
+        compose.onNode(hasText(name) and hasClickAction()).performClick()
+    }
+}

@@ -50,6 +50,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onEditVilla: () -> Unit,
     onInvite: () -> Unit,
+    onCategories: () -> Unit,
     model: VillaViewModel = hiltViewModel()
 ) {
     val state by model.overview.collectAsStateWithLifecycle()
@@ -63,6 +64,9 @@ fun SettingsScreen(
     TitledScreen(stringResource(R.string.settings_title), onBack) {
         VillaCard(session.villa, onEditVilla.takeIf { isOwner })
         MembersCard(session.me, state, submit, model::load, onInvite, model::removeManager)
+        SectionCard {
+            ActionRow(R.drawable.ic_label, stringResource(R.string.categories_title), onCategories)
+        }
         SectionCard {
             ActionRow(R.drawable.ic_logout, stringResource(R.string.sign_out)) { signingOut = true }
         }

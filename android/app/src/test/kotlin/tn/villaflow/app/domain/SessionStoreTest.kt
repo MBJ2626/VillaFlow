@@ -76,6 +76,19 @@ class SessionStoreTest {
     }
 
     @Test
+    fun `coming back from another app never leaves the villa screens`() = runTest {
+        val auth = FakeAuth(true)
+        val store = store(auth)
+        store.state.test {
+            assertEquals(SessionState.Ready(villa, owner), awaitItem())
+            // The stored session is read again each time the app returns to the front.
+            auth.signedIn.value = null
+            auth.signedIn.value = true
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `signing out wins over everything`() = runTest {
         val auth = FakeAuth(true)
         val store = store(auth)

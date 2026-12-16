@@ -5,7 +5,13 @@ import java.time.Instant
 
 enum class Role { OWNER, MANAGER }
 
-data class Villa(val id: String, val name: String, val address: String?, val lowCashThreshold: BigDecimal)
+data class Villa(
+    val id: String,
+    val name: String,
+    val address: String?,
+    val lowCashThreshold: BigDecimal,
+    val managerCanManageCategories: Boolean = true
+)
 
 data class Member(val userId: String, val name: String, val role: Role)
 

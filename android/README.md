@@ -11,6 +11,18 @@ Application VillaFlow : Kotlin, Jetpack Compose, Material 3, Hilt, Navigation Co
 
 `SessionStore` décide de l'écran racine : connexion, prénom, choix de la villa, ou les 5 onglets.
 
+## Justificatifs
+
+Les photos sont réduites à 2 000 px et 80 % JPEG avant l'envoi. Un fichier suit trois dossiers :
+
+| Dossier | Contenu |
+|---|---|
+| `cache/receipts/drafts` | Choisi dans le formulaire, dépense pas encore enregistrée |
+| `files/uploads` | Dépense enregistrée, envoi en attente. Android ne vide jamais ce dossier |
+| `cache/receipts/seen` | Copies déjà ouvertes, effacées à la déconnexion |
+
+`ReceiptUploadWorker` envoie chaque fichier dès que le réseau est là et réessaie seul. L'envoi attend si un autre compte est connecté sur le téléphone.
+
 ## Configuration
 
 `android/local.properties` n'est pas versionné :
@@ -43,10 +55,9 @@ adb reverse tcp:55321 tcp:55321
 ./gradlew ktlintCheck lintDebug testDebugUnitTest
 ```
 
-Le test de parcours crée une villa et invite un gérant avec les comptes `nouveau` et `invite` du seed. Il faut donc repartir d'une base neuve et d'une app déconnectée :
+Deux parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`. Le premier demande une base neuve :
 
 ```bash
 (cd .. && supabase db reset)
-adb shell pm clear tn.villaflow.app
 ./gradlew connectedDebugAndroidTest
 ```

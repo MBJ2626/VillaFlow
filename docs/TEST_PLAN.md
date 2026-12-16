@@ -57,6 +57,8 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 
 Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`.
 
+Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
+
 Deux écritures simultanées ne peuvent pas être testées avec pgTAP : `supabase/scripts/concurrency.sh` le fait sur la base locale.
 
 ## Jeux de données

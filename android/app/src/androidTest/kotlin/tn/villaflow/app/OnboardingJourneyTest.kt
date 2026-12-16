@@ -1,18 +1,9 @@
 package tn.villaflow.app
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -22,10 +13,7 @@ import org.junit.runner.RunWith
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
-class OnboardingJourneyTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+class OnboardingJourneyTest : JourneyTest() {
     @Test
     fun ownerInvitesManagerWhoSeesTheSameVilla() {
         waitFor("Se connecter")
@@ -67,38 +55,5 @@ class OnboardingJourneyTest {
         compose.onNodeWithText("Benja").assertExists()
         compose.onNodeWithText("Finir la mise en place").assertDoesNotExist()
         signOut()
-    }
-
-    private fun signIn(login: String, retyping: Boolean = false) {
-        waitFor("Se connecter")
-        if (retyping) {
-            compose.activityRule.scenario.recreate()
-            waitFor("Se connecter")
-        } else {
-            type("Login", login)
-        }
-        type("Mot de passe", "villaflow-local")
-        tap("Se connecter")
-    }
-
-    private fun signOut() {
-        compose.onNodeWithContentDescription("Paramètres").performClick()
-        waitFor("Se déconnecter")
-        tap("Se déconnecter")
-        waitFor("Se déconnecter ?")
-        compose
-            .onNode(hasText("Se déconnecter") and hasAnyAncestor(isDialog()))
-            .performClick()
-        waitFor("Se connecter")
-    }
-
-    private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), 15_000)
-
-    private fun type(label: String, text: String) {
-        compose.onNode(hasText(label) and hasSetTextAction()).performScrollTo().performTextInput(text)
-    }
-
-    private fun tap(text: String) {
-        compose.onNodeWithText(text).performScrollTo().performClick()
     }
 }
