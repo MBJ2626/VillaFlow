@@ -135,6 +135,13 @@ Aucune migration. Choix faits dans l'app :
 - **Source proposée d'un remboursement :** la caisse si elle suffit, sinon « Proprio direct ». L'app l'indique.
 - Une nouvelle invitation révoque celle qui était en attente.
 
+### Décisions de la phase 5
+
+Migration `20261218090000_realtime` : six tables rejoignent la publication `supabase_realtime`. Les tables financières n'y sont pas, car chaque opération écrit déjà une ligne dans `activity_logs`. Realtime applique les politiques de lecture : seuls les membres de la villa reçoivent le signal.
+
+- **Opérations en attente d'envoi :** l'app les compte dans les soldes et les marque « En attente ». Une opération refusée ne compte pas.
+- **Avance en attente :** elle n'est pas proposée au remboursement, le serveur ne la connaît pas encore.
+
 ### Codes d'erreur
 
 Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté app :

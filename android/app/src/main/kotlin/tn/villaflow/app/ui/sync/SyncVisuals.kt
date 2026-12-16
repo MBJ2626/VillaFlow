@@ -44,7 +44,7 @@ private val SyncStatus.icon: Int
     get() =
         when (this) {
             SyncStatus.REFUSED, SyncStatus.STALE -> R.drawable.ic_warning
-            SyncStatus.OFFLINE -> R.drawable.ic_wifi
+            SyncStatus.OFFLINE -> R.drawable.ic_cloud_off
             SyncStatus.WAITING, SyncStatus.UPDATING -> R.drawable.ic_clock
             SyncStatus.UP_TO_DATE -> R.drawable.ic_check
         }

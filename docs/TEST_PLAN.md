@@ -55,9 +55,11 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 | §5.7 Hors ligne | 17, 18 |
 | §5.1 Tableau de bord | 16 |
 
-Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`, `09_fifty_operations` (critère de sortie de la phase 4, calcul manuel écrit en tête du fichier).
+Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`, `09_fifty_operations` (critère de sortie de la phase 4, calcul manuel écrit en tête du fichier), `10_realtime` (tables annoncées).
 
-Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `CashJourneyTest` (scénarios 2, 7, 8 et 11 à deux comptes, et soldes des 50 opérations), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
+Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `CashJourneyTest` (scénarios 2, 7, 8 et 11 à deux comptes, et soldes des 50 opérations), `OfflineJourneyTest` (scénario 17, critère de sortie de la phase 5 : saisie hors ligne, une seule ligne chez l'autre membre, délai mesuré dans les deux sens), `RoomVillaStoreTest` (copie locale et file), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
+
+En JUnit : totaux de l'accueil (scénario 16), envoi ordonné, coupures et refus (scénarios 17 et 18).
 
 Deux écritures simultanées ne peuvent pas être testées avec pgTAP : `supabase/scripts/concurrency.sh` le fait sur la base locale.
 

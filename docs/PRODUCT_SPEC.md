@@ -216,6 +216,7 @@ Catégories initiales : Eau et électricité · Entretien et réparations · Pis
   - `pending` (en attente) → `synced` (confirmée par le serveur) ou `error` (refusée, ex. solde de caisse insuffisant).
 - Une opération en `error` reste visible dans un écran « À corriger » avec la raison et une action proposée (ex. passer en `manager_personal`).
 - Une opération n'est **jamais** affichée comme synchronisée avant confirmation serveur.
+- Une opération en attente compte dans les soldes affichés sur le téléphone qui l'a saisie, avec la mention « En attente ». Une opération refusée ne compte pas (décision de la phase 5).
 
 ### 5.8 Historique
 

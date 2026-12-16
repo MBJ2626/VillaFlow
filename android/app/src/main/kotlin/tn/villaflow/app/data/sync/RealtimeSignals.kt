@@ -44,7 +44,11 @@ class RealtimeSignals(private val realtime: Realtime) : ChangeSignals {
                     .launchIn(this)
             }
             // What changed before the server started listening was not announced.
-            channel.systemFlow().onEach { send(ChangeSignal.DATA) }.launchIn(this)
+            channel
+                .systemFlow()
+                .filter { it.status == "ok" }
+                .onEach { send(ChangeSignal.DATA) }
+                .launchIn(this)
             channel.status
                 .filter { it == RealtimeChannel.Status.SUBSCRIBED }
                 .onEach { send(ChangeSignal.DATA) }

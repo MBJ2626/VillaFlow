@@ -53,11 +53,11 @@
 
 ## Tâches
 
-- [ ] **1. Base** : migration `realtime`, test pgTAP `10_realtime`
-- [ ] **2. Domaine** : `VillaData` (copie et opérations en attente réunies), `Dashboard`, `Journal`, `NewOperation`, `Creator` ; tests JUnit
-- [ ] **3. Données** : Room (`cached_row`, `queued_operation`), lecture complète, signaux Realtime, état du réseau, `OutboxWorker` ; tests JUnit et sur émulateur
-- [ ] **4. Synchroniseur** : envoi, relecture, reprise, état affiché ; `SessionStore` hors ligne ; tests JUnit
-- [ ] **5. Écrans existants** branchés sur la copie locale : dépenses, caisse, avances, détails, formulaires
-- [ ] **6. Nouveaux écrans** : Accueil, Historique, Synchronisation (« À corriger »), barre d'état
-- [ ] **7. Critère de sortie** : parcours en mode avion sur émulateur, second compte en Realtime, délai mesuré ; captures claires et sombres
-- [ ] **8. Docs et PR** : `ROADMAP`, `ARCHITECTURE`, `DATABASE`, `TEST_PLAN`, `android/README.md`, PR vers `main`, APK de test
+- [x] **1. Base** : migration `realtime`, test pgTAP `10_realtime`
+- [x] **2. Domaine** : `VillaData` (copie et opérations en attente réunies), `Dashboard`, `Journal`, `NewOperation`, `Creator` ; tests JUnit
+- [x] **3. Données** : Room (`cached_row`, `queued_operation`), lecture complète, signaux Realtime, état du réseau, `OutboxWorker` ; tests JUnit et sur émulateur
+- [x] **4. Synchroniseur** : envoi, relecture, reprise, état affiché ; `SessionStore` hors ligne ; tests JUnit
+- [x] **5. Écrans existants** branchés sur la copie locale : dépenses, caisse, avances, détails, formulaires
+- [x] **6. Nouveaux écrans** : Accueil, Historique, Synchronisation (« À corriger »), barre d'état
+- [x] **7. Critère de sortie** : parcours en mode avion sur émulateur, second compte en Realtime, délai mesuré ; captures claires et sombres
+- [x] **8. Docs et PR** : `ROADMAP`, `ARCHITECTURE`, `DATABASE`, `TEST_PLAN`, `android/README.md`, PR vers `main`, APK de test
