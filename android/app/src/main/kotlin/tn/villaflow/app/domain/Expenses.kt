@@ -43,7 +43,10 @@ data class Expense(
     val authorName: String,
     val createdAt: Instant,
     val voiding: Voiding?,
-    val receiptCount: Int
+    val receiptCount: Int,
+    /** The id the phone gave it, known before the server's. */
+    val operationId: String? = null,
+    val local: LocalState? = null
 )
 
 data class ExpenseFilter(
@@ -54,7 +57,7 @@ data class ExpenseFilter(
 
 private val accents = Regex("""\p{Mn}+""")
 
-private fun String.searchable() =
+internal fun String.searchable() =
     Normalizer.normalize(this, Normalizer.Form.NFD).replace(accents, "").lowercase()
 
 fun List<Expense>.matching(filter: ExpenseFilter): List<Expense> {
@@ -70,5 +73,8 @@ fun List<Expense>.matching(filter: ExpenseFilter): List<Expense> {
 
 /** Voided expenses stay visible but never count. */
 fun List<Expense>.total(): BigDecimal = filter { it.voiding == null }.map { it.content.amount }.total()
+
+fun List<Expense>.latestFirst(): List<Expense> =
+    sortedWith(compareBy<Expense>({ it.content.date }, { it.createdAt }, { it.id }).reversed())
 
 fun List<Expense>.byDay(): List<Pair<LocalDate, List<Expense>>> = groupBy { it.content.date }.toList()

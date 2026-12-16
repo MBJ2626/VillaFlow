@@ -11,6 +11,7 @@ import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.AuthRepository
+import tn.villaflow.app.domain.CashForm
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashRepository
 import tn.villaflow.app.domain.Category
@@ -21,14 +22,19 @@ import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseContent
+import tn.villaflow.app.domain.ExpenseForm
 import tn.villaflow.app.domain.ExpenseRepository
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.LoggedChange
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.MovementContent
 import tn.villaflow.app.domain.MovementType
+import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationRepository
 import tn.villaflow.app.domain.PendingReceipt
+import tn.villaflow.app.domain.QueueState
+import tn.villaflow.app.domain.QueuedOperation
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
@@ -36,12 +42,14 @@ import tn.villaflow.app.domain.ReceivedInvitation
 import tn.villaflow.app.domain.RecentExpense
 import tn.villaflow.app.domain.Reimbursement
 import tn.villaflow.app.domain.ReimbursementContent
+import tn.villaflow.app.domain.ReimbursementForm
 import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.domain.VillaRepository
+import tn.villaflow.app.domain.VillaSnapshot
 import tn.villaflow.app.domain.Voiding
 
 val villa = Villa("villa", "Villa Yasmine", "Hammamet", BigDecimal("200.000"))
@@ -136,6 +144,59 @@ fun reimbursement(
     voidReason = null,
     parts = parts.map { (advance, amount) -> ReimbursementPart(advance, "expense-$advance", advance, amount) }
 )
+
+fun snapshot(
+    members: List<Member> = listOf(owner, manager),
+    categories: List<Category> = emptyList(),
+    expenses: List<Expense> = emptyList(),
+    movements: List<CashMovement> = emptyList(),
+    advances: List<Advance> = emptyList(),
+    reimbursements: List<Reimbursement> = emptyList(),
+    changes: List<LoggedChange> = emptyList()
+) = VillaSnapshot(
+    members,
+    null,
+    categories,
+    expenses,
+    movements,
+    advances,
+    reimbursements,
+    changes,
+    emptyMap(),
+    emptyMap(),
+    Instant.parse("2026-12-16T09:00:00Z")
+)
+
+fun newExpense(
+    id: String,
+    amount: String,
+    source: FundingSource = FundingSource.CASHBOX,
+    day: Int = 10,
+    receipts: List<DraftReceipt> = emptyList()
+) = NewOperation.OfExpense(
+    ExpenseForm(
+        id,
+        LocalDate.of(2026, 12, day).toString(),
+        amount,
+        id,
+        "category",
+        source,
+        receipts = receipts
+    )
+)
+
+fun newMovement(id: String, amount: String) =
+    NewOperation.OfMovement(CashForm(id, "2026-12-10", amount = amount))
+
+fun newReimbursement(id: String, amount: String, parts: Map<String, String>) =
+    NewOperation.OfReimbursement(ReimbursementForm(id, "2026-12-10", amount, parts = parts))
+
+fun queued(
+    operation: NewOperation,
+    state: QueueState = QueueState.PENDING,
+    user: Member = owner,
+    error: AppError? = null
+) = QueuedOperation(operation, villa.id, user.userId, Instant.parse("2026-12-16T09:00:00Z"), state, error)
 
 /** Records calls, and fails the next one when [failure] is set. */
 open class Recorder {
