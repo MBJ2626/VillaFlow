@@ -3,6 +3,7 @@ package tn.villaflow.app.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -43,11 +45,14 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.domain.ListedOperation
 import tn.villaflow.app.domain.MovementType
+import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.SyncState
 import tn.villaflow.app.ui.advances.AdvancesScreen
 import tn.villaflow.app.ui.advances.ReimbursementDetailScreen
 import tn.villaflow.app.ui.advances.ReimbursementFormScreen
@@ -62,8 +67,9 @@ import tn.villaflow.app.ui.components.TitledScreen
 import tn.villaflow.app.ui.expenses.ExpenseDetailScreen
 import tn.villaflow.app.ui.expenses.ExpenseFormScreen
 import tn.villaflow.app.ui.expenses.ExpenseListScreen
+import tn.villaflow.app.ui.history.HistoryScreen
+import tn.villaflow.app.ui.home.HomeActions
 import tn.villaflow.app.ui.home.HomeScreen
-import tn.villaflow.app.ui.home.UpcomingScreen
 import tn.villaflow.app.ui.login.LoginScreen
 import tn.villaflow.app.ui.onboarding.NameScreen
 import tn.villaflow.app.ui.onboarding.VillaChoiceScreen
@@ -71,6 +77,9 @@ import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
+import tn.villaflow.app.ui.sync.SyncScreen
+import tn.villaflow.app.ui.sync.SyncStrip
+import tn.villaflow.app.ui.sync.SyncViewModel
 
 /** The session alone decides which part of the app is visible. */
 @Composable
@@ -122,18 +131,25 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object Categories
 
+@Serializable private data object Sync
+
 @Serializable private data class ExpenseDetail(val expenseId: String)
 
-/** A new expense without an id, an edit with one. */
-@Serializable private data class ExpenseEdit(val expenseId: String? = null)
+/** A new expense without an id, an edit with one. [queuedId] is one the server refused. */
+@Serializable private data class ExpenseEdit(val expenseId: String? = null, val queuedId: String? = null)
 
 /** A new movement of this type without an id, an edit with one. */
 @Serializable
-private data class MovementEdit(val movementId: String? = null, val type: String = MovementType.TOP_UP.name)
+private data class MovementEdit(
+    val movementId: String? = null,
+    val type: String = MovementType.TOP_UP.name,
+    val queuedId: String? = null
+)
 
 @Serializable private data class MovementDetail(val movementId: String)
 
-@Serializable private data class ReimbursementEdit(val reimbursementId: String? = null)
+@Serializable
+private data class ReimbursementEdit(val reimbursementId: String? = null, val queuedId: String? = null)
 
 @Serializable private data class ReimbursementDetail(val reimbursementId: String)
 
@@ -146,7 +162,8 @@ private enum class Tab(val route: Any, @param:StringRes val label: Int, @param:D
 }
 
 @Composable
-private fun VillaNavigation(session: SessionState.Ready) {
+private fun VillaNavigation(session: SessionState.Ready, model: SyncViewModel = hiltViewModel()) {
+    val sync by model.state.collectAsStateWithLifecycle()
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
     val selected = Tab.entries.firstOrNull { entry?.destination?.hasRoute(it.route::class) == true }
@@ -154,10 +171,18 @@ private fun VillaNavigation(session: SessionState.Ready) {
     Scaffold(
         // Above the add button, which stays usable.
         snackbarHost = { SnackbarHost(messages, Modifier.padding(bottom = 72.dp)) },
-        bottomBar = { if (selected != null) TabBar(selected) { navigation.openTab(it) } },
+        bottomBar = {
+            if (selected != null) {
+                Column {
+                    // The home screen says it next to its title.
+                    if (selected != Tab.HOME) SyncStrip(sync.sync) { navigation.open(Sync) }
+                    TabBar(selected) { navigation.openTab(it) }
+                }
+            }
+        },
         contentWindowInsets = WindowInsets(0)
     ) { insets ->
-        VillaNavHost(navigation, session, insets, messages)
+        VillaNavHost(navigation, session, sync.sync, insets, messages)
     }
 }
 
@@ -179,14 +204,16 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
 private fun VillaNavHost(
     navigation: NavHostController,
     session: SessionState.Ready,
+    sync: SyncState,
     insets: PaddingValues,
     messages: SnackbarHostState
 ) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val close: () -> Unit = { navigation.popBackStack() }
-    val saved: (Int?) -> Unit = { message ->
+    val saved: (Int?, Boolean) -> Unit = { added, sent ->
         close()
+        val message = if (sent) added else R.string.saved_offline
         if (message != null) scope.launch { messages.showSnackbar(resources.getString(message)) }
     }
     val isOwner = session.me.role == Role.OWNER
@@ -194,10 +221,18 @@ private fun VillaNavHost(
         composable<Home> {
             HomeScreen(
                 session,
-                onSettings = dropUnlessResumed { navigation.navigate(Settings) },
-                onOpenCashbox = dropUnlessResumed { navigation.navigate(OpeningBalance) },
-                onInvite = dropUnlessResumed { navigation.navigate(Invite) },
-                onAddExpense = dropUnlessResumed { navigation.navigate(ExpenseEdit()) }
+                sync,
+                HomeActions(
+                    onSettings = dropUnlessResumed { navigation.navigate(Settings) },
+                    onSync = dropUnlessResumed { navigation.navigate(Sync) },
+                    onOpenCashbox = dropUnlessResumed { navigation.navigate(OpeningBalance) },
+                    onInvite = dropUnlessResumed { navigation.navigate(Invite) },
+                    onAddExpense = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
+                    onCash = { navigation.openTab(Tab.CASH) },
+                    onAdvances = { navigation.openTab(Tab.ADVANCES) },
+                    onHistory = { navigation.openTab(Tab.HISTORY) },
+                    onOpen = { navigation.open(it.detail()) }
+                )
             )
         }
         composable<Expenses> {
@@ -215,11 +250,19 @@ private fun VillaNavHost(
         }
         composable<ExpenseEdit> { entry ->
             val isNew = entry.toRoute<ExpenseEdit>().expenseId == null
-            ExpenseFormScreen(onClose = close, onSaved = { saved(R.string.expense_added.takeIf { isNew }) })
+            ExpenseFormScreen(onClose = close, onSaved = {
+                saved(R.string.expense_added.takeIf { isNew }, it)
+            })
         }
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         cashAndAdvances(navigation, close, saved)
-        composable<History> { Upcoming(Tab.HISTORY, R.string.soon_history) }
+        composable<History> { HistoryScreen(onOpen = { navigation.open(it.detail()) }) }
+        composable<Sync> {
+            SyncScreen(
+                onBack = dropUnlessResumed(block = close),
+                onEdit = { navigation.open(it.correction()) }
+            )
+        }
         composable<Settings> {
             SettingsScreen(
                 session,
@@ -241,7 +284,7 @@ private fun VillaNavHost(
 private fun NavGraphBuilder.cashAndAdvances(
     navigation: NavHostController,
     close: () -> Unit,
-    onSaved: (Int?) -> Unit
+    onSaved: (Int?, Boolean) -> Unit
 ) {
     composable<Cash> {
         CashScreen(
@@ -267,7 +310,7 @@ private fun NavGraphBuilder.cashAndAdvances(
     }
     composable<MovementEdit> { entry ->
         val isNew = entry.toRoute<MovementEdit>().movementId == null
-        CashFormScreen(onClose = close, onSaved = { onSaved(R.string.movement_added.takeIf { isNew }) })
+        CashFormScreen(onClose = close, onSaved = { onSaved(R.string.movement_added.takeIf { isNew }, it) })
     }
     composable<Advances> {
         AdvancesScreen(
@@ -288,7 +331,7 @@ private fun NavGraphBuilder.cashAndAdvances(
         val isNew = entry.toRoute<ReimbursementEdit>().reimbursementId == null
         ReimbursementFormScreen(
             onClose = close,
-            onSaved = { onSaved(R.string.reimbursement_added.takeIf { isNew }) }
+            onSaved = { onSaved(R.string.reimbursement_added.takeIf { isNew }, it) }
         )
     }
 }
@@ -296,9 +339,18 @@ private fun NavGraphBuilder.cashAndAdvances(
 /** A second tap on the same row does not open it twice. */
 private fun NavHostController.open(route: Any) = navigate(route) { launchSingleTop = true }
 
-@Composable
-private fun Upcoming(tab: Tab, @StringRes text: Int) =
-    UpcomingScreen(stringResource(tab.label), tab.icon, stringResource(text))
+private fun ListedOperation.detail(): Any = when (this) {
+    is ListedOperation.OfExpense -> ExpenseDetail(id)
+    is ListedOperation.OfMovement -> MovementDetail(id)
+    is ListedOperation.OfReimbursement -> ReimbursementDetail(id)
+}
+
+/** The form of a refused operation, as it was filled in. */
+private fun NewOperation.correction(): Any = when (this) {
+    is NewOperation.OfExpense -> ExpenseEdit(queuedId = operationId)
+    is NewOperation.OfMovement -> MovementEdit(queuedId = operationId)
+    is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
+}
 
 /** Keeps one copy of each tab; Back returns to the home tab, then leaves the app. */
 private fun NavHostController.openTab(tab: Tab) = navigate(tab.route) {

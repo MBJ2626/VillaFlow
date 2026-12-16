@@ -16,8 +16,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.YearMonth
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -39,6 +39,7 @@ import tn.villaflow.app.domain.saveNew
 
 /** The real client against canned server answers, given in order; the last one repeats. */
 class ExpenseRepositoriesTest {
+    private val json = Json { ignoreUnknownKeys = true }
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun client(vararg answers: Pair<HttpStatusCode, String>): SupabaseClient =
@@ -84,32 +85,12 @@ class ExpenseRepositoriesTest {
                 amount = "123456789.123",
                 more = ""","author":{"full_name":"Karim"},"attachments":[{"id":"a"},{"id":"b"}]"""
             ).replace(""""void_reason":null,"voided_at":null""", VOIDED)
-        val expense = expenses("[$voided]").expense("e")
+        val expense = json.decodeFromString<ExpenseRow>(voided).toDomain()
         assertEquals(BigDecimal("123456789.123"), expense.content.amount)
         assertEquals("Karim", expense.authorName)
         assertEquals(2, expense.receiptCount)
         assertEquals("Doublon", expense.voiding?.reason)
         assertEquals("Sami", expense.voiding?.byName)
-    }
-
-    @Test
-    fun `a hidden or missing expense is reported as such`() = runTest {
-        assertEquals(AppError.NOT_FOUND, assertThrows<AppException> { expenses("[]").expense("e") }.error)
-    }
-
-    @Test
-    fun `a month is asked by its first and last day`() = runTest {
-        expenses("[]").expenses("v", YearMonth.of(2028, 2))
-        val dates = requests.single().url.parameters.getAll("expense_date")
-        assertEquals(listOf("gte.2028-02-01", "lte.2028-02-29"), dates)
-    }
-
-    @Test
-    fun `more than a thousand expenses are read page after page`() = runTest {
-        val full = List(1000) { row(id = "$it") }.joinToString(",", "[", "]")
-        val all = expenses(full, "[${row(id = "last")}]").expenses("v", null)
-        assertEquals(1001, all.size)
-        assertEquals("1000", requests[1].url.parameters["offset"])
     }
 
     @Test
@@ -143,15 +124,14 @@ class ExpenseRepositoriesTest {
     @Test
     fun `history keeps readable fields only, amounts untouched`() = runTest {
         val update =
-            """{"action":"update","old_values":{"amount":120.500,"supplier":null},
+            """{"id":"1","entity_type":"expense","entity_id":"e","action":"update","old_values":{"amount":120.500,"supplier":null},
                 "new_values":{"amount":150.000,"supplier":"Azur"},"reason":null,
                 "created_at":"2026-12-16T09:00:00+00:00","profiles":{"full_name":"Karim"}}"""
         val void =
-            """{"action":"void","old_values":{"status":"active"},"new_values":{"status":"voided"},
+            """{"id":"2","entity_type":"expense","entity_id":"e","action":"void","old_values":{"status":"active"},"new_values":{"status":"voided"},
                 "reason":"Doublon","created_at":"2026-12-16T10:00:00+00:00","profiles":{"full_name":"Sami"}}"""
         val (cancelled, changed) =
-            SupabaseOperationRepository(client(HttpStatusCode.OK to "[$void,$update]").postgrest)
-                .history(OperationRef(OperationType.EXPENSE, "e"))
+            listOf(void, update).map { json.decodeFromString<ChangeRow>(it).toDomain().change }
         assertEquals(ChangeAction.VOID, cancelled.action)
         assertEquals("Doublon", cancelled.reason)
         assertEquals(emptyList<FieldChange>(), cancelled.fields)

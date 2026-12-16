@@ -4,8 +4,11 @@ import java.io.File
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
-import java.time.YearMonth
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import tn.villaflow.app.domain.Advance
 import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AppError
@@ -16,8 +19,10 @@ import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashRepository
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryRepository
-import tn.villaflow.app.domain.Change
-import tn.villaflow.app.domain.Comment
+import tn.villaflow.app.domain.ChangeSignal
+import tn.villaflow.app.domain.ChangeSignals
+import tn.villaflow.app.domain.CommentRepository
+import tn.villaflow.app.domain.Connectivity
 import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.Expense
@@ -31,7 +36,6 @@ import tn.villaflow.app.domain.MovementContent
 import tn.villaflow.app.domain.MovementType
 import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationRef
-import tn.villaflow.app.domain.OperationRepository
 import tn.villaflow.app.domain.PendingReceipt
 import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.domain.QueuedOperation
@@ -39,7 +43,6 @@ import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceivedInvitation
-import tn.villaflow.app.domain.RecentExpense
 import tn.villaflow.app.domain.Reimbursement
 import tn.villaflow.app.domain.ReimbursementContent
 import tn.villaflow.app.domain.ReimbursementForm
@@ -47,10 +50,11 @@ import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.Villa
-import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.VillaSnapshot
+import tn.villaflow.app.domain.VillaStore
 import tn.villaflow.app.domain.Voiding
+import tn.villaflow.app.domain.with
 
 val villa = Villa("villa", "Villa Yasmine", "Hammamet", BigDecimal("200.000"))
 val owner = Member("owner", "Sami", Role.OWNER)
@@ -234,7 +238,6 @@ class FakeVillas :
     var name = "Sami"
     var mine: Pair<Villa, Member>? = villa to owner
     var invitations = listOf<ReceivedInvitation>()
-    var overview = VillaOverview(listOf(owner), null, hasOpeningBalance = false)
 
     override suspend fun myName(): String {
         record("myName")
@@ -249,11 +252,6 @@ class FakeVillas :
     override suspend fun myVilla() = mine
 
     override suspend fun receivedInvitations() = invitations
-
-    override suspend fun overview(villaId: String): VillaOverview {
-        record("overview")
-        return overview
-    }
 
     override suspend fun createVilla(name: String, address: String?, operationId: String) =
         record("createVilla $name $address $operationId")
@@ -277,24 +275,8 @@ class FakeVillas :
 class FakeExpenses :
     Recorder(),
     ExpenseRepository {
-    var stored = listOf<Expense>()
-    var recent = listOf<RecentExpense>()
-    var balance = BigDecimal("185.500")
-
     /** What the server already holds for the next creation, after a lost answer. */
     var alreadyCreated: ExpenseContent? = null
-
-    override suspend fun expenses(villaId: String, month: YearMonth?): List<Expense> {
-        record("expenses $month")
-        return stored
-    }
-
-    override suspend fun expense(id: String): Expense =
-        stored.firstOrNull { it.id == id } ?: throw AppException(AppError.NOT_FOUND)
-
-    override suspend fun recent(villaId: String) = recent
-
-    override suspend fun cashBalance(villaId: String) = balance
 
     override suspend fun create(villaId: String, content: ExpenseContent, operationId: String): SavedExpense {
         record("create ${content.title} ${content.amount} ${content.source} $operationId")
@@ -309,17 +291,9 @@ class FakeExpenses :
     override suspend fun void(id: String, reason: String) = record("void $id $reason")
 }
 
-class FakeOperations :
+class FakeComments :
     Recorder(),
-    OperationRepository {
-    var history = listOf<Change>()
-
-    override suspend fun receipts(operation: OperationRef) = emptyList<Receipt>()
-
-    override suspend fun history(operation: OperationRef) = history
-
-    override suspend fun comments(operation: OperationRef) = emptyList<Comment>()
-
+    CommentRepository {
     override suspend fun addComment(
         villaId: String,
         operation: OperationRef,
@@ -332,19 +306,10 @@ class FakeOperations :
 class FakeCash :
     Recorder(),
     CashRepository {
-    var stored = listOf<CashMovement>()
     val created = mutableMapOf<String, CashMovement>()
 
     /** The movement is saved, but the phone never hears about it. */
     var loseAnswer = false
-
-    override suspend fun movements(villaId: String): List<CashMovement> {
-        record("movements")
-        return stored
-    }
-
-    override suspend fun movement(id: String) =
-        stored.firstOrNull { it.id == id } ?: throw AppException(AppError.NOT_FOUND)
 
     override suspend fun create(
         villaId: String,
@@ -374,17 +339,8 @@ class FakeCash :
 class FakeAdvances :
     Recorder(),
     AdvanceRepository {
-    var stored = listOf<Advance>()
-    var paid = listOf<Reimbursement>()
     val created = mutableMapOf<String, Reimbursement>()
     var loseAnswer = false
-
-    override suspend fun advances(villaId: String) = stored
-
-    override suspend fun reimbursements(villaId: String) = paid
-
-    override suspend fun reimbursement(id: String) =
-        paid.firstOrNull { it.id == id } ?: throw AppException(AppError.NOT_FOUND)
 
     override suspend fun create(
         villaId: String,
@@ -411,19 +367,23 @@ class FakeAdvances :
     override suspend fun void(id: String, reason: String) = record("void $id $reason")
 }
 
-class FakeCategories(var all: List<Category>) :
+/** What it holds is what [store] reads next. */
+class FakeCategories(private val store: FakeStore) :
     Recorder(),
     CategoryRepository {
-    override suspend fun categories(villaId: String) = all.sortedBy { it.sortOrder }
-
     override suspend fun add(villaId: String, category: Category) {
         record("add ${category.name} ${category.sortOrder}")
-        all = all + category
+        change { it + category }
     }
 
     override suspend fun update(category: Category) {
         record("update ${category.name} ${category.sortOrder} ${category.isActive}")
-        all = all.map { if (it.id == category.id) category else it }
+        change { all -> all.map { if (it.id == category.id) category else it } }
+    }
+
+    private fun change(edit: (List<Category>) -> List<Category>) {
+        val categories = edit(store.onServer.categories).sortedBy { it.sortOrder }
+        store.onServer = store.onServer.copy(categories = categories)
     }
 }
 
@@ -434,6 +394,11 @@ class FakeReceipts :
     val discarded = mutableListOf<String>()
     val queued = mutableListOf<String>()
     val pending = MutableStateFlow(listOf<PendingReceipt>())
+    val kept = mutableListOf<String>()
+
+    override fun keep(receipts: List<DraftReceipt>) {
+        receipts.mapTo(kept) { it.id }
+    }
 
     override suspend fun import(uri: String) = if (uri ==
         "bad"
@@ -460,4 +425,72 @@ class FakeReceipts :
     override fun pending(operationId: String) = pending
 
     override fun retry(operationId: String) = Unit
+}
+
+class FakeConnectivity : Connectivity {
+    override val online = MutableStateFlow(true)
+}
+
+class FakeSignals : ChangeSignals {
+    val flow = MutableSharedFlow<ChangeSignal>()
+
+    override fun changes(villaId: String) = flow
+}
+
+class FakeStore : VillaStore {
+    var membership: Pair<Villa, Member>? = null
+    val snapshot = MutableStateFlow<VillaSnapshot?>(null)
+    val queue = MutableStateFlow(listOf<QueuedOperation>())
+
+    /** What the server holds at the next reading. */
+    var onServer = snapshot()
+    var reads = 0
+
+    /** Both the phone and the server hold [snapshot]. */
+    fun holds(snapshot: VillaSnapshot) {
+        onServer = snapshot
+        this.snapshot.value = snapshot
+    }
+
+    var readingTakes = 0L
+    var failure: AppError? = null
+    var keepFailing = false
+
+    override suspend fun membership() = membership
+
+    override suspend fun remember(villa: Villa, me: Member) {
+        membership = villa to me
+    }
+
+    override suspend fun forget() {
+        membership = null
+        snapshot.value = null
+    }
+
+    override fun data(villaId: String, userId: String) = combine(snapshot, queue) { read, operations ->
+        read?.with(operations.filter { it.userId == userId })
+    }
+
+    override suspend fun read(villaId: String) {
+        reads++
+        delay(readingTakes)
+        failure?.let {
+            if (!keepFailing) failure = null
+            throw AppException(it)
+        }
+        snapshot.value = onServer
+        queue.update { operations -> operations.filter { it.state != QueueState.SYNCED } }
+    }
+
+    override suspend fun waiting(userId: String) =
+        queue.value.filter { it.userId == userId && it.state == QueueState.PENDING }
+
+    override suspend fun enqueue(operation: QueuedOperation) =
+        queue.update { operations -> operations.filterNot { it.id == operation.id } + operation }
+
+    override suspend fun update(operation: QueuedOperation) =
+        queue.update { operations -> operations.map { if (it.id == operation.id) operation else it } }
+
+    override suspend fun remove(operationId: String) =
+        queue.update { operations -> operations.filterNot { it.id == operationId } }
 }

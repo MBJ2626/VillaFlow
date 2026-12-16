@@ -5,32 +5,38 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashRepository
-import tn.villaflow.app.domain.OperationRef
-import tn.villaflow.app.domain.OperationRepository
+import tn.villaflow.app.domain.CommentRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.ui.operations.OperationDetailViewModel
 
 @HiltViewModel
 class MovementDetailViewModel @Inject constructor(
     private val cash: CashRepository,
-    operations: OperationRepository,
+    villa: CurrentVilla,
+    comments: CommentRepository,
     files: ReceiptFiles,
     queue: ReceiptQueue,
+    sync: Synchronizer,
     session: SessionStore,
     saved: SavedStateHandle
 ) : OperationDetailViewModel<CashMovement>(
-    OperationRef(OperationType.CASHBOX_TRANSACTION, checkNotNull(saved[CashFormViewModel.MOVEMENT_ID])),
-    operations,
+    checkNotNull(saved[CashFormViewModel.MOVEMENT_ID]),
+    OperationType.CASHBOX_TRANSACTION,
+    villa,
+    comments,
     files,
     queue,
+    sync,
     session
 ) {
-    private val movementId: String = checkNotNull(saved[CashFormViewModel.MOVEMENT_ID])
+    override fun detailsIn(data: VillaData, id: String) =
+        data.movement(id)?.let { data.details(it.id, it, it.local) }
 
-    override suspend fun read(villaId: String) = cash.movement(movementId)
-
-    override suspend fun cancel(reason: String) = cash.void(movementId, reason)
+    override suspend fun cancel(id: String, reason: String) = cash.void(id, reason)
 }

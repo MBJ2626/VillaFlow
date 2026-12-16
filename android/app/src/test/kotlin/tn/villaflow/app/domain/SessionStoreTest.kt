@@ -7,8 +7,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import tn.villaflow.app.FakeAuth
+import tn.villaflow.app.FakeStore
 import tn.villaflow.app.FakeVillas
 import tn.villaflow.app.invitation
 import tn.villaflow.app.owner
@@ -17,10 +19,12 @@ import tn.villaflow.app.villa
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionStoreTest {
     private val villas = FakeVillas()
+    private val copy = FakeStore()
 
     private fun TestScope.store(auth: FakeAuth) = SessionStore(
         auth,
         villas,
+        copy,
         CoroutineScope(
             backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
         )
@@ -94,5 +98,34 @@ class SessionStoreTest {
         val store = store(auth)
         auth.signOut()
         assertEquals(SessionState.SignedOut, store.state.value)
+    }
+
+    @Test
+    fun `without network, the app opens on the villa it knows`() = runTest {
+        copy.membership = villa to owner
+        villas.failure = AppError.NETWORK
+        assertEquals(SessionState.Ready(villa, owner), store(FakeAuth(true)).state.value)
+    }
+
+    @Test
+    fun `an expired session that cannot be renewed yet opens on the villa it knows`() = runTest {
+        copy.membership = villa to owner
+        assertEquals(SessionState.Ready(villa, owner), store(FakeAuth(null)).state.value)
+        villas.failure = AppError.NOT_AUTHENTICATED
+        assertEquals(SessionState.Ready(villa, owner), store(FakeAuth(true)).state.value)
+    }
+
+    @Test
+    fun `the villa is remembered, then forgotten when signing out or leaving it`() = runTest {
+        val auth = FakeAuth(true)
+        val store = store(auth)
+        assertEquals(villa to owner, copy.membership)
+        villas.mine = null
+        store.refresh()
+        assertNull(copy.membership)
+        villas.mine = villa to owner
+        store.refresh()
+        auth.signOut()
+        assertNull(copy.membership)
     }
 }

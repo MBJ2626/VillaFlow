@@ -49,6 +49,7 @@ import tn.villaflow.app.ui.operations.OperationRow
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
 import tn.villaflow.app.ui.relativeTo
+import tn.villaflow.app.ui.sync.WaitingBadge
 import tn.villaflow.app.ui.theme.Tones
 
 @Composable
@@ -58,21 +59,21 @@ fun CashScreen(
     model: CashViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val reading by model.reading.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
-        model.load()
+        model.onShown()
         onPauseOrDispose {}
     }
     val balance = state.balance
     RefreshableScreen(
         stringResource(R.string.cash_title),
-        isLoaded = balance != null,
-        loading = state.loading,
-        error = state.error,
-        onLoad = model::load
+        reading,
+        model::refresh
     ) {
+        if (balance == null) return@RefreshableScreen
         item(key = "balance") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Balance(balance!!, state.lowThreshold.takeIf { state.isLow })
+                Balance(balance, state.lowThreshold.takeIf { state.isLow })
                 Actions(onAdd)
             }
         }
@@ -239,5 +240,6 @@ private fun MovementRow(line: CashLine, today: LocalDate, onClick: () -> Unit) {
         }
     ) {
         if (balance != null) Explanation(stringResource(R.string.cash_line_balance, formatAmount(balance)))
+        WaitingBadge(movement.local)
     }
 }

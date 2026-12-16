@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tn.villaflow.app.domain.AppError
@@ -19,17 +20,20 @@ import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.CashForm
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashRepository
-import tn.villaflow.app.domain.ExpenseRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.MovementType
+import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SessionStore
-import tn.villaflow.app.domain.saveNew
+import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
+import tn.villaflow.app.ui.operations.RefusedEdit
 import tn.villaflow.app.ui.operations.SavedForm
 
 data class CashFormState(
@@ -40,17 +44,23 @@ data class CashFormState(
     val loadError: AppError? = null,
     val original: CashMovement? = null,
     val fieldErrors: Map<OperationField, AppError> = emptyMap(),
-    val touched: Boolean = false
+    val touched: Boolean = false,
+    /** Once saved: false when it waits for the network. */
+    val sent: Boolean = true
 ) {
     val balanceAfter: BigDecimal? get() = balance?.let(form::balanceAfter)
     val lacksCash: Boolean get() = (balanceAfter?.signum() ?: 0) < 0
 }
 
-/** Adds a movement, or edits the date and note of the one whose id is in the route. */
+/**
+ * Adds a movement, edits the date and note of the one whose id is in the route, or corrects one the server
+ * refused.
+ */
 @HiltViewModel
 class CashFormViewModel @Inject constructor(
     private val cash: CashRepository,
-    private val expenses: ExpenseRepository,
+    private val villa: CurrentVilla,
+    private val sync: Synchronizer,
     files: ReceiptFiles,
     private val queue: ReceiptQueue,
     private val session: SessionStore,
@@ -58,6 +68,7 @@ class CashFormViewModel @Inject constructor(
     private val saved: SavedStateHandle
 ) : SubmitViewModel() {
     private val movementId: String? = saved[MOVEMENT_ID]
+    private val refused = RefusedEdit(saved[RefusedEdit.QUEUED_ID], sync, files)
     private val typed =
         SavedForm(saved, CashForm.serializer()) {
             CashForm(
@@ -69,7 +80,10 @@ class CashFormViewModel @Inject constructor(
     private val mutableState =
         MutableStateFlow(CashFormState(typed.value, movementId == null, touched = typed.wasRestored))
     val state: StateFlow<CashFormState> = mutableState.asStateFlow()
-    val drafts = ReceiptDrafts(files, viewModelScope) { change -> edit { copy(receipts = change(receipts)) } }
+    val drafts =
+        ReceiptDrafts(files, viewModelScope, refused::receiptIds) { change ->
+            edit { copy(receipts = change(receipts)) }
+        }
     private var loading: Job? = null
 
     init {
@@ -77,27 +91,29 @@ class CashFormViewModel @Inject constructor(
     }
 
     fun load() {
-        val villaId = session.villa?.id ?: return
         loading?.cancel()
         mutableState.update { it.copy(loadError = null) }
         loading =
             viewModelScope.launch {
                 try {
-                    if (movementId != null) loadOriginal(movementId) else loadBalance(villaId)
+                    val operation = refused.read() as NewOperation.OfMovement?
+                    if (operation != null && !state.value.touched) {
+                        typed.value = operation.form
+                        mutableState.update { it.copy(form = operation.form) }
+                    }
+                    if (movementId != null) loadOriginal(movementId) else sync.villa()
                 } catch (e: AppException) {
                     mutableState.update { it.copy(loadError = e.error) }
                 }
+                if (movementId == null) villa.data.filterNotNull().collect(::showBalance)
             }
     }
 
-    private suspend fun loadBalance(villaId: String) {
-        val balance = expenses.cashBalance(villaId)
-        mutableState.update { it.copy(balance = balance) }
-    }
+    private fun showBalance(data: VillaData) = mutableState.update { it.copy(balance = data.cashBalance) }
 
-    /** Shows the server's version, unless the same version is already being edited. */
+    /** Shows the latest version known, unless the same version is already being edited. */
     private suspend fun loadOriginal(id: String) {
-        val original = cash.movement(id)
+        val original = sync.villa().movement(id) ?: throw AppException(AppError.NOT_FOUND)
         if (original.isVoided) throw AppException(AppError.ALREADY_VOIDED)
         val editingSince: Int? = saved[VERSION]
         if (editingSince == original.version && state.value.touched) {
@@ -136,21 +152,27 @@ class CashFormViewModel @Inject constructor(
             form.content() ?: return mutableState.update { it.copy(fieldErrors = form.errors()) }
         send {
             try {
-                val result =
-                    if (original != null) {
-                        cash.update(original, content)
-                    } else {
-                        cash.saveNew(villaId, content, form.operationId)
-                    }
-                queue.add(villaId, OperationRef(OperationType.CASHBOX_TRANSACTION, result.id), form.receipts)
+                if (original == null) {
+                    val sent = sync.create(NewOperation.OfMovement(form))
+                    refused.saved(form.receipts)
+                    mutableState.update { it.copy(sent = sent) }
+                } else {
+                    val result = cash.update(original, content)
+                    val reference = OperationRef(OperationType.CASHBOX_TRANSACTION, result.id)
+                    queue.add(villaId, reference, form.receipts)
+                    sync.refresh()
+                }
             } catch (e: AppException) {
                 when (e.error) {
-                    AppError.VERSION_CONFLICT -> loadOriginal(original?.id ?: throw e)
-                    AppError.INSUFFICIENT_CASH -> refreshBalance(villaId)
+                    AppError.VERSION_CONFLICT -> {
+                        sync.refresh()
+                        loadOriginal(original?.id ?: throw e)
+                    }
+                    AppError.INSUFFICIENT_CASH -> refreshBalance()
                     AppError.SAVED_DIFFERENTLY -> {
                         // The person was told: saving once more is a movement of its own.
                         edit { copy(operationId = UUID.randomUUID().toString()) }
-                        refreshBalance(villaId)
+                        refreshBalance()
                     }
                     else -> Unit
                 }
@@ -159,10 +181,9 @@ class CashFormViewModel @Inject constructor(
         }
     }
 
-    /** The refusal matters more than a balance that cannot be read again. */
-    private suspend fun refreshBalance(villaId: String) = try {
-        loadBalance(villaId)
-    } catch (_: AppException) {
+    private suspend fun refreshBalance() {
+        sync.refresh()
+        villa.now()?.let(::showBalance)
     }
 
     /** Leaving without saving. */

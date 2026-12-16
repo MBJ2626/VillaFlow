@@ -4,36 +4,39 @@ import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import tn.villaflow.app.domain.AdvanceRepository
-import tn.villaflow.app.domain.OperationRef
-import tn.villaflow.app.domain.OperationRepository
+import tn.villaflow.app.domain.CommentRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.Reimbursement
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.ui.operations.OperationDetailViewModel
 
 @HiltViewModel
 class ReimbursementDetailViewModel @Inject constructor(
     private val repository: AdvanceRepository,
-    operations: OperationRepository,
+    villa: CurrentVilla,
+    comments: CommentRepository,
     files: ReceiptFiles,
     queue: ReceiptQueue,
+    sync: Synchronizer,
     session: SessionStore,
     saved: SavedStateHandle
 ) : OperationDetailViewModel<Reimbursement>(
-    OperationRef(
-        OperationType.REIMBURSEMENT,
-        checkNotNull(saved[ReimbursementFormViewModel.REIMBURSEMENT_ID])
-    ),
-    operations,
+    checkNotNull(saved[ReimbursementFormViewModel.REIMBURSEMENT_ID]),
+    OperationType.REIMBURSEMENT,
+    villa,
+    comments,
     files,
     queue,
+    sync,
     session
 ) {
-    private val reimbursementId: String = checkNotNull(saved[ReimbursementFormViewModel.REIMBURSEMENT_ID])
+    override fun detailsIn(data: VillaData, id: String) =
+        data.reimbursement(id)?.let { data.details(it.id, it, it.local) }
 
-    override suspend fun read(villaId: String) = repository.reimbursement(reimbursementId)
-
-    override suspend fun cancel(reason: String) = repository.void(reimbursementId, reason)
+    override suspend fun cancel(id: String, reason: String) = repository.void(id, reason)
 }

@@ -35,7 +35,8 @@ internal data class MovementRow(
     @SerialName("created_at") val createdAt: String,
     // Absent from the answer of a write, which is the bare row.
     val author: NameRow? = null,
-    val expenses: TitleRow? = null
+    val expenses: TitleRow? = null,
+    @SerialName("client_op_id") val operationId: String? = null
 ) {
     fun toDomain() = CashMovement(
         id = id,
@@ -55,13 +56,14 @@ internal data class MovementRow(
         expenseId?.let { OperationRef(OperationType.EXPENSE, it) }
             ?: reimbursementId?.let { OperationRef(OperationType.REIMBURSEMENT, it) },
         originTitle = expenses?.title,
-        isReversal = reversesId != null
+        isReversal = reversesId != null,
+        operationId = operationId
     )
 
     companion object {
         const val COLUMNS =
             "id,type,direction,amount,transaction_date,note,expense_id,reimbursement_id,reverses_id," +
-                "void_reason,version,created_at," +
+                "void_reason,version,created_at,client_op_id," +
                 "author:profiles!cashbox_transactions_created_by_fkey(full_name),expenses(title)"
     }
 }
@@ -123,7 +125,8 @@ internal data class ReimbursementRow(
     val version: Int,
     @SerialName("created_at") val createdAt: String,
     val author: NameRow,
-    @SerialName("reimbursement_allocations") val allocations: List<AllocationRow>
+    @SerialName("reimbursement_allocations") val allocations: List<AllocationRow>,
+    @SerialName("client_op_id") val operationId: String? = null
 ) {
     fun toDomain() = Reimbursement(
         id = id,
@@ -149,13 +152,14 @@ internal data class ReimbursementRow(
                     row.amount.setScale(AMOUNT_DECIMALS)
                 )
             }
-        }
+        },
+        operationId = operationId
     )
 
     companion object {
         const val COLUMNS =
             "id,amount,payment_source,payment_date,payment_method,note,void_reason,version,created_at," +
-                "author:profiles(full_name)," +
+                "client_op_id,author:profiles(full_name)," +
                 "reimbursement_allocations(allocated_amount,personal_advances(id,expense_id,expenses(title)))"
     }
 }

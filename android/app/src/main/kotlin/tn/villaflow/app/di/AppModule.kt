@@ -1,9 +1,12 @@
 package tn.villaflow.app.di
 
+import android.content.Context
+import androidx.room.Room
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
@@ -11,11 +14,14 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.realtime.Realtime
+import io.github.jan.supabase.realtime.realtime
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,22 +30,32 @@ import tn.villaflow.app.data.SupabaseAdvanceRepository
 import tn.villaflow.app.data.SupabaseAuthRepository
 import tn.villaflow.app.data.SupabaseCashRepository
 import tn.villaflow.app.data.SupabaseCategoryRepository
+import tn.villaflow.app.data.SupabaseCommentRepository
 import tn.villaflow.app.data.SupabaseExpenseRepository
-import tn.villaflow.app.data.SupabaseOperationRepository
 import tn.villaflow.app.data.SupabaseReceiptStorage
 import tn.villaflow.app.data.SupabaseVillaRepository
+import tn.villaflow.app.data.VillaReader
+import tn.villaflow.app.data.local.LocalDatabase
+import tn.villaflow.app.data.local.RoomVillaStore
 import tn.villaflow.app.data.receipts.LocalReceiptFiles
 import tn.villaflow.app.data.receipts.WorkManagerReceiptQueue
+import tn.villaflow.app.data.sync.AndroidConnectivity
+import tn.villaflow.app.data.sync.RealtimeSignals
+import tn.villaflow.app.data.sync.WorkManagerSender
 import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AuthRepository
+import tn.villaflow.app.domain.BackgroundSender
 import tn.villaflow.app.domain.CashRepository
 import tn.villaflow.app.domain.CategoryRepository
+import tn.villaflow.app.domain.ChangeSignals
+import tn.villaflow.app.domain.CommentRepository
+import tn.villaflow.app.domain.Connectivity
 import tn.villaflow.app.domain.ExpenseRepository
-import tn.villaflow.app.domain.OperationRepository
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceiptStorage
 import tn.villaflow.app.domain.VillaRepository
+import tn.villaflow.app.domain.VillaStore
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -55,15 +71,39 @@ interface AppModule {
     @Singleton
     fun receiptQueue(queue: WorkManagerReceiptQueue): ReceiptQueue
 
+    @Binds
+    fun villaStore(store: RoomVillaStore): VillaStore
+
+    @Binds
+    fun connectivity(connectivity: AndroidConnectivity): Connectivity
+
+    @Binds
+    fun backgroundSender(sender: WorkManagerSender): BackgroundSender
+
     companion object {
         @Provides
         @Singleton
         fun supabase(): SupabaseClient =
             createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
-                install(Auth)
-                install(Postgrest)
+                // Short delays: what the other member adds must show within seconds of being back online.
+                install(Auth) { retryDelay = 3.seconds }
+                // Without a session, the server would answer with empty lists instead of a refusal.
+                install(Postgrest) { requireValidSession = true }
                 install(Storage)
+                install(Realtime) { reconnectDelay = 2.seconds }
             }
+
+        @Provides
+        @Singleton
+        fun database(@ApplicationContext context: Context): LocalDatabase =
+            Room.databaseBuilder(context, LocalDatabase::class.java, "villa.db").build()
+
+        @Provides
+        fun villaReader(client: SupabaseClient): VillaReader = VillaReader(client.postgrest)
+
+        @Provides
+        @Singleton
+        fun changeSignals(client: SupabaseClient): ChangeSignals = RealtimeSignals(client.realtime)
 
         @Provides
         fun auth(client: SupabaseClient): Auth = client.auth
@@ -80,8 +120,8 @@ interface AppModule {
 
         @Provides
         @Singleton
-        fun operationRepository(client: SupabaseClient): OperationRepository =
-            SupabaseOperationRepository(client.postgrest)
+        fun commentRepository(client: SupabaseClient): CommentRepository =
+            SupabaseCommentRepository(client.postgrest)
 
         @Provides
         @Singleton

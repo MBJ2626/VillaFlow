@@ -32,6 +32,7 @@ sealed interface SessionState {
 class SessionStore @Inject constructor(
     auth: AuthRepository,
     private val villas: VillaRepository,
+    private val store: VillaStore,
     scope: CoroutineScope
 ) {
     private val refreshes = MutableStateFlow(0)
@@ -41,12 +42,23 @@ class SessionStore @Inject constructor(
     val state: StateFlow<SessionState> =
         combine(auth.signedIn.distinctUntilChanged(), refreshes) { signedIn, _ -> signedIn }
             .transformLatest { signedIn ->
+                // The villa already on the phone does not wait for the network, nor for a session that
+                // can only be renewed with it.
+                if (signedIn != false && !lastKnown.isUsable()) {
+                    store.membership()?.let { (villa, me) ->
+                        lastKnown = SessionState.Ready(villa, me)
+                        emit(lastKnown)
+                    }
+                }
                 val next =
                     when (signedIn) {
                         // Also null for a moment when the app returns to the front: what is on screen,
                         // such as an expense being typed, must survive it.
                         null -> if (lastKnown.isUsable()) lastKnown else SessionState.Loading
-                        false -> SessionState.SignedOut
+                        false -> {
+                            store.forget()
+                            SessionState.SignedOut
+                        }
                         true -> {
                             if (lastKnown is SessionState.SignedOut || lastKnown is SessionState.Failed) {
                                 emit(SessionState.Loading)
@@ -68,13 +80,19 @@ class SessionStore @Inject constructor(
         if (villas.myName().isBlank()) {
             SessionState.NeedsName
         } else {
-            villas.myVilla()?.let { (villa, me) -> SessionState.Ready(villa, me) }
-                ?: SessionState.NeedsVilla(villas.receivedInvitations())
+            val mine = villas.myVilla()
+            if (mine == null) {
+                store.forget()
+                SessionState.NeedsVilla(villas.receivedInvitations())
+            } else {
+                val (villa, me) = mine
+                store.remember(villa, me)
+                SessionState.Ready(villa, me)
+            }
         }
     } catch (e: AppException) {
         // A lost connection must not hide what is already on screen.
-        val offline = e.error == AppError.NETWORK
-        if (offline && lastKnown.isUsable()) lastKnown else SessionState.Failed(e.error)
+        if (e.error.isTemporary && lastKnown.isUsable()) lastKnown else SessionState.Failed(e.error)
     }
 
     private fun SessionState.isUsable() =

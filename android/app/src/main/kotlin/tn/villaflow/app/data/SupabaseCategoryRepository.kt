@@ -3,7 +3,6 @@ package tn.villaflow.app.data
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.Order
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -13,17 +12,6 @@ import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryRepository
 
 class SupabaseCategoryRepository(private val postgrest: Postgrest) : CategoryRepository {
-    override suspend fun categories(villaId: String): List<Category> = serverCall {
-        postgrest
-            .from("categories")
-            .select(Columns.list("id", "name", "icon", "sort_order", "is_active")) {
-                filter { eq("property_id", villaId) }
-                order("sort_order", Order.ASCENDING)
-                order("name", Order.ASCENDING)
-            }.decodeList<CategoryRow>()
-            .map { it.toDomain() }
-    }
-
     override suspend fun add(villaId: String, category: Category) = serverCall {
         val row =
             buildJsonObject {

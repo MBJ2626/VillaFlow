@@ -9,20 +9,20 @@ import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Category
-import tn.villaflow.app.domain.CategoryRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.ExpenseForm
 import tn.villaflow.app.domain.ExpenseRepository
+import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
@@ -31,10 +31,11 @@ import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
-import tn.villaflow.app.domain.VillaRepository
-import tn.villaflow.app.domain.saveNew
+import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
+import tn.villaflow.app.ui.operations.RefusedEdit
 
 /** What the form offers to choose from. */
 data class FormChoices(
@@ -53,18 +54,20 @@ data class ExpenseFormState(
     val loadError: AppError? = null,
     val original: SavedExpense? = null,
     val fieldErrors: Map<OperationField, AppError> = emptyMap(),
-    val touched: Boolean = false
+    val touched: Boolean = false,
+    /** Once saved: false when it waits for the network. */
+    val sent: Boolean = true
 ) {
     val lacksCash: Boolean
         get() = choices != null && form.exceedsCash(choices.cashBalance, original?.content)
 }
 
-/** Creates an expense, or edits the one whose id is in the route. */
+/** Creates an expense, edits the one whose id is in the route, or corrects one the server refused. */
 @HiltViewModel
 class ExpenseFormViewModel @Inject constructor(
     private val expenses: ExpenseRepository,
-    private val categories: CategoryRepository,
-    private val villas: VillaRepository,
+    private val villa: CurrentVilla,
+    private val sync: Synchronizer,
     files: ReceiptFiles,
     private val queue: ReceiptQueue,
     private val session: SessionStore,
@@ -72,6 +75,7 @@ class ExpenseFormViewModel @Inject constructor(
     private val saved: SavedStateHandle
 ) : SubmitViewModel() {
     private val expenseId: String? = saved[EXPENSE_ID]
+    private val refused = RefusedEdit(saved[RefusedEdit.QUEUED_ID], sync, files)
     private val restored = saved.get<String>(FORM)?.let { Json.decodeFromString<ExpenseForm>(it) }
     private val mutableState =
         MutableStateFlow(
@@ -82,7 +86,10 @@ class ExpenseFormViewModel @Inject constructor(
             )
         )
     val state: StateFlow<ExpenseFormState> = mutableState.asStateFlow()
-    val drafts = ReceiptDrafts(files, viewModelScope) { change -> edit { copy(receipts = change(receipts)) } }
+    val drafts =
+        ReceiptDrafts(files, viewModelScope, refused::receiptIds) { change ->
+            edit { copy(receipts = change(receipts)) }
+        }
     private var loading: Job? = null
 
     init {
@@ -90,47 +97,52 @@ class ExpenseFormViewModel @Inject constructor(
     }
 
     fun load() {
-        val villaId = session.villa?.id ?: return
         loading?.cancel()
         mutableState.update { it.copy(loadError = null) }
         loading =
             viewModelScope.launch {
                 try {
-                    loadAll(villaId)
+                    val operation = refused.read() as NewOperation.OfExpense?
+                    if (operation != null && !state.value.touched) {
+                        mutableState.update { it.copy(form = operation.form) }
+                    }
+                    if (expenseId != null) loadOriginal(expenseId)
+                    // A new expense can be typed before the villa was ever read.
+                    if (expenseId == null) sync.villa()
                 } catch (e: AppException) {
                     mutableState.update { it.copy(loadError = e.error) }
                 }
+                villa.data.filterNotNull().collect(::offer)
             }
     }
 
-    private suspend fun loadAll(villaId: String) = coroutineScope {
-        val all = async { categories.categories(villaId) }
-        val balance = async { expenses.cashBalance(villaId) }
-        val members = async { villas.overview(villaId) }
-        val recent = async { expenses.recent(villaId) }
-        if (expenseId != null) loadOriginal(expenseId)
-
-        val choices =
-            FormChoices(
-                // An expense keeps its category even after it was deactivated.
-                categories = all.await().filter { it.isActive || it.id == state.value.form.categoryId },
-                cashBalance = balance.await(),
-                hasManager = members.await().manager != null,
-                titles = recent.await().distinctBy { it.title }.associate { it.title to it.categoryId },
-                suppliers = recent.await().mapNotNull { it.supplier }.distinct()
-            )
+    private fun offer(data: VillaData) {
         val me = (session.state.value as? SessionState.Ready)?.me?.userId
-        val usual = recent.await().firstOrNull { it.authorId == me }?.categoryId
         mutableState.update { state ->
+            val choices =
+                FormChoices(
+                    // An expense keeps its category even after it was deactivated.
+                    categories =
+                    data.categories.filter { it.isActive || it.id == state.form.categoryId },
+                    cashBalance = data.cashBalance,
+                    hasManager = data.overview.manager != null,
+                    titles =
+                    data.expenses
+                        .map { it.content }
+                        .distinctBy { it.title }
+                        .associate { it.title to it.categoryId },
+                    suppliers = data.expenses.mapNotNull { it.content.supplier }.distinct()
+                )
+            val usual = data.expenses.firstOrNull { it.authorId == me }?.content?.categoryId
             val category =
                 state.form.categoryId ?: usual?.takeIf { id -> choices.categories.any { it.id == id } }
             state.copy(choices = choices, form = state.form.copy(categoryId = category))
         }
     }
 
-    /** Shows the server's version, unless the same version is already being edited. */
+    /** Shows the latest version known, unless the same version is already being edited. */
     private suspend fun loadOriginal(id: String) {
-        val expense = expenses.expense(id)
+        val expense = sync.villa().expense(id) ?: throw AppException(AppError.NOT_FOUND)
         if (expense.voiding != null) throw AppException(AppError.ALREADY_VOIDED)
         val original = SavedExpense(expense.id, expense.content, expense.version)
         val editingSince: Int? = saved[VERSION]
@@ -179,18 +191,20 @@ class ExpenseFormViewModel @Inject constructor(
             form.content() ?: return mutableState.update { it.copy(fieldErrors = form.errors()) }
         send {
             try {
-                val result =
-                    if (original != null) {
-                        expenses.update(original, content)
-                    } else {
-                        expenses.saveNew(villaId, content, form.operationId)
-                    }
-                queue.add(villaId, OperationRef(OperationType.EXPENSE, result.id), form.receipts)
+                if (original == null) {
+                    val sent = sync.create(NewOperation.OfExpense(form))
+                    refused.saved(form.receipts)
+                    mutableState.update { it.copy(sent = sent) }
+                } else {
+                    val result = expenses.update(original, content)
+                    queue.add(villaId, OperationRef(OperationType.EXPENSE, result.id), form.receipts)
+                    sync.refresh()
+                }
             } catch (e: AppException) {
-                when (e.error) {
-                    AppError.VERSION_CONFLICT -> loadOriginal(original?.id ?: throw e)
-                    AppError.INSUFFICIENT_CASH -> refreshBalance(villaId)
-                    else -> Unit
+                if (e.error == AppError.INSUFFICIENT_CASH || e.error == AppError.VERSION_CONFLICT) {
+                    sync.refresh()
+                    villa.now()?.let(::offer)
+                    if (original != null) loadOriginal(original.id)
                 }
                 throw e
             }
@@ -200,11 +214,6 @@ class ExpenseFormViewModel @Inject constructor(
     /** Leaving without saving. */
     fun discard() {
         drafts.discard(state.value.form.receipts)
-    }
-
-    private suspend fun refreshBalance(villaId: String) {
-        val balance = expenses.cashBalance(villaId)
-        mutableState.update { it.copy(choices = it.choices?.copy(cashBalance = balance)) }
     }
 
     private fun keep() {

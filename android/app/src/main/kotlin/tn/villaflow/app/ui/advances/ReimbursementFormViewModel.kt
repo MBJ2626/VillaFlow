@@ -9,8 +9,6 @@ import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,8 +19,8 @@ import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AdvanceStatus
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
-import tn.villaflow.app.domain.ExpenseRepository
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.ReceiptFiles
@@ -31,12 +29,13 @@ import tn.villaflow.app.domain.Reimbursement
 import tn.villaflow.app.domain.ReimbursementErrors
 import tn.villaflow.app.domain.ReimbursementForm
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.oldestFirst
-import tn.villaflow.app.domain.saveNew
 import tn.villaflow.app.domain.totals
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
+import tn.villaflow.app.ui.operations.RefusedEdit
 import tn.villaflow.app.ui.operations.SavedForm
 
 /** The advances still due, oldest first, and what the cashbox can pay. */
@@ -52,16 +51,21 @@ data class ReimbursementFormState(
     val loadError: AppError? = null,
     val original: Reimbursement? = null,
     val errors: ReimbursementErrors = ReimbursementErrors(),
-    val touched: Boolean = false
+    val touched: Boolean = false,
+    /** Once saved: false when it waits for the network. */
+    val sent: Boolean = true
 ) {
     val lacksCash: Boolean get() = dues != null && form.exceedsCash(dues.cashBalance)
 }
 
-/** Reimburses advances, or edits the date, payment method and note of the one in the route. */
+/**
+ * Reimburses advances, edits the date, payment method and note of the one in the route, or corrects one
+ * the server refused.
+ */
 @HiltViewModel
 class ReimbursementFormViewModel @Inject constructor(
     private val repository: AdvanceRepository,
-    private val expenses: ExpenseRepository,
+    private val sync: Synchronizer,
     files: ReceiptFiles,
     private val queue: ReceiptQueue,
     private val session: SessionStore,
@@ -69,6 +73,7 @@ class ReimbursementFormViewModel @Inject constructor(
     private val saved: SavedStateHandle
 ) : SubmitViewModel() {
     private val reimbursementId: String? = saved[REIMBURSEMENT_ID]
+    private val refused = RefusedEdit(saved[RefusedEdit.QUEUED_ID], sync, files)
     private val typed =
         SavedForm(saved, ReimbursementForm.serializer()) {
             ReimbursementForm(UUID.randomUUID().toString(), LocalDate.now(clock).toString())
@@ -78,7 +83,10 @@ class ReimbursementFormViewModel @Inject constructor(
             ReimbursementFormState(typed.value, reimbursementId == null, touched = typed.wasRestored)
         )
     val state: StateFlow<ReimbursementFormState> = mutableState.asStateFlow()
-    val drafts = ReceiptDrafts(files, viewModelScope) { change -> edit { copy(receipts = change(receipts)) } }
+    val drafts =
+        ReceiptDrafts(files, viewModelScope, refused::receiptIds) { change ->
+            edit { copy(receipts = change(receipts)) }
+        }
     private var loading: Job? = null
 
     init {
@@ -86,24 +94,32 @@ class ReimbursementFormViewModel @Inject constructor(
     }
 
     fun load() {
-        val villaId = session.villa?.id ?: return
         loading?.cancel()
         mutableState.update { it.copy(loadError = null) }
         loading =
             viewModelScope.launch {
                 try {
-                    if (reimbursementId != null) loadOriginal(reimbursementId) else loadDues(villaId)
+                    val operation = refused.read() as NewOperation.OfReimbursement?
+                    if (operation != null && !state.value.touched) typed.value = operation.form
+                    if (reimbursementId != null) loadOriginal(reimbursementId) else loadDues()
                 } catch (e: AppException) {
                     mutableState.update { it.copy(loadError = e.error) }
                 }
             }
     }
 
-    /** Proposes to pay everything. What was already typed only loses the advances settled meanwhile. */
-    private suspend fun loadDues(villaId: String) = coroutineScope {
-        val balance = async { expenses.cashBalance(villaId) }
-        val open = repository.advances(villaId).filter { it.status != AdvanceStatus.SETTLED }.oldestFirst()
-        val dues = Dues(open, balance.await())
+    /**
+     * Proposes to pay everything. What was already typed only loses the advances settled meanwhile. The
+     * amounts do not follow later changes by themselves: they must not move under the person's fingers.
+     */
+    private suspend fun loadDues() {
+        val data = sync.villa()
+        // The server cannot reimburse an advance it does not know yet.
+        val open =
+            data.advances
+                .filter { it.status != AdvanceStatus.SETTLED && it.local == null }
+                .oldestFirst()
+        val dues = Dues(open, data.cashBalance)
         val form = typed.value
         typed.value =
             if (form.amount.isBlank()) {
@@ -123,9 +139,9 @@ class ReimbursementFormViewModel @Inject constructor(
         mutableState.update { it.copy(form = typed.value, dues = dues) }
     }
 
-    /** Shows the server's version, unless the same version is already being edited. */
+    /** Shows the latest version known, unless the same version is already being edited. */
     private suspend fun loadOriginal(id: String) {
-        val original = repository.reimbursement(id)
+        val original = sync.villa().reimbursement(id) ?: throw AppException(AppError.NOT_FOUND)
         if (original.voidReason != null) throw AppException(AppError.ALREADY_VOIDED)
         val editingSince: Int? = saved[VERSION]
         if (editingSince == original.version && state.value.touched) {
@@ -175,25 +191,30 @@ class ReimbursementFormViewModel @Inject constructor(
         }
         send {
             try {
-                val result =
-                    if (original != null) {
-                        repository.update(original, form.content())
-                    } else {
-                        repository.saveNew(villaId, form.content(), form.allocations(), form.operationId)
-                    }
-                queue.add(villaId, OperationRef(OperationType.REIMBURSEMENT, result.id), form.receipts)
+                if (original == null) {
+                    val sent = sync.create(NewOperation.OfReimbursement(form))
+                    refused.saved(form.receipts)
+                    mutableState.update { it.copy(sent = sent) }
+                } else {
+                    val result = repository.update(original, form.content())
+                    queue.add(villaId, OperationRef(OperationType.REIMBURSEMENT, result.id), form.receipts)
+                    sync.refresh()
+                }
             } catch (e: AppException) {
                 when (e.error) {
-                    AppError.VERSION_CONFLICT -> loadOriginal(original?.id ?: throw e)
-                    AppError.INSUFFICIENT_CASH -> refreshDues(villaId)
+                    AppError.VERSION_CONFLICT -> {
+                        sync.refresh()
+                        loadOriginal(original?.id ?: throw e)
+                    }
+                    AppError.INSUFFICIENT_CASH -> refreshDues()
                     AppError.ADVANCE_INVALID, AppError.ALLOCATION_EXCEEDS_REMAINING -> {
-                        refreshDues(villaId)
+                        refreshDues()
                         throw AppException(AppError.ADVANCE_INVALID)
                     }
                     AppError.SAVED_DIFFERENTLY -> {
                         // The person was told: saving once more is a reimbursement of its own.
                         edit { copy(operationId = UUID.randomUUID().toString()) }
-                        refreshDues(villaId)
+                        refreshDues()
                     }
                     else -> Unit
                 }
@@ -202,12 +223,9 @@ class ReimbursementFormViewModel @Inject constructor(
         }
     }
 
-    /** The refusal matters more than dues that cannot be read again. What was typed stays. */
-    private suspend fun refreshDues(villaId: String) {
-        try {
-            loadDues(villaId)
-        } catch (_: AppException) {
-        }
+    private suspend fun refreshDues() {
+        sync.refresh()
+        loadDues()
     }
 
     /** Leaving without saving. */

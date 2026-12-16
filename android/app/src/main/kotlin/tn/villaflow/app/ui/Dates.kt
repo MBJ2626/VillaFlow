@@ -14,9 +14,17 @@ private val villaZone = ZoneId.of("Africa/Tunis")
 private val day = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH)
 private val dayAndYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)
 private val dayAndTime = DateTimeFormatter.ofPattern("d MMM yyyy 'à' HH:mm", Locale.FRENCH)
+private val hour = DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH)
+private val monthAlone = DateTimeFormatter.ofPattern("MMMM", Locale.FRENCH)
 private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
 
 fun YearMonth.label(): String = format(monthAndYear)
+
+fun YearMonth.monthName(): String = format(monthAlone)
+
+fun Instant.day(): LocalDate = atZone(villaZone).toLocalDate()
+
+fun Instant.time(): String = atZone(villaZone).format(hour)
 
 fun LocalDate.label(): String = format(dayAndYear)
 

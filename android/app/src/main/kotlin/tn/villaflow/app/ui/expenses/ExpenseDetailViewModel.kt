@@ -3,18 +3,17 @@ package tn.villaflow.app.ui.expenses
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import tn.villaflow.app.domain.Category
-import tn.villaflow.app.domain.CategoryRepository
+import tn.villaflow.app.domain.CommentRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseRepository
-import tn.villaflow.app.domain.OperationRef
-import tn.villaflow.app.domain.OperationRepository
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.ui.operations.OperationDetailViewModel
 
 data class FiledExpense(val expense: Expense, val categories: List<Category>)
@@ -22,25 +21,26 @@ data class FiledExpense(val expense: Expense, val categories: List<Category>)
 @HiltViewModel
 class ExpenseDetailViewModel @Inject constructor(
     private val expenses: ExpenseRepository,
-    private val categories: CategoryRepository,
-    operations: OperationRepository,
+    villa: CurrentVilla,
+    comments: CommentRepository,
     files: ReceiptFiles,
     queue: ReceiptQueue,
+    sync: Synchronizer,
     session: SessionStore,
     saved: SavedStateHandle
 ) : OperationDetailViewModel<FiledExpense>(
-    OperationRef(OperationType.EXPENSE, checkNotNull(saved[ExpenseFormViewModel.EXPENSE_ID])),
-    operations,
+    checkNotNull(saved[ExpenseFormViewModel.EXPENSE_ID]),
+    OperationType.EXPENSE,
+    villa,
+    comments,
     files,
     queue,
+    sync,
     session
 ) {
-    private val expenseId: String = checkNotNull(saved[ExpenseFormViewModel.EXPENSE_ID])
-
-    override suspend fun read(villaId: String) = coroutineScope {
-        val names = async { categories.categories(villaId) }
-        FiledExpense(expenses.expense(expenseId), names.await())
+    override fun detailsIn(data: VillaData, id: String) = data.expense(id)?.let {
+        data.details(it.id, FiledExpense(it, data.categories), it.local)
     }
 
-    override suspend fun cancel(reason: String) = expenses.void(expenseId, reason)
+    override suspend fun cancel(id: String, reason: String) = expenses.void(id, reason)
 }

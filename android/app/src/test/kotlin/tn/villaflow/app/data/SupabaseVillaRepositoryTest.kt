@@ -89,12 +89,12 @@ class SupabaseVillaRepositoryTest {
     }
 
     @Test
-    fun `an unexpected server answer is unknown, not a crash`() = runTest {
+    fun `a server in trouble is worth another try, not a crash`() = runTest {
         val thrown =
             assertThrows<AppException> {
                 repository("<html>", HttpStatusCode.InternalServerError).invite("v", "a@b.tn")
             }
-        assertEquals(AppError.UNKNOWN, thrown.error)
+        assertEquals(AppError.SERVER_UNAVAILABLE, thrown.error)
     }
 
     @Test

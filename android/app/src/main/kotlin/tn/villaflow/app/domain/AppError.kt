@@ -3,6 +3,7 @@ package tn.villaflow.app.domain
 /** Everything the interface knows how to explain. The server codes are listed in docs/DATABASE.md. */
 enum class AppError {
     NETWORK,
+    SERVER_UNAVAILABLE,
     CREDENTIALS_INVALID,
     PASSWORD_REQUIRED,
     TOO_MANY_ATTEMPTS,
@@ -41,6 +42,11 @@ enum class AppError {
     NO_CAMERA,
     UNKNOWN
 }
+
+/** Nobody said no: the same request may pass later. */
+val AppError.isTemporary: Boolean
+    get() =
+        this == AppError.NETWORK || this == AppError.SERVER_UNAVAILABLE || this == AppError.NOT_AUTHENTICATED
 
 class AppException(val error: AppError, cause: Throwable? = null) : Exception(error.name, cause)
 

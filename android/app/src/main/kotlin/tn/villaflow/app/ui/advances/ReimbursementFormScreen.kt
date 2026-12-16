@@ -66,7 +66,7 @@ import tn.villaflow.app.ui.villaToday
 @Composable
 fun ReimbursementFormScreen(
     onClose: () -> Unit,
-    onSaved: () -> Unit,
+    onSaved: (sent: Boolean) -> Unit,
     model: ReimbursementFormViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -90,6 +90,7 @@ fun ReimbursementFormScreen(
         onDiscard = model::discard,
         onClose = onClose,
         onSaved = onSaved,
+        sent = state.sent,
         explained = submit.error == AppError.INSUFFICIENT_CASH && state.lacksCash,
         canSubmit = !nothingDue
     ) {

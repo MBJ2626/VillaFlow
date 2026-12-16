@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -22,84 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.Role
-import tn.villaflow.app.domain.SessionState
-import tn.villaflow.app.domain.VillaOverview
-import tn.villaflow.app.domain.loginOf
-import tn.villaflow.app.ui.components.EmptyState
-import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
-import tn.villaflow.app.ui.components.LoadingRow
-import tn.villaflow.app.ui.components.SectionCard
-import tn.villaflow.app.ui.components.SectionTitle
-import tn.villaflow.app.ui.components.TitledScreen
-import tn.villaflow.app.ui.expenses.AddExpenseButton
-
-@Composable
-fun HomeScreen(
-    session: SessionState.Ready,
-    onSettings: () -> Unit,
-    onOpenCashbox: () -> Unit,
-    onInvite: () -> Unit,
-    onAddExpense: () -> Unit,
-    model: VillaViewModel = hiltViewModel()
-) {
-    val state by model.overview.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(session.villa.id) {
-        model.load()
-        onPauseOrDispose {}
-    }
-    TitledScreen(
-        session.villa.name,
-        action = {
-            IconButton(onClick = onSettings) {
-                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
-            }
-        },
-        floatingAction = { AddExpenseButton(onAddExpense) }
-    ) {
-        val overview = state.overview
-        if (state.error != null) {
-            ErrorMessage(state.error)
-            TextButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
-        } else if (overview == null) {
-            LoadingRow()
-        }
-        if (overview != null) {
-            if (session.me.role == Role.OWNER) SetupCard(overview, onOpenCashbox, onInvite)
-            MembersCard(overview, session.me)
-        }
-        EmptyState(R.drawable.ic_home, stringResource(R.string.soon_home))
-    }
-}
-
-/** What the owner has not done yet. Disappears once everything is in place. */
-@Composable
-private fun SetupCard(overview: VillaOverview, onOpenCashbox: () -> Unit, onInvite: () -> Unit) {
-    val needsInvitation = overview.manager == null && overview.pendingInvitation == null
-    if (overview.hasOpeningBalance && !needsInvitation) return
-    SectionCard {
-        SectionTitle(stringResource(R.string.setup_title))
-        if (!overview.hasOpeningBalance) {
-            ActionRow(R.drawable.ic_wallet, stringResource(R.string.setup_cash), onOpenCashbox)
-        }
-        if (needsInvitation) ActionRow(R.drawable.ic_person, stringResource(R.string.setup_invite), onInvite)
-    }
-}
-
-@Composable
-private fun MembersCard(overview: VillaOverview, me: Member) {
-    SectionCard {
-        SectionTitle(stringResource(R.string.members_title))
-        overview.members.forEach { MemberRow(it, isMe = it.userId == me.userId) }
-        overview.pendingInvitation?.let { PendingInvitationRow(loginOf(it.email)) }
-    }
-}
 
 @Composable
 fun MemberRow(member: Member, isMe: Boolean, action: (@Composable () -> Unit)? = null) {
@@ -164,10 +88,4 @@ fun ActionRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-}
-
-/** The tab whose content arrives with phase 5. */
-@Composable
-fun UpcomingScreen(title: String, @DrawableRes icon: Int, text: String) {
-    TitledScreen(title) { EmptyState(icon, text) }
 }

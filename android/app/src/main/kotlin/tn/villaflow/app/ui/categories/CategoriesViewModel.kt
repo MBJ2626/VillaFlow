@@ -7,13 +7,14 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import tn.villaflow.app.domain.AppError
-import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.ui.SubmitViewModel
 
@@ -23,29 +24,22 @@ data class CategoriesState(val categories: List<Category>? = null, val error: Ap
 class CategoriesViewModel @Inject constructor(
     private val categories: CategoryRepository,
     private val villas: VillaRepository,
+    private val villa: CurrentVilla,
+    private val sync: Synchronizer,
     private val session: SessionStore
 ) : SubmitViewModel() {
     private val mutableState = MutableStateFlow(CategoriesState())
     val state: StateFlow<CategoriesState> = mutableState.asStateFlow()
 
     init {
-        load()
-    }
-
-    fun load() {
         viewModelScope.launch {
-            try {
-                read()
-            } catch (e: AppException) {
-                mutableState.update { it.copy(error = e.error) }
-            }
+            combine(villa.data, sync.state) { data, sync ->
+                CategoriesState(data?.categories, sync.error.takeIf { data == null })
+            }.collect { mutableState.value = it }
         }
     }
 
-    private suspend fun read() {
-        val villaId = session.villa?.id ?: return
-        mutableState.value = CategoriesState(categories.categories(villaId))
-    }
+    fun load() = sync.wake()
 
     /** [onSaved] closes the dialog. */
     fun save(category: Category?, name: String, icon: String, onSaved: () -> Unit) {
@@ -94,10 +88,8 @@ class CategoriesViewModel @Inject constructor(
     private fun change(block: suspend () -> Unit) = send {
         try {
             block()
-        } catch (e: AppException) {
-            if (e.error != AppError.NETWORK) read()
-            throw e
+        } finally {
+            sync.refresh()
         }
-        read()
     }
 }

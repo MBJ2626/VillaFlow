@@ -1,43 +1,16 @@
 package tn.villaflow.app.data
 
 import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import tn.villaflow.app.domain.AppError
-import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashRepository
 import tn.villaflow.app.domain.MovementContent
 
 class SupabaseCashRepository(private val postgrest: Postgrest) : CashRepository {
-    override suspend fun movements(villaId: String): List<CashMovement> = serverCall {
-        readAll { rows ->
-            postgrest
-                .from("cashbox_transactions")
-                .select(Columns.raw(MovementRow.COLUMNS)) {
-                    filter { eq("property_id", villaId) }
-                    // A movement added between two pages goes to the end, never in the middle.
-                    order("created_at", Order.ASCENDING)
-                    order("id", Order.ASCENDING)
-                    range(rows)
-                }.decodeList<MovementRow>()
-        }.map { it.toDomain() }
-    }
-
-    override suspend fun movement(id: String): CashMovement = serverCall {
-        postgrest
-            .from("cashbox_transactions")
-            .select(Columns.raw(MovementRow.COLUMNS)) { filter { eq("id", id) } }
-            .decodeList<MovementRow>()
-            .firstOrNull()
-            ?.toDomain() ?: throw AppException(AppError.NOT_FOUND)
-    }
-
     override suspend fun create(villaId: String, content: MovementContent, operationId: String) =
         write("create_cash_movement") {
             putJsonObject("p_payload") {

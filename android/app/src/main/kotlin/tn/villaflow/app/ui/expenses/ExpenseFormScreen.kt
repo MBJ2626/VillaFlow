@@ -62,7 +62,7 @@ private const val SUGGESTIONS = 4
 @Composable
 fun ExpenseFormScreen(
     onClose: () -> Unit,
-    onSaved: () -> Unit,
+    onSaved: (sent: Boolean) -> Unit,
     model: ExpenseFormViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -80,6 +80,7 @@ fun ExpenseFormScreen(
         onDiscard = model::discard,
         onClose = onClose,
         onSaved = onSaved,
+        sent = state.sent,
         explained = submit.error == AppError.INSUFFICIENT_CASH && state.lacksCash
     ) { Fields(state, model) }
 }

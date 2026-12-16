@@ -1,86 +1,58 @@
 package tn.villaflow.app.ui.expenses
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import tn.villaflow.app.domain.AppError
-import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Category
-import tn.villaflow.app.domain.CategoryRepository
+import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseFilter
-import tn.villaflow.app.domain.ExpenseRepository
-import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.isIn
 import tn.villaflow.app.domain.matching
+import tn.villaflow.app.ui.VillaListViewModel
 
 data class ExpenseListState(
     val today: LocalDate,
     /** Null means every month. */
     val month: YearMonth?,
     val filter: ExpenseFilter = ExpenseFilter(),
-    /** Null until the first answer for this period. */
+    /** Of every month, latest first. Null until the villa was read once. */
     val expenses: List<Expense>? = null,
-    val categories: List<Category> = emptyList(),
-    val loading: Boolean = false,
-    val error: AppError? = null
+    val categories: List<Category> = emptyList()
 ) {
-    val visible: List<Expense> = expenses.orEmpty().matching(filter)
+    val visible: List<Expense> =
+        expenses.orEmpty().filter { it.content.date.isIn(month) }.matching(filter)
 }
 
 @HiltViewModel
 class ExpenseListViewModel @Inject constructor(
-    private val expenses: ExpenseRepository,
-    private val categories: CategoryRepository,
-    private val session: SessionStore,
+    villa: CurrentVilla,
+    sync: Synchronizer,
     private val clock: Clock
-) : ViewModel() {
+) : VillaListViewModel(villa, sync) {
     private val mutableState =
         LocalDate.now(clock).let {
             MutableStateFlow(ExpenseListState(today = it, month = YearMonth.from(it)))
         }
     val state: StateFlow<ExpenseListState> = mutableState.asStateFlow()
-    private var job: Job? = null
 
-    /** Also called when coming back to the list, to show what the other member added. */
-    fun load() {
-        val villaId = session.villa?.id ?: return
-        job?.cancel()
-        val month = state.value.month
-        mutableState.update { it.copy(today = LocalDate.now(clock), loading = true) }
-        job =
-            viewModelScope.launch {
-                try {
-                    coroutineScope {
-                        val all = async { categories.categories(villaId) }
-                        val found = expenses.expenses(villaId, month)
-                        val names = all.await()
-                        mutableState.update {
-                            it.copy(expenses = found, categories = names, loading = false, error = null)
-                        }
-                    }
-                } catch (e: AppException) {
-                    mutableState.update { it.copy(loading = false, error = e.error) }
-                }
-            }
+    init {
+        follow { data ->
+            mutableState.update { it.copy(expenses = data.expenses, categories = data.categories) }
+        }
     }
 
-    fun show(month: YearMonth?) {
-        if (month == state.value.month) return
-        mutableState.update { it.copy(month = month, expenses = null, error = null) }
-        load()
-    }
+    /** The app may stay open overnight. */
+    fun onShown() = mutableState.update { it.copy(today = LocalDate.now(clock)) }
+
+    fun show(month: YearMonth?) = mutableState.update { it.copy(month = month) }
 
     fun filter(change: ExpenseFilter.() -> ExpenseFilter) =
         mutableState.update { it.copy(filter = it.filter.change()) }

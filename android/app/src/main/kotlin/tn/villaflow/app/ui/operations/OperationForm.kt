@@ -36,7 +36,8 @@ fun OperationFormScreen(
     onSubmit: () -> Unit,
     onDiscard: () -> Unit,
     onClose: () -> Unit,
-    onSaved: () -> Unit,
+    onSaved: (sent: Boolean) -> Unit,
+    sent: Boolean,
     explained: Boolean = false,
     canSubmit: Boolean = true,
     fields: @Composable ColumnScope.() -> Unit
@@ -50,7 +51,7 @@ fun OperationFormScreen(
         }
     }
     BackHandler(enabled = touched || submit.busy, onBack = leave)
-    LaunchedEffect(submit.done) { if (submit.done) onSaved() }
+    LaunchedEffect(submit.done) { if (submit.done) onSaved(sent) }
 
     TitledScreen(title, onBack = leave, backIcon = R.drawable.ic_close, backLabel = R.string.close) {
         if (loadError != null) {

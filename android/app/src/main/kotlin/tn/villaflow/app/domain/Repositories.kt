@@ -3,7 +3,6 @@ package tn.villaflow.app.domain
 import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 
 /** Every function throws [AppException] when it fails. */
@@ -28,8 +27,6 @@ interface VillaRepository {
 
     suspend fun receivedInvitations(): List<ReceivedInvitation>
 
-    suspend fun overview(villaId: String): VillaOverview
-
     suspend fun createVilla(name: String, address: String?, operationId: String)
 
     suspend fun openCashbox(villaId: String, amount: BigDecimal, date: LocalDate, operationId: String)
@@ -43,25 +40,8 @@ interface VillaRepository {
     suspend fun updateVilla(villa: Villa)
 }
 
-/** Title, supplier and category of a past expense, to fill the next one faster. */
-data class RecentExpense(
-    val title: String,
-    val supplier: String?,
-    val categoryId: String,
-    val authorId: String
-)
-
 /** Every function throws [AppException] when it fails. */
 interface ExpenseRepository {
-    /** Latest first. Null means every month. */
-    suspend fun expenses(villaId: String, month: YearMonth?): List<Expense>
-
-    suspend fun expense(id: String): Expense
-
-    suspend fun recent(villaId: String): List<RecentExpense>
-
-    suspend fun cashBalance(villaId: String): BigDecimal
-
     /** With an [operationId] already known, the server returns what it holds and creates nothing. */
     suspend fun create(villaId: String, content: ExpenseContent, operationId: String): SavedExpense
 
@@ -71,26 +51,14 @@ interface ExpenseRepository {
     suspend fun void(id: String, reason: String)
 }
 
-/** What every kind of operation has. Every function throws [AppException] when it fails. */
-interface OperationRepository {
-    suspend fun receipts(operation: OperationRef): List<Receipt>
-
-    /** Latest first. */
-    suspend fun history(operation: OperationRef): List<Change>
-
-    /** Oldest first. */
-    suspend fun comments(operation: OperationRef): List<Comment>
-
+/** Throws [AppException] when it fails. */
+interface CommentRepository {
+    /** With a [commentId] already known, the server adds nothing. */
     suspend fun addComment(villaId: String, operation: OperationRef, commentId: String, body: String)
 }
 
 /** Every function throws [AppException] when it fails. */
 interface CashRepository {
-    /** The whole cashbox, generated and cancelled movements included: a balance needs all of them. */
-    suspend fun movements(villaId: String): List<CashMovement>
-
-    suspend fun movement(id: String): CashMovement
-
     /** With an [operationId] already known, the server returns what it holds and creates nothing. */
     suspend fun create(villaId: String, content: MovementContent, operationId: String): CashMovement
 
@@ -102,14 +70,6 @@ interface CashRepository {
 
 /** Every function throws [AppException] when it fails. */
 interface AdvanceRepository {
-    /** Advances of cancelled expenses are left out. */
-    suspend fun advances(villaId: String): List<Advance>
-
-    /** Latest first, cancelled ones included. */
-    suspend fun reimbursements(villaId: String): List<Reimbursement>
-
-    suspend fun reimbursement(id: String): Reimbursement
-
     /** With an [operationId] already known, the server returns what it holds and creates nothing. */
     suspend fun create(
         villaId: String,
@@ -125,9 +85,6 @@ interface AdvanceRepository {
 }
 
 interface CategoryRepository {
-    /** In display order, deactivated ones included: old expenses still use them. */
-    suspend fun categories(villaId: String): List<Category>
-
     suspend fun add(villaId: String, category: Category)
 
     suspend fun update(category: Category)
@@ -144,7 +101,8 @@ interface ReceiptStorage {
 
 /**
  * Saves a new expense once, whatever happened before. When an earlier answer was lost and the form has
- * changed since, the server still holds the first version: it is corrected instead of duplicated.
+ * changed since, the server still holds the first version: it is corrected instead of duplicated. Past
+ * that first version, someone has already changed it: what they did stays.
  */
 suspend fun ExpenseRepository.saveNew(
     villaId: String,
@@ -152,7 +110,7 @@ suspend fun ExpenseRepository.saveNew(
     operationId: String
 ): SavedExpense {
     val saved = create(villaId, content, operationId)
-    return if (saved.content == content) saved else update(saved, content)
+    return if (saved.content == content || saved.version > 1) saved else update(saved, content)
 }
 
 /**
@@ -165,7 +123,7 @@ suspend fun CashRepository.saveNew(
     operationId: String
 ): CashMovement {
     val saved = create(villaId, content, operationId)
-    if (saved.content == content) return saved
+    if (saved.content == content || saved.version > 1) return saved
     if (saved.content.copy(date = content.date, note = content.note) != content) {
         throw AppException(AppError.SAVED_DIFFERENTLY)
     }
@@ -180,6 +138,7 @@ suspend fun AdvanceRepository.saveNew(
     operationId: String
 ): Reimbursement {
     val saved = create(villaId, content, parts, operationId)
+    if (saved.version > 1) return saved
     val sameMoney =
         saved.content.amount == content.amount &&
             saved.content.source == content.source &&
@@ -199,6 +158,9 @@ interface ReceiptFiles {
     fun draft(receipt: DraftReceipt): File
 
     fun discard(receipt: DraftReceipt)
+
+    /** Moves the receipts of a waiting operation where Android never cleans. */
+    fun keep(receipts: List<DraftReceipt>)
 
     /** Downloads the receipt the first time, then opens the copy. */
     suspend fun open(receipt: Receipt): File
