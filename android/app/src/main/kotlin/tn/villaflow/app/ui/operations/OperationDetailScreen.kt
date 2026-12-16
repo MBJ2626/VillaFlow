@@ -1,0 +1,367 @@
+package tn.villaflow.app.ui.operations
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
+import java.math.BigDecimal
+import java.time.LocalDate
+import tn.villaflow.app.R
+import tn.villaflow.app.domain.Category
+import tn.villaflow.app.domain.Change
+import tn.villaflow.app.domain.ChangeAction
+import tn.villaflow.app.domain.Comment
+import tn.villaflow.app.domain.FieldChange
+import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.OperationField
+import tn.villaflow.app.domain.PaymentMethod
+import tn.villaflow.app.domain.PendingReceipt
+import tn.villaflow.app.domain.Receipt
+import tn.villaflow.app.domain.UploadState
+import tn.villaflow.app.domain.Voiding
+import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.SubmitState
+import tn.villaflow.app.ui.components.ErrorMessage
+import tn.villaflow.app.ui.components.Explanation
+import tn.villaflow.app.ui.components.FormField
+import tn.villaflow.app.ui.components.LoadingRow
+import tn.villaflow.app.ui.components.SectionCard
+import tn.villaflow.app.ui.components.SectionTitle
+import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.expenses.label as labelRes
+import tn.villaflow.app.ui.expenses.visual
+import tn.villaflow.app.ui.label
+
+/** The whole screen of an operation: [summary] shows what is specific to its kind. */
+@Composable
+fun <T> OperationDetailScreen(
+    title: String,
+    editLabel: String,
+    model: OperationDetailViewModel<T>,
+    texts: (T) -> VoidTexts,
+    isActive: (T) -> Boolean,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    categories: (T) -> List<Category> = { emptyList() },
+    summary: @Composable ColumnScope.(OperationDetails<T>) -> Unit
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val submit by model.submit.collectAsStateWithLifecycle()
+    var voiding by rememberSaveable { mutableStateOf(false) }
+    var viewed by remember { mutableStateOf<Receipt?>(null) }
+    LifecycleResumeEffect(Unit) {
+        model.load()
+        onPauseOrDispose {}
+    }
+    val details = state.details
+    val active = details != null && isActive(details.operation)
+    TitledScreen(
+        title,
+        onBack,
+        action = {
+            if (active) {
+                IconButton(onClick = onEdit) { Icon(painterResource(R.drawable.ic_edit), editLabel) }
+            }
+        }
+    ) {
+        if (state.error != null) {
+            ErrorMessage(state.error)
+            TextButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
+        } else if (details == null) {
+            LoadingRow()
+        }
+        if (details != null) {
+            SectionCard { summary(details) }
+            Receipts(details.receipts, state.pending, !active, model, onOpen = { viewed = it })
+            Comments(details.comments, submit.takeUnless { voiding } ?: SubmitState(), model::comment)
+            History(details.history, categories(details.operation))
+            if (active) {
+                OutlinedButton(
+                    onClick = {
+                        model.clearError()
+                        voiding = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(texts(details.operation).action)) }
+            }
+        }
+    }
+    if (voiding && active) {
+        VoidDialog(texts(details.operation), submit, model::void) {
+            voiding = false
+            model.clearError()
+        }
+    }
+    viewed?.let { receipt ->
+        ReceiptViewer(receipt.fileName, receipt.mimeType, { model.open(receipt) }) { viewed = null }
+    }
+}
+
+/** [text] says what cancelling changes, [keep] is the way out. */
+data class VoidTexts(
+    @param:StringRes val action: Int,
+    @param:StringRes val title: Int,
+    val text: String,
+    @param:StringRes val keep: Int
+)
+
+@Composable
+fun Voided(voiding: Voiding) {
+    Card(
+        shape = MaterialTheme.shapes.small,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(
+                stringResource(R.string.voided_by, voiding.byName, voiding.at.label()),
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(stringResource(R.string.void_reason_shown, voiding.reason))
+        }
+    }
+}
+
+@Composable
+fun Fact(@StringRes label: Int, value: String?) {
+    if (value.isNullOrBlank()) return
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Explanation(stringResource(label), Modifier.widthIn(max = 160.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun Receipts(
+    receipts: List<Receipt>,
+    pending: List<PendingReceipt>,
+    voided: Boolean,
+    model: OperationDetailViewModel<*>,
+    onOpen: (Receipt) -> Unit
+) {
+    SectionCard {
+        SectionTitle(stringResource(R.string.detail_receipts))
+        if (receipts.isEmpty() && pending.isEmpty()) {
+            Explanation(
+                stringResource(if (voided) R.string.detail_no_receipt_voided else R.string.detail_no_receipt)
+            )
+        }
+        if (receipts.isNotEmpty()) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                receipts.forEach { receipt ->
+                    val file by produceState<File?>(null, receipt.id) { value = model.open(receipt) }
+                    ReceiptThumbnail(
+                        file,
+                        receipt.mimeType,
+                        receipt.fileName,
+                        Modifier.clickable(
+                            onClickLabel = stringResource(R.string.receipt_open, receipt.fileName)
+                        ) { onOpen(receipt) }
+                    )
+                }
+            }
+        }
+        pending.forEach { PendingRow(it) }
+        if (pending.any { it.state == UploadState.FAILED }) {
+            TextButton(onClick = model::retryUploads) { Text(stringResource(R.string.retry)) }
+        }
+    }
+}
+
+@Composable
+private fun PendingRow(pending: PendingReceipt) {
+    val label =
+        when (pending.state) {
+            UploadState.WAITING -> R.string.upload_waiting
+            UploadState.SENDING -> R.string.upload_sending
+            UploadState.FAILED -> R.string.upload_failed
+        }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(
+            painterResource(
+                if (pending.state == UploadState.FAILED) R.drawable.ic_warning else R.drawable.ic_clock
+            ),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column {
+            Text(pending.receipt.fileName, style = MaterialTheme.typography.bodyMedium)
+            Explanation(stringResource(label))
+        }
+    }
+}
+
+@Composable
+private fun Comments(comments: List<Comment>, submit: SubmitState, onSend: (String, () -> Unit) -> Unit) {
+    var draft by rememberSaveable { mutableStateOf("") }
+    SectionCard {
+        SectionTitle(stringResource(R.string.comments_title))
+        comments.forEach { comment ->
+            Column {
+                Text(comment.body, style = MaterialTheme.typography.bodyLarge)
+                Explanation(
+                    stringResource(R.string.comment_meta, comment.authorName, comment.createdAt.label())
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FormField(
+                draft,
+                { draft = it },
+                stringResource(R.string.comment_label),
+                Modifier.weight(1f),
+                capitalization = KeyboardCapitalization.Sentences,
+                singleLine = false
+            )
+            IconButton(
+                onClick = { onSend(draft) { draft = "" } },
+                enabled = draft.isNotBlank() && !submit.busy
+            ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.comment_send)) }
+        }
+        ErrorMessage(submit.error)
+    }
+}
+
+@Composable
+private fun History(history: List<Change>, categories: List<Category>) {
+    SectionCard {
+        SectionTitle(stringResource(R.string.history_title))
+        history.forEach { change ->
+            Column {
+                change.sentences(categories).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Explanation(change.at.label())
+            }
+        }
+    }
+}
+
+/** One sentence, or one line for each field when several changed together. */
+@Composable
+private fun Change.sentences(categories: List<Category>): List<String> {
+    val changes = fields.map { it.sentence(categories) }
+    return when {
+        action == ChangeAction.CREATE -> listOf(stringResource(R.string.history_created, actorName))
+        action == ChangeAction.VOID -> listOf(stringResource(R.string.history_voided, actorName))
+        changes.size == 1 -> listOf(stringResource(R.string.history_updated, changes.single(), actorName))
+        else -> listOf(stringResource(R.string.history_updated_many, actorName)) + changes
+    }
+}
+
+@Composable
+private fun FieldChange.sentence(categories: List<Category>): String {
+    if (field == OperationField.AMOUNT && old != null && new != null) {
+        return stringResource(
+            R.string.history_amount,
+            formatAmount(BigDecimal(old)),
+            formatAmount(BigDecimal(new))
+        )
+    }
+    val label =
+        when (field) {
+            OperationField.AMOUNT -> R.string.amount
+            OperationField.TITLE -> R.string.title_label
+            OperationField.CATEGORY -> R.string.category_label
+            OperationField.DATE -> R.string.date_label
+            OperationField.SOURCE -> R.string.source_label
+            OperationField.SUPPLIER -> R.string.supplier_label
+            OperationField.PAYMENT_METHOD -> R.string.payment_label
+            OperationField.DESCRIPTION -> R.string.description_label
+            OperationField.NOTE -> R.string.note_label
+        }
+    return stringResource(
+        R.string.history_changed,
+        stringResource(label),
+        shown(new, categories),
+        shown(old, categories)
+    )
+}
+
+@Composable
+private fun FieldChange.shown(value: String?, categories: List<Category>): String {
+    if (value == null) return stringResource(R.string.history_empty_value)
+    return when (field) {
+        OperationField.CATEGORY -> categories.firstOrNull { it.id == value }?.name
+        OperationField.DATE -> LocalDate.parse(value).label()
+        OperationField.SOURCE ->
+            FundingSource.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+                ?.let { stringResource(it.visual.label) }
+        OperationField.PAYMENT_METHOD ->
+            PaymentMethod.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+                ?.let { stringResource(it.labelRes) }
+        else -> value
+    } ?: value
+}
+
+@Composable
+private fun VoidDialog(
+    texts: VoidTexts,
+    submit: SubmitState,
+    onVoid: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(texts.title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(texts.text)
+                FormField(
+                    reason,
+                    { reason = it },
+                    stringResource(R.string.void_reason),
+                    capitalization = KeyboardCapitalization.Sentences,
+                    error = submit.error
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onVoid(reason) }, enabled = !submit.busy) {
+                Text(stringResource(texts.action))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(texts.keep)) } }
+    )
+}

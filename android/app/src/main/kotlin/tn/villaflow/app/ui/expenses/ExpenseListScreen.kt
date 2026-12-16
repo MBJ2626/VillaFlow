@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -62,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.YearMonth
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.Expense
@@ -78,9 +75,9 @@ import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.label
+import tn.villaflow.app.ui.operations.MonthMenu
 import tn.villaflow.app.ui.relativeTo
 
-private const val MONTHS_OFFERED = 12L
 private val listWidth = 560.dp
 
 @Composable
@@ -281,7 +278,7 @@ private fun Filters(state: ExpenseListState, model: ExpenseListViewModel) {
             verticalArrangement = Arrangement.Center,
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            MonthMenu(state, model::show)
+            MonthMenu(state.month, state.today, model::show)
             if (state.expenses != null) {
                 Row(
                     Modifier.padding(start = 12.dp),
@@ -295,40 +292,6 @@ private fun Filters(state: ExpenseListState, model: ExpenseListViewModel) {
                         fontWeight = FontWeight.Bold
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MonthMenu(state: ExpenseListState, onShow: (YearMonth?) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val all = stringResource(R.string.list_all_dates)
-    Box {
-        TextButton(onClick = { open = true }) {
-            Icon(painterResource(R.drawable.ic_calendar), contentDescription = null, Modifier.size(18.dp))
-            Text(
-                state.month?.label()?.replaceFirstChar(Char::uppercase) ?: all,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            Icon(painterResource(R.drawable.ic_expand), contentDescription = null, Modifier.size(18.dp))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            val current = YearMonth.from(state.today)
-            val choices = listOf<YearMonth?>(null) + (0 until MONTHS_OFFERED).map(current::minusMonths)
-            choices.forEach { month ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            month?.label()?.replaceFirstChar(Char::uppercase) ?: all,
-                            fontWeight = if (month == state.month) FontWeight.Bold else null
-                        )
-                    },
-                    onClick = {
-                        open = false
-                        onShow(month)
-                    }
-                )
             }
         }
     }

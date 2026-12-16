@@ -6,23 +6,15 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import tn.villaflow.app.domain.AMOUNT_DECIMALS
 import tn.villaflow.app.domain.Category
-import tn.villaflow.app.domain.Change
-import tn.villaflow.app.domain.ChangeAction
-import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseContent
-import tn.villaflow.app.domain.ExpenseField
-import tn.villaflow.app.domain.FieldChange
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.PaymentMethod
-import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.RecentExpense
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.Voiding
@@ -83,8 +75,6 @@ internal data class ExpenseRow(
     }
 }
 
-private const val AMOUNT_DECIMALS = 3
-
 internal fun ExpenseContent.toJson(): JsonObject = buildJsonObject {
     put("title", title)
     put("category_id", categoryId)
@@ -124,62 +114,5 @@ internal data class CategoryRow(
 ) {
     fun toDomain() = Category(id, name, icon, sortOrder, isActive)
 }
-
-@Serializable
-internal data class ReceiptRow(
-    val id: String,
-    @SerialName("file_name") val fileName: String,
-    @SerialName("mime_type") val mimeType: String,
-    @SerialName("storage_path") val path: String
-) {
-    fun toDomain() = Receipt(id, fileName, mimeType, path)
-}
-
-@Serializable
-internal data class CommentRow(
-    val id: String,
-    val body: String,
-    @SerialName("created_at") val createdAt: String,
-    val profiles: NameRow
-) {
-    fun toDomain() = Comment(id, body, profiles.fullName, createdAt.toInstant())
-}
-
-@Serializable
-internal data class ChangeRow(
-    val action: String,
-    @SerialName("old_values") val old: JsonObject? = null,
-    @SerialName("new_values") val new: JsonObject? = null,
-    val reason: String? = null,
-    @SerialName("created_at") val createdAt: String,
-    val profiles: NameRow
-) {
-    fun toDomain(): Change {
-        val action = ChangeAction.entries.first { it.code == this.action }
-        val fields =
-            if (action == ChangeAction.UPDATE) {
-                expenseColumns.filterKeys { it in old.orEmpty() }.map { (column, field) ->
-                    FieldChange(field, old?.get(column).text(), new?.get(column).text())
-                }
-            } else {
-                emptyList()
-            }
-        return Change(action, profiles.fullName, createdAt.toInstant(), fields, reason)
-    }
-
-    private fun JsonElement?.text() = this?.jsonPrimitive?.contentOrNull
-}
-
-private val expenseColumns =
-    mapOf(
-        "amount" to ExpenseField.AMOUNT,
-        "title" to ExpenseField.TITLE,
-        "category_id" to ExpenseField.CATEGORY,
-        "expense_date" to ExpenseField.DATE,
-        "funding_source" to ExpenseField.SOURCE,
-        "supplier" to ExpenseField.SUPPLIER,
-        "payment_method" to ExpenseField.PAYMENT_METHOD,
-        "description" to ExpenseField.DESCRIPTION
-    )
 
 internal fun String.toInstant(): Instant = OffsetDateTime.parse(this).toInstant()

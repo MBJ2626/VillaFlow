@@ -37,9 +37,9 @@ class ExpenseFormTest {
         val empty = ExpenseForm(operationId = "op", date = "2026-12-16")
         assertEquals(
             mapOf(
-                ExpenseField.AMOUNT to AppError.AMOUNT_INVALID,
-                ExpenseField.TITLE to AppError.TITLE_REQUIRED,
-                ExpenseField.CATEGORY to AppError.CATEGORY_REQUIRED
+                OperationField.AMOUNT to AppError.AMOUNT_INVALID,
+                OperationField.TITLE to AppError.TITLE_REQUIRED,
+                OperationField.CATEGORY to AppError.CATEGORY_REQUIRED
             ),
             empty.errors()
         )
@@ -50,7 +50,11 @@ class ExpenseFormTest {
     @Test
     fun `zero and a fourth decimal are refused, never rounded`() {
         listOf("0", "0,000", "12,3456", "-5").forEach {
-            assertEquals(AppError.AMOUNT_INVALID, filled.copy(amount = it).errors()[ExpenseField.AMOUNT], it)
+            assertEquals(
+                AppError.AMOUNT_INVALID,
+                filled.copy(amount = it).errors()[OperationField.AMOUNT],
+                it
+            )
         }
     }
 

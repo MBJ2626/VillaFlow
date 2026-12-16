@@ -200,8 +200,8 @@ private fun VillaNavHost(
             )
         }
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
-        composable<Cash> { Upcoming(Tab.CASH, R.string.soon_cash) }
-        composable<Advances> { Upcoming(Tab.ADVANCES, R.string.soon_advances) }
+        composable<Cash> { Upcoming(Tab.CASH, R.string.soon_history) }
+        composable<Advances> { Upcoming(Tab.ADVANCES, R.string.soon_history) }
         composable<History> { Upcoming(Tab.HISTORY, R.string.soon_history) }
         composable<Settings> {
             SettingsScreen(

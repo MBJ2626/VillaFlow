@@ -13,39 +13,31 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
-import tn.villaflow.app.domain.Change
-import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseContent
 import tn.villaflow.app.domain.ExpenseRepository
-import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.RecentExpense
 import tn.villaflow.app.domain.SavedExpense
 
 class SupabaseExpenseRepository(private val postgrest: Postgrest) : ExpenseRepository {
     override suspend fun expenses(villaId: String, month: YearMonth?): List<Expense> = serverCall {
-        val rows = mutableListOf<ExpenseRow>()
-        // The server never returns more than PAGE rows at once, and does not say that it stopped.
-        do {
-            val page =
-                postgrest
-                    .from("expenses")
-                    .select(Columns.raw(ExpenseRow.COLUMNS)) {
-                        filter {
-                            eq("property_id", villaId)
-                            if (month != null) {
-                                gte("expense_date", month.atDay(1).toString())
-                                lte("expense_date", month.atEndOfMonth().toString())
-                            }
+        readAll { rows ->
+            postgrest
+                .from("expenses")
+                .select(Columns.raw(ExpenseRow.COLUMNS)) {
+                    filter {
+                        eq("property_id", villaId)
+                        if (month != null) {
+                            gte("expense_date", month.atDay(1).toString())
+                            lte("expense_date", month.atEndOfMonth().toString())
                         }
-                        order("expense_date", Order.DESCENDING)
-                        order("created_at", Order.DESCENDING)
-                        order("id", Order.DESCENDING)
-                        range(rows.size.toLong(), rows.size + PAGE - 1L)
-                    }.decodeList<ExpenseRow>()
-            rows += page
-        } while (page.size == PAGE)
-        rows.map { it.toDomain() }
+                    }
+                    order("expense_date", Order.DESCENDING)
+                    order("created_at", Order.DESCENDING)
+                    order("id", Order.DESCENDING)
+                    range(rows)
+                }.decodeList<ExpenseRow>()
+        }.map { it.toDomain() }
     }
 
     override suspend fun expense(id: String): Expense = serverCall {
@@ -102,63 +94,12 @@ class SupabaseExpenseRepository(private val postgrest: Postgrest) : ExpenseRepos
         }
     }
 
-    override suspend fun receipts(expenseId: String): List<Receipt> = serverCall {
-        postgrest
-            .from("attachments")
-            .select(Columns.list("id", "file_name", "mime_type", "storage_path")) {
-                filter { eq("expense_id", expenseId) }
-                order("created_at", Order.ASCENDING)
-            }.decodeList<ReceiptRow>()
-            .map { it.toDomain() }
-    }
-
-    override suspend fun history(expenseId: String): List<Change> = serverCall {
-        postgrest
-            .from("activity_logs")
-            .select(Columns.raw("action,old_values,new_values,reason,created_at,profiles(full_name)")) {
-                filter {
-                    eq("entity_type", "expense")
-                    eq("entity_id", expenseId)
-                }
-                order("created_at", Order.DESCENDING)
-            }.decodeList<ChangeRow>()
-            .map { it.toDomain() }
-    }
-
-    override suspend fun comments(expenseId: String): List<Comment> = serverCall {
-        postgrest
-            .from("comments")
-            .select(Columns.raw("id,body,created_at,profiles(full_name)")) {
-                filter {
-                    eq("entity_type", "expense")
-                    eq("entity_id", expenseId)
-                }
-                order("created_at", Order.ASCENDING)
-            }.decodeList<CommentRow>()
-            .map { it.toDomain() }
-    }
-
-    override suspend fun addComment(villaId: String, expenseId: String, commentId: String, body: String) =
-        serverCall {
-            val comment =
-                buildJsonObject {
-                    put("id", commentId)
-                    put("property_id", villaId)
-                    put("entity_type", "expense")
-                    put("entity_id", expenseId)
-                    put("body", body)
-                }
-            postgrest.from("comments").upsert(comment) { ignoreDuplicates = true }
-            Unit
-        }
-
     private suspend fun write(function: String, parameters: JsonObjectBuilder.() -> Unit): SavedExpense =
         serverCall {
             postgrest.rpc(function, buildJsonObject(parameters)).decodeAs<ExpenseRow>().toSaved()
         }
 
     private companion object {
-        const val PAGE = 1000
         const val RECENT = 200L
     }
 }

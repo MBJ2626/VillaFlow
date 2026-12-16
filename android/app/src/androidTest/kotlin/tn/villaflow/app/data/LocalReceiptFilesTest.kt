@@ -21,6 +21,7 @@ import tn.villaflow.app.data.receipts.LocalReceiptFiles
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.DraftReceipt
+import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.ReceiptStorage
 
@@ -79,7 +80,7 @@ class LocalReceiptFilesTest {
     private object NoStorage : ReceiptStorage {
         override suspend fun upload(
             villaId: String,
-            expenseId: String,
+            operation: OperationRef,
             receipt: DraftReceipt,
             bytes: ByteArray
         ) = Unit

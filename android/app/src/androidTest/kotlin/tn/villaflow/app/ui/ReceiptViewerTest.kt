@@ -16,7 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import tn.villaflow.app.MainActivity
-import tn.villaflow.app.ui.expenses.ReceiptViewer
+import tn.villaflow.app.ui.operations.ReceiptViewer
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)

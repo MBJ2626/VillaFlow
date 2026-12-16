@@ -28,9 +28,11 @@ import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.ChangeAction
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.ExpenseContent
-import tn.villaflow.app.domain.ExpenseField
 import tn.villaflow.app.domain.FieldChange
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.OperationField
+import tn.villaflow.app.domain.OperationRef
+import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.PaymentMethod
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.saveNew
@@ -147,14 +149,16 @@ class ExpenseRepositoriesTest {
         val void =
             """{"action":"void","old_values":{"status":"active"},"new_values":{"status":"voided"},
                 "reason":"Doublon","created_at":"2026-12-16T10:00:00+00:00","profiles":{"full_name":"Sami"}}"""
-        val (cancelled, changed) = expenses("[$void,$update]").history("e")
+        val (cancelled, changed) =
+            SupabaseOperationRepository(client(HttpStatusCode.OK to "[$void,$update]").postgrest)
+                .history(OperationRef(OperationType.EXPENSE, "e"))
         assertEquals(ChangeAction.VOID, cancelled.action)
         assertEquals("Doublon", cancelled.reason)
         assertEquals(emptyList<FieldChange>(), cancelled.fields)
         assertEquals(
             listOf(
-                FieldChange(ExpenseField.AMOUNT, "120.500", "150.000"),
-                FieldChange(ExpenseField.SUPPLIER, null, "Azur")
+                FieldChange(OperationField.AMOUNT, "120.500", "150.000"),
+                FieldChange(OperationField.SUPPLIER, null, "Azur")
             ),
             changed.fields
         )
@@ -169,10 +173,16 @@ class ExpenseRepositoriesTest {
                 HttpStatusCode.Created to ""
             )
         SupabaseReceiptStorage(client.storage, client.postgrest)
-            .upload("v", "e", DraftReceipt("r", "recu.jpg", "image/jpeg"), byteArrayOf(1, 2))
+            .upload(
+                "v",
+                OperationRef(OperationType.CASHBOX_TRANSACTION, "m"),
+                DraftReceipt("r", "recu.jpg", "image/jpeg"),
+                byteArrayOf(1, 2)
+            )
         assertTrue(requests[0].url.encodedPath.endsWith("/attachments/v/r.jpg"))
         assertTrue("resolution=ignore-duplicates" in requests[1].headers.getAll("Prefer").toString())
         assertTrue(""""storage_path":"v/r.jpg"""" in body(1))
+        assertTrue(""""cashbox_transaction_id":"m"""" in body(1))
     }
 
     @Test

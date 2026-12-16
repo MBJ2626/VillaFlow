@@ -46,25 +46,6 @@ data class Expense(
     val receiptCount: Int
 )
 
-data class Receipt(val id: String, val fileName: String, val mimeType: String, val path: String)
-
-data class Comment(val id: String, val body: String, val authorName: String, val createdAt: Instant)
-
-enum class ChangeAction { CREATE, UPDATE, VOID }
-
-enum class ExpenseField { AMOUNT, TITLE, CATEGORY, DATE, SOURCE, SUPPLIER, PAYMENT_METHOD, DESCRIPTION }
-
-/** Raw server values: the interface knows how to show each field. */
-data class FieldChange(val field: ExpenseField, val old: String?, val new: String?)
-
-data class Change(
-    val action: ChangeAction,
-    val actorName: String,
-    val at: Instant,
-    val fields: List<FieldChange>,
-    val reason: String?
-)
-
 data class ExpenseFilter(
     val query: String = "",
     val source: FundingSource? = null,
@@ -88,7 +69,6 @@ fun List<Expense>.matching(filter: ExpenseFilter): List<Expense> {
 }
 
 /** Voided expenses stay visible but never count. */
-fun List<Expense>.total(): BigDecimal = filter { it.voiding == null }
-    .fold(BigDecimal.ZERO.setScale(3)) { sum, expense -> sum + expense.content.amount }
+fun List<Expense>.total(): BigDecimal = filter { it.voiding == null }.map { it.content.amount }.total()
 
 fun List<Expense>.byDay(): List<Pair<LocalDate, List<Expense>>> = groupBy { it.content.date }.toList()

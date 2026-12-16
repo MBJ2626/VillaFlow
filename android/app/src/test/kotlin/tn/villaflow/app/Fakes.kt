@@ -6,25 +6,37 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableStateFlow
+import tn.villaflow.app.domain.Advance
+import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.AuthRepository
+import tn.villaflow.app.domain.CashMovement
+import tn.villaflow.app.domain.CashRepository
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryRepository
 import tn.villaflow.app.domain.Change
 import tn.villaflow.app.domain.Comment
+import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseContent
 import tn.villaflow.app.domain.ExpenseRepository
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.Member
+import tn.villaflow.app.domain.MovementContent
+import tn.villaflow.app.domain.MovementType
+import tn.villaflow.app.domain.OperationRef
+import tn.villaflow.app.domain.OperationRepository
 import tn.villaflow.app.domain.PendingReceipt
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceivedInvitation
 import tn.villaflow.app.domain.RecentExpense
+import tn.villaflow.app.domain.Reimbursement
+import tn.villaflow.app.domain.ReimbursementContent
+import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.Villa
@@ -68,6 +80,61 @@ fun expense(
     createdAt = Instant.parse("2026-12-10T09:00:00Z"),
     voiding = if (voided) Voiding("Doublon", author.name, Instant.parse("2026-12-12T09:00:00Z")) else null,
     receiptCount = 0
+)
+
+fun movement(
+    id: String,
+    amount: String,
+    direction: Direction = Direction.IN,
+    day: Int = 10,
+    minute: Int = 0,
+    voided: Boolean = false,
+    type: MovementType = if (direction == Direction.IN) MovementType.TOP_UP else MovementType.ADJUSTMENT,
+    note: String? = null,
+    version: Int = 1
+) = CashMovement(
+    id = id,
+    content =
+    MovementContent(
+        type,
+        direction,
+        BigDecimal(amount).setScale(3),
+        LocalDate.of(2026, 12, day),
+        note
+    ),
+    version = version,
+    authorName = "Karim",
+    createdAt = Instant.parse("2026-12-10T09:00:00Z").plusSeconds(minute * 60L),
+    voidReason = if (voided) "Doublon" else null,
+    origin = null,
+    originTitle = null,
+    isReversal = false
+)
+
+fun advance(id: String, amount: String, reimbursed: String = "0", day: Int = 10) = Advance(
+    id = id,
+    expenseId = "expense-$id",
+    title = id,
+    date = LocalDate.of(2026, 12, day),
+    createdAt = Instant.parse("2026-12-10T09:00:00Z"),
+    managerName = "Karim",
+    amount = BigDecimal(amount).setScale(3),
+    reimbursed = BigDecimal(reimbursed).setScale(3)
+)
+
+fun reimbursement(
+    id: String,
+    content: ReimbursementContent,
+    parts: Map<String, BigDecimal>,
+    version: Int = 1
+) = Reimbursement(
+    id = id,
+    content = content,
+    version = version,
+    authorName = "Sami",
+    createdAt = Instant.parse("2026-12-10T09:00:00Z"),
+    voidReason = null,
+    parts = parts.map { (advance, amount) -> ReimbursementPart(advance, "expense-$advance", advance, amount) }
 )
 
 /** Records calls, and fails the next one when [failure] is set. */
@@ -179,15 +246,108 @@ class FakeExpenses :
     }
 
     override suspend fun void(id: String, reason: String) = record("void $id $reason")
+}
 
-    override suspend fun receipts(expenseId: String) = emptyList<Receipt>()
+class FakeOperations :
+    Recorder(),
+    OperationRepository {
+    var history = listOf<Change>()
 
-    override suspend fun history(expenseId: String) = emptyList<Change>()
+    override suspend fun receipts(operation: OperationRef) = emptyList<Receipt>()
 
-    override suspend fun comments(expenseId: String) = emptyList<Comment>()
+    override suspend fun history(operation: OperationRef) = history
 
-    override suspend fun addComment(villaId: String, expenseId: String, commentId: String, body: String) =
-        record("comment $commentId $body")
+    override suspend fun comments(operation: OperationRef) = emptyList<Comment>()
+
+    override suspend fun addComment(
+        villaId: String,
+        operation: OperationRef,
+        commentId: String,
+        body: String
+    ) = record("comment ${operation.type} ${operation.id} $commentId $body")
+}
+
+/** Like the server, gives back what it already holds for a known operation id. */
+class FakeCash :
+    Recorder(),
+    CashRepository {
+    var stored = listOf<CashMovement>()
+    val created = mutableMapOf<String, CashMovement>()
+
+    /** The movement is saved, but the phone never hears about it. */
+    var loseAnswer = false
+
+    override suspend fun movements(villaId: String): List<CashMovement> {
+        record("movements")
+        return stored
+    }
+
+    override suspend fun movement(id: String) =
+        stored.firstOrNull { it.id == id } ?: throw AppException(AppError.NOT_FOUND)
+
+    override suspend fun create(
+        villaId: String,
+        content: MovementContent,
+        operationId: String
+    ): CashMovement {
+        record("create ${content.type} ${content.direction} ${content.amount} ${content.note}")
+        val saved =
+            created.getOrPut(operationId) {
+                movement("new${created.size + 1}", content.amount.toPlainString()).copy(content = content)
+            }
+        if (loseAnswer) {
+            loseAnswer = false
+            throw AppException(AppError.NETWORK)
+        }
+        return saved
+    }
+
+    override suspend fun update(saved: CashMovement, content: MovementContent): CashMovement {
+        record("update ${saved.id} v${saved.version} ${content.date} ${content.note}")
+        return saved.copy(content = content, version = saved.version + 1)
+    }
+
+    override suspend fun void(id: String, reason: String) = record("void $id $reason")
+}
+
+class FakeAdvances :
+    Recorder(),
+    AdvanceRepository {
+    var stored = listOf<Advance>()
+    var paid = listOf<Reimbursement>()
+    val created = mutableMapOf<String, Reimbursement>()
+    var loseAnswer = false
+
+    override suspend fun advances(villaId: String) = stored
+
+    override suspend fun reimbursements(villaId: String) = paid
+
+    override suspend fun reimbursement(id: String) =
+        paid.firstOrNull { it.id == id } ?: throw AppException(AppError.NOT_FOUND)
+
+    override suspend fun create(
+        villaId: String,
+        content: ReimbursementContent,
+        parts: Map<String, BigDecimal>,
+        operationId: String
+    ): Reimbursement {
+        record("create ${content.source} ${content.amount} $parts")
+        val saved = created.getOrPut(operationId) { reimbursement("new${created.size + 1}", content, parts) }
+        if (loseAnswer) {
+            loseAnswer = false
+            throw AppException(AppError.NETWORK)
+        }
+        return saved
+    }
+
+    override suspend fun update(saved: Reimbursement, content: ReimbursementContent): Reimbursement {
+        record(
+            "update ${saved.id} v${saved.version} ${content.date} ${content.paymentMethod} ${content.note}"
+        )
+        return saved.copy(content = content, version = saved.version + 1)
+    }
+
+    override suspend fun void(id: String, reason: String) = record("void $id $reason")
 }
 
 class FakeCategories(var all: List<Category>) :
@@ -232,11 +392,11 @@ class FakeReceipts :
 
     override suspend fun open(receipt: Receipt) = File(receipt.fileName)
 
-    override fun add(villaId: String, expenseId: String, receipts: List<DraftReceipt>) {
-        receipts.forEach { queued += "$expenseId ${it.id}" }
+    override fun add(villaId: String, operation: OperationRef, receipts: List<DraftReceipt>) {
+        receipts.forEach { queued += "${operation.type} ${operation.id} ${it.id}" }
     }
 
-    override fun pending(expenseId: String) = pending
+    override fun pending(operationId: String) = pending
 
-    override fun retry(expenseId: String) = Unit
+    override fun retry(operationId: String) = Unit
 }
