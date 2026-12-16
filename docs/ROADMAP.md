@@ -7,7 +7,7 @@
 | Phase | Statut | Notes |
 |---|---|---|
 | 0 — Cadrage final | ✅ Terminée (à la fusion de la PR 1) | Dépôt et docs initialisés, cahier v1.2 validé et maquettes acceptées (16/12/2026) |
-| 1 — Socle backend | 🟡 En revue | Critère de sortie atteint en local (16/12/2026). Reste : créer le projet `dev` et y appliquer les migrations. `prod` reporté juste avant le pilote |
+| 1 — Socle backend | 🟡 En revue | Critère de sortie atteint en local (16/12/2026). Migrations appliquées sur `villaflow-dev` le 16/12/2026. Reste : fusionner la PR. `prod` reporté juste avant le pilote |
 | 2 — Socle Android | ⚪ À faire | |
 | 3 — Dépenses et justificatifs | ⚪ À faire | |
 | 4 — Caisse, avances, remboursements | ⚪ À faire | |
