@@ -250,6 +250,7 @@ class ExpenseViewModelsTest {
                 receipts,
                 app.sync,
                 app.session,
+                clock,
                 saved
             )
         advanceUntilIdle()

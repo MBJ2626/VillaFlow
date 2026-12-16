@@ -18,13 +18,14 @@ import kotlinx.coroutines.withContext
 import tn.villaflow.app.domain.ChangeSignal
 import tn.villaflow.app.domain.ChangeSignals
 
-/** The tables of supabase/migrations/20261218090000_realtime.sql, and the column that names the villa. */
+/** The tables published by supabase/migrations, all with the column `property_id` except `properties`. */
 private val tables =
     mapOf(
         "activity_logs" to ChangeSignal.DATA,
         "attachments" to ChangeSignal.DATA,
         "categories" to ChangeSignal.DATA,
         "comments" to ChangeSignal.DATA,
+        "notifications" to ChangeSignal.DATA,
         "property_members" to ChangeSignal.MEMBERSHIP,
         "properties" to ChangeSignal.MEMBERSHIP
     )

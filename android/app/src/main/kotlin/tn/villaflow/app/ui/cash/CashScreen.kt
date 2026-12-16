@@ -218,7 +218,7 @@ private fun Total(label: Int, amount: String, color: Color) {
 }
 
 @Composable
-private fun MovementRow(line: CashLine, today: LocalDate, onClick: () -> Unit) {
+fun MovementRow(line: CashLine, today: LocalDate, onClick: () -> Unit) {
     val (movement, balance) = line
     val content = movement.content
     val meta =

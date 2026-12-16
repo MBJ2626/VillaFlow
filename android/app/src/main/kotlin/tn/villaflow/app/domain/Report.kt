@@ -81,6 +81,7 @@ data class Report(
 ) {
     val expenses: List<Expense>
         get() = operations.filterIsInstance<ListedOperation.OfExpense>().map { it.expense }
+    val advanced: BigDecimal get() = advances.map { it.amount }.total()
     val isEmpty: Boolean get() = operations.isEmpty() && cash.lines.isEmpty() && advances.isEmpty()
 }
 

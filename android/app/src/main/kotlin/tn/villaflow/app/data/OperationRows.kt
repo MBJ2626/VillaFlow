@@ -40,9 +40,13 @@ internal data class CommentRow(
     val body: String,
     @SerialName("entity_id") val operationId: String,
     @SerialName("created_at") val createdAt: String,
+    // Both missing from the rows kept by version 0.4.
+    @SerialName("author_id") val authorId: String = "",
+    @SerialName("edited_at") val editedAt: String? = null,
     val profiles: NameRow
 ) {
-    fun toDomain() = Comment(id, body, profiles.fullName, createdAt.toInstant())
+    fun toDomain() =
+        Comment(id, body, authorId, profiles.fullName, createdAt.toInstant(), isEdited = editedAt != null)
 }
 
 @Serializable

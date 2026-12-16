@@ -2,6 +2,7 @@ package tn.villaflow.app.ui.cash
 
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import javax.inject.Inject
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashRepository
@@ -24,6 +25,7 @@ class MovementDetailViewModel @Inject constructor(
     queue: ReceiptQueue,
     sync: Synchronizer,
     session: SessionStore,
+    clock: Clock,
     saved: SavedStateHandle
 ) : OperationDetailViewModel<CashMovement>(
     checkNotNull(saved[CashFormViewModel.MOVEMENT_ID]),
@@ -33,7 +35,8 @@ class MovementDetailViewModel @Inject constructor(
     files,
     queue,
     sync,
-    session
+    session,
+    clock
 ) {
     override fun detailsIn(data: VillaData, id: String) =
         data.movement(id)?.let { data.details(it.id, it, it.local) }

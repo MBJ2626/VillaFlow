@@ -2,6 +2,7 @@ package tn.villaflow.app.ui.operations
 
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import java.time.Clock
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +64,8 @@ abstract class OperationDetailViewModel<T>(
     private val files: ReceiptFiles,
     private val queue: ReceiptQueue,
     private val sync: Synchronizer,
-    private val session: SessionStore
+    private val session: SessionStore,
+    private val clock: Clock
 ) : SubmitViewModel() {
     private val mutableState = MutableStateFlow(OperationDetailState<T>())
     val state: StateFlow<OperationDetailState<T>> = mutableState.asStateFlow()
@@ -141,6 +143,16 @@ abstract class OperationDetailViewModel<T>(
         if (reason.isBlank()) return reject(AppError.REASON_REQUIRED)
         send {
             cancel(id, reason.trim())
+            sync.refresh()
+        }
+    }
+
+    fun canEdit(comment: Comment) = comment.canBeEditedBy(session.me?.userId, clock.instant())
+
+    fun editComment(commentId: String, body: String) {
+        if (body.isBlank()) return
+        send {
+            comments.editComment(commentId, body.trim())
             sync.refresh()
         }
     }

@@ -1,8 +1,11 @@
 package tn.villaflow.app.data
 
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.CommentRepository
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
@@ -27,5 +30,17 @@ class SupabaseCommentRepository(private val postgrest: Postgrest) : CommentRepos
             }
         postgrest.from("comments").upsert(comment) { ignoreDuplicates = true }
         Unit
+    }
+
+    override suspend fun editComment(commentId: String, body: String) = serverCall {
+        val edited =
+            postgrest
+                .from("comments")
+                .update(buildJsonObject { put("body", body) }) {
+                    select(Columns.list("id"))
+                    filter { eq("id", commentId) }
+                }.decodeList<IdRow>()
+        // Row level security hides the row instead of failing.
+        if (edited.isEmpty()) throw AppException(AppError.COMMENT_LOCKED)
     }
 }

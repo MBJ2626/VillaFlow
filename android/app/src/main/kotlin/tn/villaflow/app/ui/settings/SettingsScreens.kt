@@ -51,6 +51,7 @@ fun SettingsScreen(
     onEditVilla: () -> Unit,
     onInvite: () -> Unit,
     onCategories: () -> Unit,
+    onNotifications: () -> Unit,
     model: VillaViewModel = hiltViewModel()
 ) {
     val state by model.overview.collectAsStateWithLifecycle()
@@ -62,6 +63,8 @@ fun SettingsScreen(
         MembersCard(session.me, state, submit, model::load, onInvite, model::removeManager)
         SectionCard {
             ActionRow(R.drawable.ic_label, stringResource(R.string.categories_title), onCategories)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ActionRow(R.drawable.ic_bell, stringResource(R.string.notifications_title), onNotifications)
         }
         SectionCard {
             ActionRow(R.drawable.ic_logout, stringResource(R.string.sign_out)) { signingOut = true }

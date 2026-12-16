@@ -20,6 +20,8 @@ data class VillaSnapshot(
     /** By operation, oldest first. */
     val comments: Map<String, List<Comment>>,
     val receipts: Map<String, List<Receipt>>,
+    /** Of the signed-in person, latest first. */
+    val notifications: List<Notification>,
     val readAt: Instant
 ) {
     val operationIds: Set<String>
@@ -47,6 +49,8 @@ data class VillaData(
     val changes: List<LoggedChange>,
     val comments: Map<String, List<Comment>>,
     val receipts: Map<String, List<Receipt>>,
+    /** Of the signed-in person, latest first. */
+    val notifications: List<Notification>,
     /** Waiting or refused, in the order they were entered. */
     val queue: List<QueuedOperation>,
     val readAt: Instant
@@ -82,6 +86,7 @@ fun VillaSnapshot.with(queue: List<QueuedOperation>): VillaData {
             changes = changes,
             comments = comments,
             receipts = receipts,
+            notifications = notifications,
             queue = unknown.filter { it.state != QueueState.SYNCED },
             readAt = readAt
         )

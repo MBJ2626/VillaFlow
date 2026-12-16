@@ -31,7 +31,9 @@ import tn.villaflow.app.data.SupabaseAuthRepository
 import tn.villaflow.app.data.SupabaseCashRepository
 import tn.villaflow.app.data.SupabaseCategoryRepository
 import tn.villaflow.app.data.SupabaseCommentRepository
+import tn.villaflow.app.data.SupabaseDeviceRepository
 import tn.villaflow.app.data.SupabaseExpenseRepository
+import tn.villaflow.app.data.SupabaseNotificationRepository
 import tn.villaflow.app.data.SupabaseReceiptStorage
 import tn.villaflow.app.data.SupabaseVillaRepository
 import tn.villaflow.app.data.VillaReader
@@ -50,12 +52,18 @@ import tn.villaflow.app.domain.CategoryRepository
 import tn.villaflow.app.domain.ChangeSignals
 import tn.villaflow.app.domain.CommentRepository
 import tn.villaflow.app.domain.Connectivity
+import tn.villaflow.app.domain.DeviceRepository
 import tn.villaflow.app.domain.ExpenseRepository
+import tn.villaflow.app.domain.NotificationRepository
+import tn.villaflow.app.domain.PushTokens
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceiptStorage
+import tn.villaflow.app.domain.ReportExports
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.VillaStore
+import tn.villaflow.app.export.ReportFiles
+import tn.villaflow.app.push.FirebasePushTokens
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -76,6 +84,12 @@ interface AppModule {
 
     @Binds
     fun connectivity(connectivity: AndroidConnectivity): Connectivity
+
+    @Binds
+    fun reportExports(files: ReportFiles): ReportExports
+
+    @Binds
+    fun pushTokens(tokens: FirebasePushTokens): PushTokens
 
     @Binds
     fun backgroundSender(sender: WorkManagerSender): BackgroundSender
@@ -122,6 +136,16 @@ interface AppModule {
         @Singleton
         fun commentRepository(client: SupabaseClient): CommentRepository =
             SupabaseCommentRepository(client.postgrest)
+
+        @Provides
+        @Singleton
+        fun notificationRepository(client: SupabaseClient, clock: Clock): NotificationRepository =
+            SupabaseNotificationRepository(client.postgrest, clock)
+
+        @Provides
+        @Singleton
+        fun deviceRepository(client: SupabaseClient): DeviceRepository =
+            SupabaseDeviceRepository(client.postgrest)
 
         @Provides
         @Singleton

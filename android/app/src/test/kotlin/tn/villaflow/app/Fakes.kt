@@ -21,6 +21,7 @@ import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryRepository
 import tn.villaflow.app.domain.ChangeSignal
 import tn.villaflow.app.domain.ChangeSignals
+import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.CommentRepository
 import tn.villaflow.app.domain.Connectivity
 import tn.villaflow.app.domain.Direction
@@ -35,7 +36,11 @@ import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.MovementContent
 import tn.villaflow.app.domain.MovementType
 import tn.villaflow.app.domain.NewOperation
+import tn.villaflow.app.domain.Notification
+import tn.villaflow.app.domain.NotificationRepository
+import tn.villaflow.app.domain.NotificationType
 import tn.villaflow.app.domain.OperationRef
+import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.PendingReceipt
 import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.domain.QueuedOperation
@@ -158,7 +163,9 @@ fun snapshot(
     movements: List<CashMovement> = emptyList(),
     advances: List<Advance> = emptyList(),
     reimbursements: List<Reimbursement> = emptyList(),
-    changes: List<LoggedChange> = emptyList()
+    changes: List<LoggedChange> = emptyList(),
+    comments: Map<String, List<Comment>> = emptyMap(),
+    notifications: List<Notification> = emptyList()
 ) = VillaSnapshot(
     members,
     null,
@@ -168,8 +175,9 @@ fun snapshot(
     advances,
     reimbursements,
     changes,
+    comments,
     emptyMap(),
-    emptyMap(),
+    notifications,
     Instant.parse("2026-12-16T09:00:00Z")
 )
 
@@ -302,7 +310,53 @@ class FakeComments :
         commentId: String,
         body: String
     ) = record("comment ${operation.type} ${operation.id} $commentId $body")
+
+    override suspend fun editComment(commentId: String, body: String) = record("edit $commentId $body")
 }
+
+/** What it changes is what [store] reads next. */
+class FakeNotifications(private val store: FakeStore) :
+    Recorder(),
+    NotificationRepository {
+    val disabled = mutableSetOf<NotificationType>()
+
+    override suspend fun markRead(id: String) {
+        record("read $id")
+        change { if (it.id == id) it.copy(isRead = true) else it }
+    }
+
+    override suspend fun markAllRead(villaId: String, upTo: Instant) {
+        record("read all $upTo")
+        change { if (it.createdAt <= upTo) it.copy(isRead = true) else it }
+    }
+
+    override suspend fun disabledTypes(villaId: String): Set<NotificationType> {
+        record("preferences")
+        return disabled.toSet()
+    }
+
+    override suspend fun setEnabled(
+        villaId: String,
+        userId: String,
+        type: NotificationType,
+        enabled: Boolean
+    ) {
+        record("$type $enabled $userId")
+        if (enabled) disabled -= type else disabled += type
+    }
+
+    private fun change(edit: (Notification) -> Notification) {
+        store.onServer = store.onServer.copy(notifications = store.onServer.notifications.map(edit))
+    }
+}
+
+fun notification(
+    id: String,
+    type: NotificationType? = NotificationType.EXPENSE_CREATED,
+    operation: OperationRef? = OperationRef(OperationType.EXPENSE, "e"),
+    at: String = "2026-12-16T08:00:00Z",
+    isRead: Boolean = false
+) = Notification(id, type, "Titre $id", "Texte $id", operation, Instant.parse(at), isRead)
 
 /** Like the server, gives back what it already holds for a known operation id. */
 class FakeCash :

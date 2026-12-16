@@ -1,6 +1,7 @@
 package tn.villaflow.app.domain
 
 import java.math.BigDecimal
+import java.time.Duration
 import java.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -13,7 +14,20 @@ data class OperationRef(val type: OperationType, val id: String)
 
 data class Receipt(val id: String, val fileName: String, val mimeType: String, val path: String)
 
-data class Comment(val id: String, val body: String, val authorName: String, val createdAt: Instant)
+/** How long its author can correct a comment. The server checks it too. */
+private val COMMENT_CORRECTION = Duration.ofMinutes(15)
+
+data class Comment(
+    val id: String,
+    val body: String,
+    val authorId: String,
+    val authorName: String,
+    val createdAt: Instant,
+    val isEdited: Boolean = false
+) {
+    fun canBeEditedBy(userId: String?, now: Instant) =
+        authorId == userId && now < createdAt + COMMENT_CORRECTION
+}
 
 enum class ChangeAction { CREATE, UPDATE, VOID }
 
