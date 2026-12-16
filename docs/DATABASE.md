@@ -24,7 +24,7 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 - id (= auth.users.id), full_name, phone (facultatif), locale (`fr` par défaut), created_at
 
 **properties**
-- id, name, address, currency (`TND`), low_cash_threshold (`200.000`), manager_can_manage_categories (`true`), timezone (`Africa/Tunis`), owner_id, created_at
+- id, client_op_id (unique), name, address, currency (`TND`), low_cash_threshold (`200.000`), manager_can_manage_categories (`true`), timezone (`Africa/Tunis`), owner_id, created_at
 
 **property_members**
 - id, property_id, user_id, role (`owner` | `manager`), status (`active` | `removed`), joined_at, removed_at
@@ -57,7 +57,7 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 - id, property_id, client_op_id (unique), amount, payment_source (`cashbox` | `owner_direct`), payment_date, payment_method, note, status, void_reason, created_by, created_at, updated_at, version
 
 **reimbursement_allocations**
-- id, reimbursement_id, personal_advance_id, allocated_amount, is_active
+- id, property_id, reimbursement_id, personal_advance_id, allocated_amount, is_active
 - Unique (reimbursement_id, personal_advance_id)
 
 **attachments**
@@ -90,16 +90,55 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 
 | Fonction | Rôle |
 |---|---|
+| `create_property(name, address, client_op_id)` | Villa, propriétaire et 11 catégories initiales (ajout phase 1) |
 | `create_expense(payload, client_op_id)` | Dépense + sortie de caisse ou avance selon la source |
 | `update_expense(id, changes, expected_version)` | Applique les règles du §4.5 |
 | `void_expense(id, reason)` | Annulation + contre-écritures |
 | `create_cash_movement(payload, client_op_id)` | `opening_balance`, `top_up`, `other_income`, `adjustment` |
+| `update_cash_movement(id, changes, expected_version)` | Date et note d'un mouvement manuel (ajout phase 1) |
 | `void_cash_movement(id, reason)` | Annulation d'un mouvement manuel |
 | `create_reimbursement(payload, allocations, client_op_id)` | Remboursement + affectations + sortie de caisse si besoin |
+| `update_reimbursement(id, changes, expected_version)` | Date, mode de paiement et note (ajout phase 1) |
 | `void_reimbursement(id, reason)` | Annulation + désactivation des affectations |
-| `invite_member(email)` / `accept_invitation(id)` / `remove_member(user_id)` | Gestion des membres |
+| `invite_member(property_id, email)` / `accept_invitation(invitation_id)` / `remove_member(property_id, user_id)` | Gestion des membres |
 
 Chaque fonction : vérifie l'appartenance et le rôle, verrouille la ligne de la villa (`select … for update`) pour sérialiser les écritures de caisse, vérifie les soldes, écrit tout dans une transaction, renvoie l'écriture existante si le `client_op_id` est déjà connu.
+
+Dans l'API, les paramètres portent le préfixe `p_` (`p_payload`, `p_client_op_id`, `p_expected_version`…).
+
+Les réglages de la villa, les catégories, les justificatifs et les commentaires ne sont pas des écritures financières : l'app les écrit directement, sous RLS, sur les seules colonnes autorisées.
+
+### Décisions de la phase 1
+
+Précisions au cahier acceptées par Benja le 16/12/2026 :
+
+- **Annulation d'une dépense ou d'un remboursement payé par la caisse :** la sortie d'origine reste `active` et une entrée `adjustment`, liée par `reverses_id`, la compense. La passer aussi en `voided` recréditerait l'argent deux fois.
+- **Annulation d'un mouvement manuel :** statut `voided`, exclu du solde, sans contre-écriture.
+- **Montant d'un mouvement manuel ou d'un remboursement :** non modifiable. On annule puis on ressaisit.
+
+Choix techniques :
+
+- Changer la source d'une dépense caisse crée une contre-écriture, comme une annulation.
+- La contre-écriture est datée du jour de l'annulation, en fuseau de la villa.
+- La règle « jamais négative » porte sur le solde total, pas sur le solde à une date passée.
+- `activity_logs` contient les opérations saisies, pas les écritures générées.
+- Une catégorie désactivée reste acceptée par le serveur, pour ne pas bloquer une dépense saisie hors ligne.
+- Une nouvelle invitation révoque celle qui était en attente.
+
+### Codes d'erreur
+
+Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté app :
+
+| Domaine | Codes |
+|---|---|
+| Accès | `NOT_AUTHENTICATED`, `NOT_A_MEMBER`, `OWNER_ONLY`, `NOT_FOUND` |
+| Saisie | `AMOUNT_INVALID`, `DATE_REQUIRED`, `TITLE_REQUIRED`, `NAME_REQUIRED`, `REASON_REQUIRED`, `EMAIL_INVALID`, `CATEGORY_INVALID`, `FUNDING_SOURCE_INVALID`, `PAYMENT_SOURCE_INVALID`, `TYPE_INVALID`, `DIRECTION_INVALID`, `CHANGES_REQUIRED`, `FIELD_NOT_EDITABLE` |
+| Caisse | `INSUFFICIENT_CASH`, `OPENING_BALANCE_EXISTS`, `GENERATED_MOVEMENT` |
+| Avances | `NO_ACTIVE_MANAGER`, `ADVANCE_ALREADY_REIMBURSED`, `AMOUNT_BELOW_REIMBURSED`, `ADVANCE_INVALID`, `ADVANCE_DUPLICATED`, `ALLOCATIONS_REQUIRED`, `ALLOCATIONS_MISMATCH`, `ALLOCATION_EXCEEDS_REMAINING` |
+| Concurrence | `VERSION_CONFLICT`, `ALREADY_VOIDED`, `CLIENT_OP_ID_REQUIRED`, `CLIENT_OP_ID_CONFLICT` |
+| Membres | `ALREADY_A_MEMBER`, `MANAGER_ALREADY_ACTIVE`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `INVITATION_NOT_PENDING`, `INVITATION_EXPIRED` |
+
+Envoyer les montants en chaînes (`"12.345"`). PostgREST les renvoie en nombres JSON : les lire en `BigDecimal` depuis le texte brut, sans passer par `Double`.
 
 ## Organisation dans le dépôt
 

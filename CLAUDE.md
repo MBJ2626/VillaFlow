@@ -55,9 +55,10 @@ Si l'un d'eux n'est pas disponible, le signaler au début de la session au lieu 
 
 | Action | Commande |
 |---|---|
-| Base locale | `supabase start` |
+| Base locale | `supabase start` (ports 553xx) |
 | Appliquer migrations + seed | `supabase db reset` |
-| Tests base | `supabase test db` |
+| Tests base | `supabase test db` (après `supabase db reset`, le seed est testé) |
+| Test de concurrence | `supabase/scripts/concurrency.sh`, puis `supabase db reset` |
 | Tests Android | `cd android && ./gradlew test` |
 | Lint Android | `cd android && ./gradlew ktlintCheck` (ou `detekt`) |
 | Build APK debug | `cd android && ./gradlew assembleDebug` |

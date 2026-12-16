@@ -1,0 +1,84 @@
+-- Shared fixtures, loaded inside each test transaction and rolled back with it.
+-- Villa A: owner + manager. Villa B: stranger. Schema t holds the helpers.
+set local client_min_messages = error;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+
+create schema t;
+create table t.ids (name text primary key, id uuid not null default gen_random_uuid());
+insert into t.ids (name) values ('owner'), ('manager'), ('stranger'), ('newcomer');
+
+create function t.id(p_name text) returns uuid language sql stable security definer
+  as $$ select id from t.ids where name = p_name $$;
+
+create function t.login(p_name text) returns void language plpgsql as $$
+declare v_id uuid := t.id(p_name);
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create function t.logout() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create function t.expense(p_source text, p_amount text, p_op uuid default gen_random_uuid())
+returns public.expenses language sql as $$
+  select * from public.create_expense(jsonb_build_object(
+    'property_id', t.id('villa'), 'category_id', t.id('category'), 'title', 'Test',
+    'amount', p_amount, 'expense_date', '2026-11-10', 'funding_source', p_source), p_op)
+$$;
+
+create function t.cash(p_type text, p_amount text, p_direction text default null,
+                       p_op uuid default gen_random_uuid())
+returns public.cashbox_transactions language sql as $$
+  select * from public.create_cash_movement(jsonb_build_object(
+    'property_id', t.id('villa'), 'type', p_type, 'amount', p_amount,
+    'direction', p_direction, 'transaction_date', '2026-11-01', 'note', 'Motif'), p_op)
+$$;
+
+-- p_parts: alternating advance id and amount
+create function t.reimburse(p_source text, p_amount text, variadic p_parts text[])
+returns public.reimbursements language sql as $$
+  select * from public.create_reimbursement(
+    jsonb_build_object('property_id', t.id('villa'), 'payment_source', p_source,
+                       'amount', p_amount, 'payment_date', '2026-11-20'),
+    (select jsonb_agg(jsonb_build_object('advance_id', p_parts[i], 'amount', p_parts[i + 1]))
+     from generate_series(1, array_length(p_parts, 1), 2) i),
+    gen_random_uuid())
+$$;
+
+create function t.balance() returns numeric language sql stable security definer as $$
+  select balance from public.v_cashbox_balance where property_id = t.id('villa') $$;
+-- Volatile on purpose: it must see an expense created in the same statement.
+create function t.advance(p_expense uuid) returns uuid language sql volatile security definer as $$
+  select id from public.personal_advances where expense_id = p_expense $$;
+create function t.save(p_name text, p_id uuid) returns void language sql security definer as $$
+  insert into t.ids values (p_name, p_id)
+  on conflict (name) do update set id = excluded.id $$;
+
+grant usage on schema t to public;
+grant execute on all functions in schema t to public;
+grant execute on all functions in schema extensions to authenticated;
+
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data, aud, role)
+select id, name || '@test.local', now(), jsonb_build_object('full_name', initcap(name)),
+       'authenticated', 'authenticated'
+from t.ids;
+
+select t.login('owner');
+select t.save('villa', (public.create_property('Villa A', null, gen_random_uuid())).id);
+select t.save('category', (select id from public.categories
+                           where property_id = t.id('villa') and name = 'Piscine'));
+select t.save('invitation',
+  (public.invite_member(t.id('villa'), 'manager@test.local')).id);
+select t.login('manager');
+select (public.accept_invitation(t.id('invitation'))).status;
+select t.login('stranger');
+select t.save('other_villa', (public.create_property('Villa B', null, gen_random_uuid())).id);
+select t.save('other_category', (select id from public.categories
+                                 where property_id = t.id('other_villa') limit 1));
+select t.logout();
