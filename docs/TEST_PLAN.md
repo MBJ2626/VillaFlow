@@ -42,8 +42,8 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 |---|---|
 | §4.1 Trois sources, effet sur caisse / avances | 3, 5, 6 |
 | §4.2 Caisse jamais négative | 4 |
-| §4.2 Montant > 0, sens porté par `direction` | à ajouter (contraintes de table) |
-| §4.2 `opening_balance` unique par villa | à ajouter |
+| §4.2 Montant > 0, sens porté par `direction` | `01_schema`, `04_cash` |
+| §4.2 `opening_balance` unique par villa | `01_schema`, `04_cash` |
 | §4.3 Avance = montant − affectations, statut dérivé | 5, 7 |
 | §4.4 Σ affectations = montant, pas de dépassement du reste dû | 7, 9 |
 | §4.4 Remboursement caisse / `owner_direct` | 8 |
@@ -55,7 +55,9 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 | §5.7 Hors ligne | 17, 18 |
 | §5.1 Tableau de bord | 16 |
 
-Les lignes « à ajouter » sont des tests pgTAP à écrire en phase 1 en plus des 18 scénarios.
+Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main).
+
+Deux écritures simultanées ne peuvent pas être testées avec pgTAP : `supabase/scripts/concurrency.sh` le fait sur la base locale.
 
 ## Jeux de données
 

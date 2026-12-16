@@ -36,6 +36,13 @@ Toutes les permissions sont appliquées **côté serveur** (RLS + fonctions RPC)
 - Révocation : retrait d'un membre ⇒ statut `removed`, RLS le bloque immédiatement, tokens FCM supprimés.
 - Sauvegardes quotidiennes + procédure de restauration testée avant lancement (offre Supabase à vérifier au moment du lancement ; le plan gratuit met les projets inactifs en pause et n'inclut pas de sauvegardes).
 
+Précisions de la phase 1 :
+
+- `anon` n'a aucun droit, ni sur les tables ni sur les RPC. `service_role` ne peut pas non plus écrire dans les tables financières.
+- Les fonctions internes sont dans le schéma `private`, absent de l'API.
+- Une invitation se rattache à l'adresse email **confirmée** du compte : `enable_confirmations` doit rester activé sur chaque projet.
+- Un membre retiré est déconnecté et ses jetons FCM sont supprimés, sauf s'il appartient encore à une autre villa. Un lien signé déjà émis reste lisible jusqu'à son expiration (1 h au plus).
+
 ## Philosophie (règle produit qui a valeur de règle de sécurité)
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
