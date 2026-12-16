@@ -6,7 +6,7 @@
 
 | Phase | Statut | Notes |
 |---|---|---|
-| 0 — Cadrage final | 🟡 En cours | Dépôt et docs initialisés, cahier v1.2 validé et maquettes acceptées (16/12/2026) |
+| 0 — Cadrage final | ✅ Terminée (à la fusion de la PR 1) | Dépôt et docs initialisés, cahier v1.2 validé et maquettes acceptées (16/12/2026) |
 | 1 — Socle backend | ⚪ À faire | |
 | 2 — Socle Android | ⚪ À faire | |
 | 3 — Dépenses et justificatifs | ⚪ À faire | |
@@ -22,7 +22,7 @@
 - [x] Dépôt GitHub créé, structure `/android`, `/supabase`, `/docs`
 - [x] Cahier découpé en `PRODUCT_SPEC.md`, `DATABASE.md`, `SECURITY.md`, `ROADMAP.md`, `TEST_PLAN.md` (+ `ARCHITECTURE.md`)
 - [x] `CLAUDE.md` pour les sessions Claude Code
-- [ ] Aucune question ouverte sur les règles §4
+- [x] Aucune question ouverte sur les règles §4 (cahier v1.2 validé)
 
 Mettre à jour ce tableau à la fin de chaque phase.
 
