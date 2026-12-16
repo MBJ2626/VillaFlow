@@ -55,5 +55,5 @@
 - [x] **5. Liste** : ViewModel testé, recherche, filtres, total, bouton « Dépense » aussi sur l'Accueil
 - [x] **6. Détail** : informations, justificatifs, visionneuse, commentaires, historique, modification, annulation
 - [x] **7. Catégories** : ajout, renommage, ordre, désactivation, réglage du propriétaire
-- [ ] **8. Parcours** : test sur émulateur à deux comptes, saisie avec photo chronométrée, captures claires et sombres. Fait sur émulateur ; le chronométrage reste à faire sur un vrai téléphone
+- [x] **8. Parcours** : test sur émulateur à deux comptes, saisie avec photo chronométrée, captures claires et sombres. Vérifié ensuite par Benja sur deux téléphones
 - [x] **9. Docs et PR** : `ROADMAP`, `ARCHITECTURE`, `TEST_PLAN`, `android/README.md`, PR vers `main`
