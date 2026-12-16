@@ -42,17 +42,20 @@ Logins du seed : `proprietaire` et `gerant` (Villa Yasmine), `nouveau` et `invit
 ```bash
 supabase login
 supabase link --project-ref <ref>
-supabase db push
+supabase db push --remote --dry-run
+supabase db push --remote
 ```
+
+Sans `--remote`, la commande vise la base locale.
 
 Ne pas envoyer le seed en ligne.
 
 ### Notifications
 
-Une fois par projet en ligne, après `supabase db push` :
+Une fois par projet en ligne, après `supabase db push --remote` :
 
-1. Déployer la fonction : `supabase functions deploy push --project-ref <ref>`.
-2. Poser la clé Firebase, sans l'afficher : `supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat <fichier>.json)" --project-ref <ref>`. Supprimer ensuite le fichier téléchargé.
+1. Déployer la fonction : `supabase functions deploy push --remote=<ref>`.
+2. Poser la clé Firebase, sans l'afficher : `supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat <fichier>.json)" --remote=<ref>`. Supprimer ensuite le fichier téléchargé.
 3. Dans l'éditeur SQL, donner l'adresse de la fonction : `insert into private.push_target (url) values ('https://<ref>.supabase.co/functions/v1/push');`
 
 Pour couper l'envoi, supprimer cette ligne. Les notifications restent visibles dans l'app.
