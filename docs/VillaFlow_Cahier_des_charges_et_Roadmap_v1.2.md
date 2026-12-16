@@ -1,6 +1,6 @@
 # VillaFlow — Cahier des charges et feuille de route
 
-> **Version 1.2 — Points ouverts tranchés, cible Android**
+> **Version 1.2 — Points ouverts tranchés, cible Android — ✅ Validée par Benja le 16/12/2026**
 > Application collaborative de suivi des dépenses d'une villa en location
 > Utilisateurs : propriétaire et gérant
 > Date : 16/12/2026 — remplace la v1.1
