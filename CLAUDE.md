@@ -14,6 +14,20 @@ Instructions pour toute session Claude Code sur ce dépôt. Langue de travail : 
 - En fin de phase : résumé des fichiers modifiés, tests exécutés et résultat du **critère de sortie** de la phase ; mettre à jour le tableau d'avancement de `docs/ROADMAP.md`.
 - Toute décision qui modifie une règle du cahier est ajoutée aux docs concernés (et signalée dans la PR).
 
+## Skills et plugins à utiliser (demande de Benja, 16/12/2026)
+
+Quand ils sont chargés dans la session, utiliser :
+
+| Plugin / skill | Usage dans VillaFlow |
+|---|---|
+| **superpowers** | Brainstorming, plan de phase, TDD, débogage systématique, vérification avant de déclarer « terminé » |
+| **mattpocock-skills** (Skills For Real Engineers) | Modélisation du domaine, découpage en tickets, TDD, revue de code |
+| **ui-ux-pro-max** | Écrans Compose : hiérarchie, accessibilité, cohérence avec `docs/mockups/` |
+| **impeccable** | Finition visuelle des écrans (espacements, typo, états vides / erreur / chargement) |
+| **antislop** | Textes de l'app, docs et descriptions de PR : français clair, sans remplissage |
+
+Si l'un d'eux n'est pas disponible, le signaler au début de la session au lieu de l'ignorer en silence.
+
 ## Règles non négociables
 
 ### Produit
