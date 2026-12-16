@@ -38,6 +38,7 @@ import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.expenses.AddExpenseButton
 
 @Composable
 fun HomeScreen(
@@ -45,6 +46,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
     onOpenCashbox: () -> Unit,
     onInvite: () -> Unit,
+    onAddExpense: () -> Unit,
     model: VillaViewModel = hiltViewModel()
 ) {
     val state by model.overview.collectAsStateWithLifecycle()
@@ -58,7 +60,8 @@ fun HomeScreen(
             IconButton(onClick = onSettings) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
             }
-        }
+        },
+        floatingAction = { AddExpenseButton(onAddExpense) }
     ) {
         val overview = state.overview
         if (state.error != null) {
@@ -163,7 +166,7 @@ fun ActionRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
     }
 }
 
-/** The four tabs whose content arrives with phases 3 to 5. */
+/** The tabs whose content arrives with phases 4 and 5. */
 @Composable
 fun UpcomingScreen(title: String, @DrawableRes icon: Int, text: String) {
     TitledScreen(title) { EmptyState(icon, text) }

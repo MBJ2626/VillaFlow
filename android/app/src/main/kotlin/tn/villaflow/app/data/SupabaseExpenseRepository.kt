@@ -79,14 +79,11 @@ class SupabaseExpenseRepository(private val postgrest: Postgrest) : ExpenseRepos
             .balance
     }
 
-    override suspend fun create(
-        villaId: String,
-        content: ExpenseContent,
-        operationId: String
-    ): SavedExpense = write("create_expense") {
-        put("p_payload", JsonObject(content.toJson() + ("property_id" to JsonPrimitive(villaId))))
-        put("p_client_op_id", operationId)
-    }
+    override suspend fun create(villaId: String, content: ExpenseContent, operationId: String): SavedExpense =
+        write("create_expense") {
+            put("p_payload", JsonObject(content.toJson() + ("property_id" to JsonPrimitive(villaId))))
+            put("p_client_op_id", operationId)
+        }
 
     override suspend fun update(saved: SavedExpense, content: ExpenseContent): SavedExpense {
         val changes = content.changesFrom(saved.content)
@@ -155,12 +152,10 @@ class SupabaseExpenseRepository(private val postgrest: Postgrest) : ExpenseRepos
             Unit
         }
 
-    private suspend fun write(
-        function: String,
-        parameters: JsonObjectBuilder.() -> Unit
-    ): SavedExpense = serverCall {
-        postgrest.rpc(function, buildJsonObject(parameters)).decodeAs<ExpenseRow>().toSaved()
-    }
+    private suspend fun write(function: String, parameters: JsonObjectBuilder.() -> Unit): SavedExpense =
+        serverCall {
+            postgrest.rpc(function, buildJsonObject(parameters)).decodeAs<ExpenseRow>().toSaved()
+        }
 
     private companion object {
         const val PAGE = 1000

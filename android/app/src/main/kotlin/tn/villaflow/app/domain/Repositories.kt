@@ -1,5 +1,6 @@
 package tn.villaflow.app.domain
 
+import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -109,4 +110,34 @@ suspend fun ExpenseRepository.saveNew(
 ): SavedExpense {
     val saved = create(villaId, content, operationId)
     return if (saved.content == content) saved else update(saved, content)
+}
+
+/** The receipts kept on this phone: drafts being typed, and copies of those already seen. */
+interface ReceiptFiles {
+    /** Copies a photo, smaller and upright, or a PDF. Fails with FILE_UNREADABLE or FILE_TOO_LARGE. */
+    suspend fun import(uri: String): DraftReceipt
+
+    /** A new address the camera app may write one picture to, for [import]. */
+    fun newPhoto(): String
+
+    fun draft(receipt: DraftReceipt): File
+
+    fun discard(receipt: DraftReceipt)
+
+    /** Downloads the receipt the first time, then opens the copy. */
+    suspend fun open(receipt: Receipt): File
+}
+
+enum class UploadState { WAITING, SENDING, FAILED }
+
+data class PendingReceipt(val receipt: DraftReceipt, val state: UploadState)
+
+/** Sends receipts in the background, even when the app is closed or the network comes and goes. */
+interface ReceiptQueue {
+    fun add(villaId: String, expenseId: String, receipts: List<DraftReceipt>)
+
+    /** What has not reached the server yet. */
+    fun pending(expenseId: String): Flow<List<PendingReceipt>>
+
+    fun retry(expenseId: String)
 }

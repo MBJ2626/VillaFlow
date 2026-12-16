@@ -114,8 +114,8 @@ class ExpenseRepositoriesTest {
         val saved = expenses(row()).saveNew("v", content, "op")
         assertEquals(SavedExpense("e", content, 1), saved)
         assertEquals(
-            """{"p_payload":{"title":"Chlore","category_id":"c","amount":"85.000","expense_date":"2026-12-16",""" +
-                """"funding_source":"cashbox","supplier":null,"payment_method":"cash","description":null,""" +
+            """{"p_payload":{"title":"Chlore","category_id":"c","amount":"85.000",""" +
+                """"expense_date":"2026-12-16","funding_source":"cashbox","supplier":null,"payment_method":"cash","description":null,""" +
                 """"property_id":"v"},"p_client_op_id":"op"}""",
             body(0)
         )
@@ -180,12 +180,17 @@ class ExpenseRepositoriesTest {
             HttpStatusCode.Forbidden to
                 """{"code":"42501","message":"new row violates row-level security policy"}"""
         val add =
-            assertThrows<AppException> { SupabaseCategoryRepository(client(refused).postgrest).add("v", category) }
+            assertThrows<AppException> {
+                SupabaseCategoryRepository(client(refused).postgrest).add("v", category)
+            }
         val update =
             assertThrows<AppException> {
                 SupabaseCategoryRepository(client(HttpStatusCode.OK to "[]").postgrest).update(category)
             }
-        assertEquals(listOf(AppError.CATEGORIES_READ_ONLY, AppError.CATEGORIES_READ_ONLY), listOf(add.error, update.error))
+        assertEquals(
+            listOf(AppError.CATEGORIES_READ_ONLY, AppError.CATEGORIES_READ_ONLY),
+            listOf(add.error, update.error)
+        )
     }
 
     private companion object {

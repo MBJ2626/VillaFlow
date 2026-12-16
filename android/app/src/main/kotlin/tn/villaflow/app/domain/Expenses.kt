@@ -73,14 +73,17 @@ data class ExpenseFilter(
 
 private val accents = Regex("""\p{Mn}+""")
 
-private fun String.searchable() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(accents, "").lowercase()
+private fun String.searchable() =
+    Normalizer.normalize(this, Normalizer.Form.NFD).replace(accents, "").lowercase()
 
 fun List<Expense>.matching(filter: ExpenseFilter): List<Expense> {
     val query = filter.query.trim().searchable()
     return filter { (_, content) ->
         (filter.source == null || content.source == filter.source) &&
             (filter.categoryId == null || content.categoryId == filter.categoryId) &&
-            listOfNotNull(content.title, content.supplier, content.description).any { query in it.searchable() }
+            listOfNotNull(content.title, content.supplier, content.description).any {
+                query in it.searchable()
+            }
     }
 }
 

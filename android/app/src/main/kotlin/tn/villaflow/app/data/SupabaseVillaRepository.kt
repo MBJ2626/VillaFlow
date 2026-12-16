@@ -44,7 +44,8 @@ class SupabaseVillaRepository(private val postgrest: Postgrest, private val curr
             .from("property_members")
             .select(
                 Columns.raw(
-                    "user_id,role,profiles(full_name),properties(id,name,address,low_cash_threshold)"
+                    "user_id,role,profiles(full_name)," +
+                        "properties(id,name,address,low_cash_threshold,manager_can_manage_categories)"
                 )
             ) {
                 filter {
@@ -142,6 +143,7 @@ class SupabaseVillaRepository(private val postgrest: Postgrest, private val curr
                         put("name", villa.name)
                         put("address", villa.address)
                         put("low_cash_threshold", villa.lowCashThreshold.toPlainString())
+                        put("manager_can_manage_categories", villa.managerCanManageCategories)
                     }
                 ) {
                     select(Columns.list("id"))

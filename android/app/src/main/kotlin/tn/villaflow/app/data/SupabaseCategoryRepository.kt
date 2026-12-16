@@ -37,7 +37,11 @@ class SupabaseCategoryRepository(private val postgrest: Postgrest) : CategoryRep
             postgrest.from("categories").upsert(row) { ignoreDuplicates = true }
         } catch (e: RestException) {
             // The only policy on this insert is the owner's setting.
-            if (e.statusCode == HttpStatusCode.Forbidden.value) throw AppException(AppError.CATEGORIES_READ_ONLY, e)
+            if (e.statusCode ==
+                HttpStatusCode.Forbidden.value
+            ) {
+                throw AppException(AppError.CATEGORIES_READ_ONLY, e)
+            }
             throw e
         }
         Unit

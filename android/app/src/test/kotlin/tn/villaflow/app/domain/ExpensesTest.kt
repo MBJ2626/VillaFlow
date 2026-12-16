@@ -7,11 +7,24 @@ import org.junit.jupiter.api.Test
 import tn.villaflow.app.expense
 
 class ExpensesTest {
-    private val gardener = expense("1", title = "Jardinier", amount = "95.500", day = 15, categoryId = "garden")
+    private val gardener =
+        expense("1", title = "Jardinier", amount = "95.500", day = 15, categoryId = "garden")
     private val power =
-        expense("2", title = "Facture électricité", amount = "312.480", day = 15, source = FundingSource.OWNER_DIRECT)
+        expense(
+            "2",
+            title = "Facture électricité",
+            amount = "312.480",
+            day = 15,
+            source = FundingSource.OWNER_DIRECT
+        )
     private val paint =
-        expense("3", title = "Peinture", supplier = "Droguerie Slim", day = 12, source = FundingSource.MANAGER_PERSONAL)
+        expense(
+            "3",
+            title = "Peinture",
+            supplier = "Droguerie Slim",
+            day = 12,
+            source = FundingSource.MANAGER_PERSONAL
+        )
     private val voided = expense("4", title = "Ampoules", amount = "18", day = 12, voided = true)
     private val all = listOf(gardener, power, paint, voided)
 
@@ -26,7 +39,8 @@ class ExpensesTest {
         assertEquals(listOf("2"), found(ExpenseFilter(query = " ELECTRICITE ")))
 
     @Test
-    fun `search also looks at the supplier`() = assertEquals(listOf("3"), found(ExpenseFilter(query = "slim")))
+    fun `search also looks at the supplier`() =
+        assertEquals(listOf("3"), found(ExpenseFilter(query = "slim")))
 
     @Test
     fun `filters add up`() {

@@ -38,9 +38,10 @@ internal data class VillaRow(
     val name: String,
     val address: String? = null,
     @SerialName("low_cash_threshold") @Serializable(with = AmountSerializer::class) val lowCashThreshold:
-    BigDecimal
+    BigDecimal,
+    @SerialName("manager_can_manage_categories") val managerCanManageCategories: Boolean = true
 ) {
-    fun toDomain() = Villa(id, name, address, lowCashThreshold)
+    fun toDomain() = Villa(id, name, address, lowCashThreshold, managerCanManageCategories)
 }
 
 @Serializable

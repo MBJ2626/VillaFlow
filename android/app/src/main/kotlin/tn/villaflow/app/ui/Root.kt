@@ -31,16 +31,21 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.ui.categories.CategoriesScreen
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.expenses.ExpenseDetailScreen
+import tn.villaflow.app.ui.expenses.ExpenseFormScreen
+import tn.villaflow.app.ui.expenses.ExpenseListScreen
 import tn.villaflow.app.ui.home.HomeScreen
 import tn.villaflow.app.ui.home.UpcomingScreen
 import tn.villaflow.app.ui.login.LoginScreen
@@ -99,6 +104,13 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object Invite
 
+@Serializable private data object Categories
+
+@Serializable private data class ExpenseDetail(val expenseId: String)
+
+/** A new expense without an id, an edit with one. */
+@Serializable private data class ExpenseEdit(val expenseId: String? = null)
+
 private enum class Tab(val route: Any, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     HOME(Home, R.string.tab_home, R.drawable.ic_home),
     EXPENSES(Expenses, R.string.tab_expenses, R.drawable.ic_receipt),
@@ -144,10 +156,25 @@ private fun VillaNavHost(navigation: NavHostController, session: SessionState.Re
                 session,
                 onSettings = dropUnlessResumed { navigation.navigate(Settings) },
                 onOpenCashbox = dropUnlessResumed { navigation.navigate(OpeningBalance) },
-                onInvite = dropUnlessResumed { navigation.navigate(Invite) }
+                onInvite = dropUnlessResumed { navigation.navigate(Invite) },
+                onAddExpense = dropUnlessResumed { navigation.navigate(ExpenseEdit()) }
             )
         }
-        composable<Expenses> { Upcoming(Tab.EXPENSES, R.string.soon_expenses) }
+        composable<Expenses> {
+            ExpenseListScreen(
+                onAdd = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
+                onOpen = { navigation.navigate(ExpenseDetail(it)) { launchSingleTop = true } }
+            )
+        }
+        composable<ExpenseDetail> { entry ->
+            val id = entry.toRoute<ExpenseDetail>().expenseId
+            ExpenseDetailScreen(
+                onBack = dropUnlessResumed(block = close),
+                onEdit = dropUnlessResumed { navigation.navigate(ExpenseEdit(id)) }
+            )
+        }
+        composable<ExpenseEdit> { ExpenseFormScreen(onClose = close) }
+        composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         composable<Cash> { Upcoming(Tab.CASH, R.string.soon_cash) }
         composable<Advances> { Upcoming(Tab.ADVANCES, R.string.soon_advances) }
         composable<History> { Upcoming(Tab.HISTORY, R.string.soon_history) }
@@ -156,7 +183,8 @@ private fun VillaNavHost(navigation: NavHostController, session: SessionState.Re
                 session,
                 onBack = dropUnlessResumed(block = close),
                 onEditVilla = dropUnlessResumed { navigation.navigate(EditVilla) },
-                onInvite = dropUnlessResumed { navigation.navigate(Invite) }
+                onInvite = dropUnlessResumed { navigation.navigate(Invite) },
+                onCategories = dropUnlessResumed { navigation.navigate(Categories) }
             )
         }
         if (isOwner) {

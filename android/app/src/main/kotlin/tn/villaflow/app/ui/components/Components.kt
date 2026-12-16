@@ -1,6 +1,7 @@
 package tn.villaflow.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
@@ -65,9 +67,13 @@ fun TitledScreen(
     title: String,
     onBack: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
+    floatingAction: @Composable () -> Unit = {},
+    @DrawableRes backIcon: Int = R.drawable.ic_arrow_back,
+    @StringRes backLabel: Int = R.string.back,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Scaffold(
+        floatingActionButton = floatingAction,
         topBar = {
             TopAppBar(
                 title = {
@@ -76,7 +82,7 @@ fun TitledScreen(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                            Icon(painterResource(backIcon), stringResource(backLabel))
                         }
                     }
                 },
@@ -103,15 +109,19 @@ fun CenteredColumn(modifier: Modifier = Modifier, content: @Composable ColumnSco
 }
 
 @Composable
-fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(
+    padding: PaddingValues = PaddingValues(16.dp),
+    spacing: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
         Column(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(padding),
+            verticalArrangement = Arrangement.spacedBy(spacing),
             content = content
         )
     }
@@ -169,6 +179,8 @@ fun FormField(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     suffix: String? = null,
     help: String? = null,
+    error: AppError? = null,
+    singleLine: Boolean = true,
     onDone: (() -> Unit)? = null
 ) {
     OutlinedTextField(
@@ -176,14 +188,20 @@ fun FormField(
         onValueChange = onValueChange,
         label = { Text(label) },
         suffix = suffix?.let { { Text(it) } },
-        supportingText = help?.let { { Text(it) } },
-        singleLine = true,
+        supportingText = (error?.let { stringResource(it.message) } ?: help)?.let { { Text(it) } },
+        isError = error != null,
+        singleLine = singleLine,
         shape = MaterialTheme.shapes.medium,
         keyboardOptions =
         KeyboardOptions(
             keyboardType = keyboardType,
             capitalization = capitalization,
-            imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next
+            imeAction =
+            when {
+                !singleLine -> ImeAction.Default
+                onDone != null -> ImeAction.Done
+                else -> ImeAction.Next
+            }
         ),
         keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
         modifier = modifier.fillMaxWidth()
@@ -248,6 +266,7 @@ fun ConfirmDialog(
     title: String,
     text: String,
     confirm: String,
+    dismiss: String = stringResource(R.string.cancel),
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -261,6 +280,6 @@ fun ConfirmDialog(
                 onConfirm()
             }) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } }
     )
 }

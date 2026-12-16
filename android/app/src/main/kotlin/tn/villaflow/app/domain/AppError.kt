@@ -33,6 +33,7 @@ enum class AppError {
     NOT_FOUND,
     FILE_UNREADABLE,
     FILE_TOO_LARGE,
+    NO_CAMERA,
     UNKNOWN
 }
 
