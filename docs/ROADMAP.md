@@ -6,7 +6,7 @@
 
 | Phase | Statut | Notes |
 |---|---|---|
-| 0 — Cadrage final | 🟡 En cours | Dépôt et docs initialisés, cahier v1.2 validé (16/12/2026) ; reste : maquettes |
+| 0 — Cadrage final | 🟡 En cours | Dépôt et docs initialisés, cahier v1.2 validé et maquettes acceptées (16/12/2026) |
 | 1 — Socle backend | ⚪ À faire | |
 | 2 — Socle Android | ⚪ À faire | |
 | 3 — Dépenses et justificatifs | ⚪ À faire | |
@@ -18,7 +18,7 @@
 ### Phase 0 — check-list de sortie
 
 - [x] Cahier v1.2 validé par Benja (16/12/2026)
-- [ ] Maquettes basse fidélité des 5 onglets + 3 formulaires déposées dans `docs/mockups/`
+- [x] Maquettes des 5 onglets + 3 formulaires déposées dans `docs/mockups/` (acceptées le 16/12/2026)
 - [x] Dépôt GitHub créé, structure `/android`, `/supabase`, `/docs`
 - [x] Cahier découpé en `PRODUCT_SPEC.md`, `DATABASE.md`, `SECURITY.md`, `ROADMAP.md`, `TEST_PLAN.md` (+ `ARCHITECTURE.md`)
 - [x] `CLAUDE.md` pour les sessions Claude Code

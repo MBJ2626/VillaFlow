@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>
+:root{--navy:#0E2A6B;--blue:#1453D6;--blue2:#E8EFFE;--ink:#14213D;--mut:#6B7280;--line:#EDF0F5;--bg:#F6F8FC;
+--cash:#16A34A;--cashbg:#E7F7EC;--mgr:#EA7A12;--mgrbg:#FFF1E3;--own:#7C3AED;--ownbg:#F1EAFE;--warn:#B45309;--warnbg:#FFF6E0;--red:#DC2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,sans-serif;background:#E9EEF7;color:var(--ink);padding:28px;display:grid;grid-template-columns:repeat(5,360px);gap:30px 26px}
+svg{width:22px;height:22px;fill:currentColor;flex:none;display:block}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-weight:700;font-size:14px;color:#33415c}
+.ph{width:360px;height:760px;background:var(--bg);border-radius:36px;border:9px solid #111827;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:30px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;padding:6px 22px 0}
+.tb{display:flex;align-items:center;gap:10px;padding:8px 16px 10px}
+.tb h1{font-size:20px;font-weight:700;flex:1}
+.tb .ib{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.ct{flex:1;overflow:hidden;padding:4px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.lbl{font-size:11.5px;color:var(--mut);font-weight:500}
+.sec{font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.sec a{font-size:12px;color:var(--blue);font-weight:600}
+.row{display:flex;align-items:center;gap:8px}
+.sp{justify-content:space-between}
+.hero{background:linear-gradient(135deg,#0E2A6B,#1453D6);color:#fff;border-radius:20px;padding:16px}
+.hero .lbl{color:#C9D7FF}
+.xl{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.l{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.dt{font-size:.6em;font-weight:700;opacity:.8}
+.pill{font-size:11px;font-weight:600;border-radius:20px;padding:3px 9px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pill svg{width:13px;height:13px}
+.s-c{background:var(--cashbg);color:var(--cash)}.s-m{background:var(--mgrbg);color:var(--mgr)}.s-o{background:var(--ownbg);color:var(--own)}
+.warnp{background:var(--warnbg);color:var(--warn)}
+.cat{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.cat svg{width:21px;height:21px}
+.li{display:flex;gap:10px;align-items:center;padding:9px 0}
+.li+.li{border-top:1px solid var(--line)}
+.li .t{flex:1;min-width:0}.li .t b{font-size:13.5px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.li .s{font-size:11.5px;color:var(--mut);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.amt{font-weight:700;font-size:13.5px;white-space:nowrap;text-align:right}
+.neg{color:var(--ink)}.pos{color:var(--cash)}
+.thumb{width:30px;height:36px;border-radius:5px;background:repeating-linear-gradient(#fff 0 3px,#d9dee8 3px 4px);border:1px solid #d6dbe5;flex:none}
+.nav{height:66px;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:6px}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:#7b8496;gap:3px;font-weight:500}
+.nav div span{width:52px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:var(--navy);font-weight:700}.nav .on span{background:var(--blue2);color:var(--blue)}
+.fab{position:absolute;right:16px;bottom:82px;height:52px;padding:0 18px 0 14px;border-radius:16px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 16px rgba(20,83,214,.35)}
+.btn{border-radius:14px;padding:12px;font-size:14px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.p{background:var(--blue);color:#fff}.btn.o{background:#fff;color:var(--navy);border:1.5px solid #c9d4ec}
+.btn.sm{padding:9px 10px;font-size:12.5px;border-radius:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font-size:11.5px;font-weight:600;border-radius:20px;padding:6px 10px;background:#fff;color:#44506a;border:1px solid #dfe4ee;display:flex;gap:4px;align-items:center}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chip svg{width:14px;height:14px}
+.day{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em;margin:2px 2px -4px}
+.fld{background:#fff;border-radius:14px;padding:0 12px}
+.fr{display:flex;align-items:center;gap:12px;padding:10px 0}
+.fr+.fr{border-top:1px solid var(--line)}
+.fr>svg{color:#8a94a8;width:20px;height:20px}
+.fr .v{flex:1}.fr .v .lbl{margin-bottom:2px}.fr .v div{font-size:14px;font-weight:600}
+.fr .v .ph2{color:#a3abbb;font-weight:500}
+.chev{color:#9aa3b5;width:18px!important;height:18px!important}
+.req{color:var(--red)}
+.srcsel{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.srcsel div{background:#fff;border:1.5px solid #e2e7f0;border-radius:14px;padding:9px 6px;text-align:center;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
+.srcsel div small{font-weight:500;color:var(--mut);font-size:10.5px}
+.srcsel .on{border-width:2px}
+.srcsel .c.on{border-color:var(--cash);background:var(--cashbg)}.srcsel .o.on{border-color:var(--own);background:var(--ownbg)}
+.ico{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.ico svg{width:17px;height:17px}
+.amtbox{background:#fff;border-radius:16px;padding:12px 14px;text-align:center}
+.amtbox .xl{font-size:32px}
+.receipt{height:92px;border-radius:16px;background:linear-gradient(135deg,#c9a676,#a5804f);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.receipt .paper{width:84px;height:110px;background:repeating-linear-gradient(#fbfaf6 0 5px,#d7d3c8 5px 6px);transform:rotate(-8deg);border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.25);margin-top:24px}
+.receipt .chg{position:absolute;right:10px;bottom:10px;background:#fff;border-radius:10px;padding:5px 9px;font-size:11.5px;font-weight:600;display:flex;gap:4px;align-items:center}
+.receipt .chg svg{width:14px;height:14px}
+.bar{height:8px;background:#E4E9F2;border-radius:4px;overflow:hidden;display:flex}
+.donut{width:92px;height:92px;border-radius:50%;background:conic-gradient(#1453D6 0 38%,#F59E0B 38% 62%,#10B981 62% 80%,#A78BFA 80%);position:relative;flex:none}
+.donut::after{content:"";position:absolute;inset:20px;background:#fff;border-radius:50%}
+.leg{font-size:12px;display:flex;flex-direction:column;gap:5px;flex:1}
+.leg div{display:flex;justify-content:space-between}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.note{font-size:11px;color:var(--mut);display:flex;gap:6px;align-items:flex-start;line-height:1.35}
+.note svg{width:15px;height:15px;color:var(--blue);margin-top:1px}
+.alert{background:var(--warnbg);color:#7a4a06;border-radius:12px;padding:9px 10px;font-size:11.5px;display:flex;gap:7px;line-height:1.35}
+.alert svg{width:16px;height:16px;color:var(--warn)}
+.void b{text-decoration:line-through;color:#9aa3b5}
+.st{font-size:10.5px;font-weight:700;border-radius:8px;padding:2px 7px}
+.foot{padding:10px 14px 14px;background:var(--bg)}
+.seg{display:flex;background:#E8ECF4;border-radius:12px;padding:3px}
+.seg div{flex:1;text-align:center;font-size:12px;font-weight:600;padding:7px 2px;border-radius:9px;color:#4b5563}
+.seg .on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.av{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#8ec5ff,#1453D6 60%,#0E2A6B);flex:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);position:absolute;top:7px;right:8px;border:2px solid var(--bg)}
+.otp{display:flex;gap:7px;justify-content:center}.otp div{width:40px;height:48px;border-radius:12px;background:#fff;border:1.5px solid #d6deee;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.otp .f{border-color:var(--blue);border-width:2px}
+</style></head><body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+<symbol id="rec" viewBox="0 0 24 24"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></symbol>
+<symbol id="wal" viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></symbol>
+<symbol id="per" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
+<symbol id="his" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+<symbol id="sea" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.1-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z"/></symbol>
+<symbol id="img" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+<symbol id="drop" viewBox="0 0 24 24"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
+<symbol id="wr" viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></symbol>
+<symbol id="cart" viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></symbol>
+<symbol id="bank" viewBox="0 0 24 24"><path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></symbol>
+<symbol id="dn" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></symbol>
+<symbol id="rt" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+<symbol id="ed" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+<symbol id="com" viewBox="0 0 24 24"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/></symbol>
+<symbol id="void" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.902 7.902 0 0 1 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1A7.902 7.902 0 0 1 20 12c0 4.42-3.58 8-8 8z"/></symbol>
+<symbol id="clk" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+<symbol id="clip" viewBox="0 0 24 24"><path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 0 1 5 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 0 0 5 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+<symbol id="in" viewBox="0 0 24 24"><path d="M20 5.41 18.59 4 7 15.59V9H5v10h10v-2H8.41z"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M9 5v2h6.59L4 18.59 5.41 20 17 8.41V15h2V5z"/></symbol>
+</svg>
+<script>
+const I=(n,c='')=>`<svg class="${c}"><use href="#${n}"/></svg>`;
+const SRC={c:['s-c','wal','Caisse'],m:['s-m','per','Perso gérant'],o:['s-o','bank','Proprio direct']};
+const src=k=>`<span class="pill ${SRC[k][0]}">${I(SRC[k][1])}${SRC[k][2]}</span>`;
+const CAT={pool:['drop','#1453D6','#E8EFFE'],elec:['bolt','#D97706','#FEF3C7'],rep:['wr','#0F766E','#DDF5F1'],shop:['cart','#DB2777','#FCE7F3'],gard:['leaf','#16A34A','#E7F7EC']};
+const cat=k=>`<div class="cat" style="background:${CAT[k][2]};color:${CAT[k][1]}">${I(CAT[k][0])}</div>`;
+const sb=`<div class="sb"><span>9:41</span><span>●●● 4G ▮</span></div>`;
+const nav=a=>`<div class="nav">${[['home','Accueil'],['rec','Dépenses'],['wal','Caisse'],['per','Avances'],['his','Historique']].map((x,i)=>`<div class="${i==a?'on':''}"><span>${I(x[0])}</span>${x[1]}</div>`).join('')}</div>`;
+const S=[];
+// 0 CONNEXION
+S.push(['Connexion (email + code)',`
+<div style="flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg,#DCE8FF 0%,#F6F8FC 55%)">${sb}
+<div style="padding:40px 26px 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px">
+ <svg viewBox="0 0 120 80" style="width:120px;height:80px"><path d="M14 44 50 14l36 30" fill="none" stroke="#0E2A6B" stroke-width="7" stroke-linejoin="round"/><path d="M24 40v26h52V40" fill="none" stroke="#0E2A6B" stroke-width="7"/><rect x="42" y="48" width="16" height="18" fill="#0E2A6B"/><path d="M6 72c12-7 22 7 34 0s22 7 34 0 22 7 34 0" fill="none" stroke="#1453D6" stroke-width="5" stroke-linecap="round"/><path d="M92 62V24" stroke="#16A34A" stroke-width="4"/><path d="M92 24c-6-8-16-8-20-4 8-1 14 1 20 4zm0 0c6-9 16-9 20-5-8-1-14 2-20 5zm0 0c-2-8 2-15 8-16-4 4-6 9-8 16z" fill="#16A34A"/></svg>
+ <div style="font-size:34px;font-weight:800;color:#0E2A6B;letter-spacing:-.02em">Villa<span style="color:#1453D6">Flow</span></div>
+ <div style="font-size:15px;color:#33415c;line-height:1.4">Gérez ensemble<br>les dépenses de votre villa</div>
+</div>
+<div style="margin:26px 16px 0;height:150px;border-radius:22px;background:linear-gradient(180deg,#9ccfff 0%,#cfe8ff 45%,#f3efe6 46%,#efe8d9 62%,#3aa6e8 63%,#1b7fd0 100%);position:relative;overflow:hidden">
+ <div style="position:absolute;left:70px;top:38px;width:170px;height:56px;background:#fff;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.1)"></div>
+ <div style="position:absolute;left:120px;top:22px;width:90px;height:22px;background:#fff;border-radius:3px"></div>
+ <div style="position:absolute;left:88px;top:56px;width:26px;height:22px;background:#7aa9d8"></div><div style="position:absolute;left:130px;top:56px;width:26px;height:22px;background:#7aa9d8"></div><div style="position:absolute;left:172px;top:56px;width:40px;height:38px;background:#6b9acc"></div>
+ <div style="position:absolute;left:18px;top:14px;width:6px;height:80px;background:#8a6a3d;transform:rotate(6deg)"></div><div style="position:absolute;left:0;top:6px;width:46px;height:20px;background:#2f9e5b;border-radius:50%"></div>
+</div>
+<div style="padding:22px 18px 0;display:flex;flex-direction:column;gap:12px">
+ <div class="fld"><div class="fr">${I('mail')}<div class="v"><div class="lbl">Adresse email</div><div>benja@exemple.tn</div></div></div></div>
+ <div class="btn p">Recevoir un code à 6 chiffres</div>
+ <div class="otp"><div>4</div><div>8</div><div>1</div><div class="f"></div><div></div><div></div></div>
+ <div class="note" style="justify-content:center">${I('info')}Pas de mot de passe. Le gérant rejoint la villa via l'invitation reçue par email.</div>
+</div>
+<div style="margin-top:auto;padding:14px;text-align:center;font-size:12px;color:#6B7280">Simple · Transparent · Collaboratif</div>
+</div>`]);
+// 1 ACCUEIL
+S.push(['Accueil',`${sb}
+<div class="tb"><div class="av"></div><h1 style="font-size:16px;white-space:nowrap">Villa Les Oliviers</h1><span class="pill s-c">${I('ok')}À jour</span><div class="ib" style="position:relative">${I('bell')}<span class="dot"></span></div></div>
+<div class="ct">
+ <div class="hero"><div class="row sp"><div class="lbl">Dépenses de décembre</div><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">27 opérations</span></div>
+  <div class="xl" style="margin-top:4px">3 482,750 <span class="dt">DT</span></div>
+  <div class="lbl" style="margin-top:2px">vs 3 110,000 DT en novembre · toutes sources</div>
+  <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.2)"><i style="width:46%;background:#4ADE80"></i><i style="width:21%;background:#FDBA74"></i><i style="width:33%;background:#C4B5FD"></i></div>
+  <div class="row" style="gap:12px;margin-top:6px;font-size:10.5px;color:#DCE6FF"><span>▣ Caisse 46 %</span><span>◐ Perso 21 %</span><span>◆ Proprio 33 %</span></div></div>
+ <div class="row" style="gap:10px;align-items:stretch">
+  <div class="card" style="flex:1"><div class="ico s-c">${I('wal')}</div><div class="lbl" style="margin-top:6px">Caisse villa</div><div class="l">185,500 <span class="dt">DT</span></div><span class="pill warnp" style="margin-top:4px">${I('warn')}Sous 200 DT</span></div>
+  <div class="card" style="flex:1"><div class="ico s-m">${I('per')}</div><div class="lbl" style="margin-top:6px">Avances · reste dû</div><div class="l">640,000 <span class="dt">DT</span></div><div class="lbl" style="margin-top:4px">sur 1 120,000 avancés</div></div>
+ </div>
+ <div class="card"><div class="sec">Répartition du mois<a>Rapports</a></div>
+  <div class="row" style="gap:16px;margin-top:8px"><div class="donut"></div>
+  <div class="leg"><div><span><i style="background:#1453D6"></i>Piscine</span><b>38 %</b></div><div><span><i style="background:#F59E0B"></i>Eau et électricité</span><b>24 %</b></div><div><span><i style="background:#10B981"></i>Entretien</span><b>18 %</b></div><div><span><i style="background:#A78BFA"></i>Autres</span><b>20 %</b></div></div></div></div>
+ <div class="card" style="padding:9px 14px"><div class="sec">Dernières opérations<a>Voir tout</a></div>
+  <div class="li">${cat('pool')}<div class="t"><b>Produits piscine</b><div class="s">${src('c')} Karim · auj.</div></div><div class="amt">−85,000</div></div>
+ </div>
+</div>
+<div class="fab">${I('add')}Dépense</div>${nav(0)}`]);
+// 2 DÉPENSES
+const ex=(c,t,s,m,a,th=1,extra='')=>`<div class="li">${cat(c)}<div class="t"><b>${t}</b><div class="s">${src(s)} ${m}</div></div><div class="amt">${a}${extra}</div>${th?'<div class="thumb"></div>':''}</div>`;
+S.push(['Dépenses',`${sb}
+<div class="tb"><h1>Dépenses</h1><div class="ib">${I('sea')}</div><div class="ib">${I('tune')}</div></div>
+<div class="ct">
+ <div class="chips"><span class="chip on">Toutes</span><span class="chip">${I('wal')}Caisse</span><span class="chip">${I('per')}Perso</span><span class="chip">${I('bank')}Proprio</span></div>
+ <div class="row sp" style="font-size:12px;color:var(--mut)"><span class="chip" style="padding:4px 10px">${I('cal')}Décembre 2026 ${I('dn')}</span><span>Total <b style="color:var(--ink);font-size:14px">3 482,750 DT</b></span></div>
+ <div class="day">AUJOURD'HUI · 16 DÉC.</div>
+ <div class="card" style="padding:2px 12px">
+  ${ex('pool','Produits piscine','c','',"85,000")}
+</div>
+ <div class="day">HIER · 15 DÉC.</div>
+ <div class="card" style="padding:2px 12px">
+  ${ex('elec','Facture STEG','o','',"312,400")}
+  <div class="li">${cat('gard')}<div class="t"><b>Jardinier</b><div class="s">${src('c')}<span class="pill" style="background:#EEF1F6;color:#4b5563">${I('clk')}En attente</span></div></div><div class="amt">120,000</div><div class="thumb" style="opacity:.4"></div></div></div>
+ <div class="day">12 DÉC.</div>
+ <div class="card" style="padding:2px 12px">
+  ${ex('rep','Réparation pompe','m','',"450,000")}
+  <div class="li void"><div class="cat" style="background:#F1F3F7;color:#9aa3b5">${I('void')}</div><div class="t"><b>Ampoules</b><div class="s">Annulée · motif : doublon</div></div><div class="amt" style="color:#9aa3b5;text-decoration:line-through">18,000</div></div></div>
+</div>
+<div class="fab">${I('add')}Dépense</div>${nav(1)}`]);
+// 3 CAISSE
+const mv=(ic,col,bg,t,s,a,bal,pos)=>`<div class="li"><div class="cat" style="background:${bg};color:${col}">${I(ic)}</div><div class="t"><b>${t}</b><div class="s">${s}</div></div><div><div class="amt ${pos?'pos':'neg'}">${a}</div><div class="lbl" style="text-align:right;margin-top:2px">solde ${bal}</div></div></div>`;
+S.push(['Caisse',`<div style="background:linear-gradient(135deg,#0E2A6B,#1453D6);color:#fff;padding-bottom:58px">${sb.replace('class="sb"','class="sb" style="color:#fff"')}
+<div class="tb" style="color:#fff"><h1>Caisse de la villa</h1><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">${I('cal')}Décembre ${I('dn')}</span></div></div>
+<div class="ct" style="margin-top:-56px">
+ <div class="card" style="text-align:center;padding:16px 14px"><div class="ico s-c" style="width:52px;height:52px;margin:0 auto"><svg style="width:28px;height:28px"><use href="#wal"/></svg></div>
+  <div class="xl" style="margin-top:6px">185,500 <span class="dt">DT</span></div><div class="lbl">Solde actuel · calculé, jamais saisi</div>
+  <span class="pill warnp" style="margin-top:6px">${I('warn')}Sous le seuil de 200 DT</span>
+  <div class="row sp" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><div style="text-align:left"><div class="lbl">Entrées</div><b class="pos">+1 500,000</b></div><div style="text-align:right"><div class="lbl">Sorties</div><b>−1 314,500</b></div></div></div>
+ <div class="row" style="gap:8px"><div class="btn p sm" style="flex:1.1;white-space:nowrap">${I("add")}Recharger</div><div class="btn o sm" style="flex:1;white-space:nowrap;padding:9px 6px">Autre entrée</div><div class="btn o sm" style="flex:1;padding:9px 6px">Ajustement</div></div>
+ <div class="card" style="padding:9px 12px"><div class="sec">Mouvements<a>Filtrer</a></div>
+  ${mv('cart','#DB2777','#FCE7F3','Dépense · Produits piscine','16 déc. · Karim','−85,000','185,500')}
+  ${mv('cart','#DB2777','#FCE7F3','Dépense · Courses ménage','16 déc. · Karim','−42,350','270,500')}
+  ${mv('swap','#EA7A12','#FFF1E3','Remboursement avances','14 déc. · Benja','−480,000','312,850')}
+  ${mv('add','#16A34A','#E7F7EC','Approvisionnement','1er déc. · Benja','+1 000,000','792,850',1)}
+ </div>
+</div>${nav(2)}`]);
+// 4 AVANCES
+const adv=(t,d,tot,rest,st,sc)=>`<div class="li">${cat('rep').replace('#DDF5F1','#FFF1E3').replace('#0F766E','#EA7A12')}<div class="t"><b>${t}</b><div class="s">${d} · ${tot} DT</div></div><div style="text-align:right"><span class="st" style="${sc}">${st}</span><div class="amt" style="margin-top:4px">${rest}</div></div></div>`;
+S.push(['Avances',`${sb}
+<div class="tb"><h1>Avances du gérant</h1><div class="ib">${I('menu')}</div></div>
+<div class="ct">
+ <div class="card"><div class="row" style="gap:12px"><div class="ico s-m" style="width:48px;height:48px"><svg style="width:26px;height:26px"><use href="#per"/></svg></div><div><div class="lbl">Reste dû à Karim</div><div class="xl" style="color:var(--navy)">640,000 <span class="dt">DT</span></div></div></div>
+  <div class="bar" style="margin-top:12px"><i style="width:43%;background:var(--cash)"></i></div>
+  <div class="row sp" style="margin-top:6px;font-size:11.5px"><span class="lbl">Avancé <b style="color:var(--ink)">1 120,000</b></span><span class="lbl">Remboursé <b style="color:var(--cash)">480,000</b></span></div>
+  <div class="note" style="margin-top:10px">${I('info')}Une avance naît d'une dépense payée avec l'argent perso du gérant. Elle se solde par un ou plusieurs remboursements.</div></div>
+ <div class="btn p">${I('swap')}Rembourser</div>
+ <div class="seg"><div class="on">Ouvertes (2)</div><div>Soldées</div><div>Remboursements</div></div>
+ <div class="card" style="padding:2px 12px">
+  ${adv('Réparation pompe','12 déc.','450,000','450,000','Ouverte','background:#FFF1E3;color:#C2410C')}
+  ${adv('Peinture portail','5 déc.','310,000','190,000','Partielle','background:#E8EFFE;color:#1453D6')}
+ </div>
+ <div class="sec" style="margin-top:2px">Derniers remboursements<a>Voir tout</a></div>
+ <div class="card" style="padding:2px 12px"><div class="li"><div class="cat s-c">${I('wal')}</div><div class="t"><b>Remboursement · 2 avances</b><div class="s">14 déc. · payé par la caisse</div></div><div class="amt pos">480,000</div></div></div>
+</div>${nav(3)}`]);
+// 5 HISTORIQUE
+const ev=(ic,col,bg,t,s,time)=>`<div class="li" style="align-items:flex-start"><div class="ico" style="background:${bg};color:${col};margin-top:2px">${I(ic)}</div><div class="t"><b style="white-space:normal">${t}</b><div class="s">${s}</div></div><div class="lbl">${time}</div></div>`;
+S.push(['Historique',`${sb}
+<div class="tb"><h1>Historique</h1><div class="ib">${I('sea')}</div></div>
+<div class="ct">
+ <div class="chips"><span class="chip on">Tout</span><span class="chip">Ajouts</span><span class="chip">Modifs</span><span class="chip">Annulations</span></div>
+ <div class="day">AUJOURD'HUI</div>
+ <div class="card" style="padding:2px 12px">
+  ${ev('add','#16A34A','#E7F7EC','Karim a ajouté « Produits piscine »','85,000 DT · Caisse · Piscine','10:12')}
+  ${ev('ed','#1453D6','#E8EFFE','Karim a modifié « Jardinier »','Montant : 100,000 → 120,000 DT','09:30')}</div>
+ <div class="day">HIER</div>
+ <div class="card" style="padding:2px 12px">
+  ${ev('add','#16A34A','#E7F7EC','Benja a ajouté « Facture STEG »','312,400 DT · Proprio direct','18:04')}
+  ${ev('com','#7C3AED','#F1EAFE','Benja a commenté « Réparation pompe »','« Facture reçue, merci »','17:40')}</div>
+ <div class="day">14 DÉC.</div>
+ <div class="card" style="padding:2px 12px">
+  ${ev('swap','#EA7A12','#FFF1E3','Benja a enregistré un remboursement','480,000 DT · Caisse · 2 avances','11:02')}
+  ${ev('void','#6B7280','#F1F3F7','Karim a annulé « Ampoules »','Motif : doublon · 18,000 DT','09:15')}</div>
+</div>${nav(4)}`]);
+// 6 FORM DÉPENSE
+S.push(['Formulaire dépense',`${sb}
+<div class="tb"><div class="ib">${I('x')}</div><h1 style="font-size:18px">Nouvelle dépense</h1></div>
+<div class="ct" style="gap:9px">
+ <div class="receipt"><div class="paper"></div><div class="chg">${I('cam')}Changer</div><div class="chg" style="left:10px;right:auto">${I('clip')}1 reçu</div></div>
+ <div class="amtbox"><div class="lbl">Montant <span class="req">*</span></div><div class="xl">85,000 <span class="dt">DT</span></div></div>
+ <div class="lbl" style="margin-bottom:-4px">Source de financement <span class="req">*</span></div>
+ <div class="srcsel"><div class="c on"><div class="ico s-c">${I('wal')}</div>Caisse<small>185,500 dispo</small></div><div><div class="ico s-m">${I('per')}</div>Perso gérant<small>crée une avance</small></div><div><div class="ico s-o">${I('bank')}</div>Proprio direct<small>hors caisse</small></div></div>
+ <div class="fld">
+  <div class="fr">${I('ed')}<div class="v"><div class="lbl">Intitulé <span class="req">*</span></div><div>Produits piscine</div></div></div>
+  <div class="fr">${I('drop')}<div class="v"><div class="lbl">Catégorie <span class="req">*</span></div><div>Piscine</div></div>${I('dn','chev')}</div>
+  <div class="fr">${I('cal')}<div class="v"><div class="lbl">Date <span class="req">*</span></div><div>Aujourd'hui, 16 déc.</div></div>${I('dn','chev')}</div>
+  <div class="fr">${I('menu')}<div class="v"><div class="lbl">Fournisseur · paiement · commentaire</div><div class="ph2">Facultatif</div></div>${I('rt','chev')}</div>
+ </div>
+</div>
+<div class="foot"><div class="btn p">Ajouter la dépense</div><div class="lbl" style="text-align:center;margin-top:6px">Hors ligne : enregistrée puis envoyée au retour du réseau</div></div>`]);
+// 7 FORM CAISSE
+S.push(['Formulaire mouvement de caisse',`${sb}
+<div class="tb"><div class="ib">${I('x')}</div><h1 style="font-size:18px">Mouvement de caisse</h1></div>
+<div class="ct">
+ <div class="seg"><div class="on">Approvisionner</div><div>Autre entrée</div><div>Ajustement</div></div>
+ <div class="amtbox"><div class="lbl">Montant <span class="req">*</span></div><div class="xl" style="color:var(--cash)">+1 000,000 <span class="dt">DT</span></div></div>
+ <div class="card row sp" style="padding:10px 14px"><div><div class="lbl">Solde actuel</div><b>185,500 DT</b></div>${I('rt','chev')}<div style="text-align:right"><div class="lbl">Après</div><b class="pos">1 185,500 DT</b></div></div>
+ <div class="fld">
+  <div class="fr">${I('cal')}<div class="v"><div class="lbl">Date <span class="req">*</span></div><div>Aujourd'hui, 16 déc.</div></div>${I('dn','chev')}</div>
+  <div class="fr">${I('ed')}<div class="v"><div class="lbl">Note (obligatoire pour autre entrée et ajustement)</div><div class="ph2">Ex. : versement espèces décembre</div></div></div>
+  <div class="fr">${I('clip')}<div class="v"><div class="lbl">Justificatif</div><div class="ph2">Photo, galerie ou PDF</div></div>${I('cam','chev')}</div>
+ </div>
+ <div class="card" style="padding:10px 12px"><div class="lbl" style="margin-bottom:6px">Ajustement uniquement · sens</div><div class="seg"><div>${''}↙ Entrée</div><div>↗ Sortie</div></div>
+  <div class="note" style="margin-top:8px">${I('info')}Une sortie ne peut jamais rendre la caisse négative. Motif obligatoire.</div></div>
+</div>
+<div class="foot"><div class="btn p">Enregistrer</div></div>`]);
+// 8 FORM REMBOURSEMENT
+const al=(t,r,v)=>`<div class="li"><div class="ico" style="background:var(--blue);color:#fff;width:22px;height:22px;border-radius:6px">${I('ok').replace('<svg','<svg style="width:14px;height:14px"')}</div><div class="t"><b>${t}</b><div class="s">reste dû ${r}</div></div><div style="background:#F3F6FB;border-radius:10px;padding:7px 10px;font-weight:700;font-size:13px">${v}</div></div>`;
+S.push(['Formulaire remboursement',`${sb}
+<div class="tb"><div class="ib">${I('x')}</div><h1 style="font-size:18px">Rembourser Karim</h1></div>
+<div class="ct" style="gap:9px">
+ <div class="amtbox"><div class="lbl">Montant <span class="req">*</span> · pré-rempli avec le reste dû</div><div class="xl">640,000 <span class="dt">DT</span></div></div>
+ <div class="lbl" style="margin-bottom:-4px">Payé depuis <span class="req">*</span></div>
+ <div class="srcsel" style="grid-template-columns:1fr 1fr"><div><div class="ico s-c">${I('wal')}</div>Caisse<small>185,500 dispo</small></div><div class="o on"><div class="ico s-o">${I('bank')}</div>Proprio direct<small>hors caisse</small></div></div>
+ <div class="alert">${I('warn')}<span>Caisse insuffisante pour 640,000 DT : « Proprio direct » a été sélectionné. Vous pouvez aussi réduire le montant.</span></div>
+ <div class="fld"><div class="fr">${I('cal')}<div class="v"><div class="lbl">Date · paiement</div><div>16 déc. · Virement</div></div>${I('dn','chev')}</div></div>
+ <div class="card" style="padding:9px 12px"><div class="sec">Affectation<a>Auto · plus anciennes d'abord</a></div>
+  ${al('Peinture portail','190,000','190,000')}
+  ${al('Réparation pompe','450,000','450,000')}
+  <div class="row sp" style="border-top:1px solid var(--line);padding-top:8px;font-size:12.5px"><span class="lbl">Total affecté</span><b class="pos">640,000 / 640,000 ✓</b></div></div>
+</div>
+<div class="foot"><div class="btn p">Enregistrer le remboursement</div></div>`]);
+// 9 RAPPORTS
+S.push(['Rapports et exports',`${sb}
+<div class="tb"><div class="ib">${I('back')}</div><h1>Rapports</h1></div>
+<div class="ct">
+ <div class="seg"><div>Mois préc.</div><div class="on">Décembre</div><div>3 mois</div><div>Année</div></div>
+ <div class="card"><div class="lbl">Dépenses de la période</div><div class="row sp"><div class="xl">3 482,750 <span class="dt">DT</span></div><span class="pill" style="background:#EEF1F6;color:#4b5563">+12 % vs nov.</span></div>
+  <svg viewBox="0 0 300 110" style="width:100%;height:110px;margin-top:6px"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1453D6" stop-opacity=".25"/><stop offset="1" stop-color="#1453D6" stop-opacity="0"/></linearGradient></defs>
+  <g stroke="#EDF0F5"><line x1="0" y1="20" x2="300" y2="20"/><line x1="0" y1="55" x2="300" y2="55"/><line x1="0" y1="90" x2="300" y2="90"/></g>
+  <path d="M10 78 L80 60 L150 66 L220 44 L290 30 L290 100 L10 100Z" fill="url(#g)"/><path d="M10 78 L80 60 L150 66 L220 44 L290 30" fill="none" stroke="#1453D6" stroke-width="3"/>
+  <g fill="#fff" stroke="#1453D6" stroke-width="2.5"><circle cx="10" cy="78" r="4"/><circle cx="80" cy="60" r="4"/><circle cx="150" cy="66" r="4"/><circle cx="220" cy="44" r="4"/><circle cx="290" cy="30" r="4"/></g>
+  <g font-size="10" fill="#6B7280"><text x="2" y="110">Août</text><text x="70" y="110">Sept.</text><text x="142" y="110">Oct.</text><text x="212" y="110">Nov.</text><text x="280" y="110">Déc.</text></g></svg></div>
+ <div class="card"><div class="sec">Par source</div>
+  <div class="li">${src('c')}<div class="t"></div><div class="amt">1 602,350</div></div>
+  <div class="li">${src('m')}<div class="t"></div><div class="amt">730,000</div></div>
+  <div class="li">${src('o')}<div class="t"></div><div class="amt">1 150,400</div></div></div>
+ <div class="chips"><span class="chip">${I('tune')}Catégorie</span><span class="chip">Auteur</span><span class="chip">Inclure annulées</span></div>
+ <div class="row" style="gap:8px;margin-top:auto"><div class="btn o" style="flex:1">Export CSV</div><div class="btn p" style="flex:1">PDF mensuel</div></div>
+</div>`]);
+document.body.innerHTML+=S.map((s,i)=>`<div class="wrap" id="s${i}"><div class="ph">${s[1]}</div><div class="cap">${i==0?'':i+' · '}${s[0]}</div></div>`).join('');
+</script>
+</body></html>
