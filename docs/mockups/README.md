@@ -6,7 +6,7 @@ Maquettes haute fidélité acceptées par Benja le 16/12/2026 (« acceptables po
 
 | # | Écran | Fichier |
 |---|---|---|
-| 0 | Connexion (email + code OTP) | [00-connexion.png](00-connexion.png) |
+| 0 | Connexion | [00-connexion.png](00-connexion.png) |
 | 1 | Accueil | [01-accueil.png](01-accueil.png) |
 | 2 | Dépenses | [02-depenses.png](02-depenses.png) |
 | 3 | Caisse | [03-caisse.png](03-caisse.png) |
@@ -35,7 +35,7 @@ Une source n'est jamais signalée par la couleur seule : toujours couleur + icô
 
 - **3 sources** au lieu de 2 (ajout de « Proprio direct »).
 - Pas de bouton « Enregistrer une avance » : une avance naît d'une dépense « Perso gérant ». L'écran Avances mène à « Rembourser ».
-- Connexion par **email + code**, sans mot de passe ni création de compte libre (le gérant est invité).
+- Connexion par **login + mot de passe**, sans création de compte libre (décision du 16/12/2026). La maquette 00 montre encore l'email et le code.
 - 5e onglet **Historique** (cahier §6) au lieu de « Plus » ; Rapports et notifications dans l'en-tête de l'Accueil.
 - L'écran Paramètres de la maquette initiale (`reference/`) reste la référence pour la phase 2.
 

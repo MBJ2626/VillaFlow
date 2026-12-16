@@ -30,8 +30,8 @@
 | Niveau | Outil | Emplacement | Commande |
 |---|---|---|---|
 | Base de données | pgTAP | `supabase/tests/*.test.sql` | `supabase test db` |
-| Règles de calcul Kotlin | JUnit 5, MockK, Turbine, kotlinx-coroutines-test | `android/**/src/test/` | `./gradlew test` |
-| UI / parcours | Tests UI Compose sur émulateur | `android/**/src/androidTest/` | `./gradlew connectedAndroidTest` |
+| Règles de calcul Kotlin | JUnit 6, Turbine, ktor-client-mock, kotlinx-coroutines-test | `android/**/src/test/` | `./gradlew test` |
+| UI / parcours | Tests UI Compose sur émulateur | `android/**/src/androidTest/` | `./gradlew connectedDebugAndroidTest` (base locale, voir `android/README.md`) |
 | Appareil réel | Manuel, 2 téléphones, réseau 3G / coupures | Journal dans `docs/pilot/` | — |
 
 ## Traçabilité règles → tests
@@ -55,7 +55,7 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 | §5.7 Hors ligne | 17, 18 |
 | §5.1 Tableau de bord | 16 |
 
-Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main).
+Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`.
 
 Deux écritures simultanées ne peuvent pas être testées avec pgTAP : `supabase/scripts/concurrency.sh` le fait sur la base locale.
 

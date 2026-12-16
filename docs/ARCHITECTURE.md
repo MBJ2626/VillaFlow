@@ -32,7 +32,7 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 ### 8.2 Backend — Supabase
 
 - Postgres : tables, vues, fonctions RPC, triggers d'historique, RLS.
-- Auth : email + code OTP à 6 chiffres.
+- Auth : login + mot de passe, deux comptes créés par le propriétaire, inscription fermée (décision du 16/12/2026, remplace l'email + code OTP).
 - Realtime : abonnement aux tables de la villa active.
 - Storage : bucket privé.
 - Edge Functions : envoi des push FCM (déclenchées par webhook base de données), génération du rappel « rapport mensuel ».

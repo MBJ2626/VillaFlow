@@ -40,7 +40,14 @@ Précisions de la phase 1 :
 
 - `anon` n'a aucun droit, ni sur les tables ni sur les RPC. `service_role` ne peut pas non plus écrire dans les tables financières.
 - Les fonctions internes sont dans le schéma `private`, absent de l'API.
-- Une invitation se rattache à l'adresse email **confirmée** du compte : `enable_confirmations` doit rester activé sur chaque projet.
+- Une invitation se rattache à l'adresse **confirmée** du compte.
+
+Connexion par login et mot de passe (décision du 16/12/2026) :
+
+- Le propriétaire crée les deux comptes dans Supabase. Le login `karim` correspond au compte `karim@villaflow.test`, une adresse réservée qui ne peut recevoir aucun email.
+- **L'inscription doit rester fermée** (`enable_signup = false`) sur chaque projet. Rien ne vérifie l'adresse : avec l'inscription ouverte, un inconnu pourrait prendre le login invité.
+- Un mot de passe oublié se change dans Supabase. L'app n'envoie aucun email.
+- La session reste sur le téléphone, hors des sauvegardes Android. Le mot de passe n'est jamais enregistré par l'app.
 - Un membre retiré est déconnecté et ses jetons FCM sont supprimés, sauf s'il appartient encore à une autre villa. Un lien signé déjà émis reste lisible jusqu'à son expiration (1 h au plus).
 
 ## Philosophie (règle produit qui a valeur de règle de sécurité)

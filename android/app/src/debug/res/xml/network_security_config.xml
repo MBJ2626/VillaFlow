@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug only: plain HTTP to the local Supabase, through `adb reverse tcp:55321 tcp:55321`.
+     10.0.2.2 fails on the API 37 emulator, probably because of the local network restrictions. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
