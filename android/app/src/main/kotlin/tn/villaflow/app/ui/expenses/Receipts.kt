@@ -13,18 +13,23 @@ import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -47,10 +52,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -75,7 +82,7 @@ import tn.villaflow.app.ui.components.ErrorMessage
 
 private const val PDF = "application/pdf"
 private const val MAX_ZOOM = 5f
-private const val PDF_PAGE_WIDTH = 1400
+private const val PDF_PAGE_WIDTH = 2000
 private val thumbnail = 88.dp
 
 @Composable
@@ -204,20 +211,27 @@ fun ReceiptThumbnail(file: File?, mimeType: String, name: String, modifier: Modi
 fun ReceiptViewer(name: String, mimeType: String, open: suspend () -> File?, onClose: () -> Unit) {
     val file by produceState<Result<File?>?>(null) { value = Result.success(open()) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(), Alignment.Center) {
-            val loaded = file
-            when {
-                loaded == null -> CircularProgressIndicator(color = Color.White)
-                loaded.getOrNull() == null -> Unreadable()
-                mimeType == PDF -> PdfPages(loaded.getOrThrow()!!)
-                else -> ZoomablePhoto(loaded.getOrThrow()!!, name)
+        Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onClose,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                ) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+                Text(name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(
-                onClick = onClose,
-                colors =
-                IconButtonDefaults.iconButtonColors(containerColor = Color.Black, contentColor = Color.White),
-                modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
-            ) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+            Box(Modifier.fillMaxSize().clipToBounds(), Alignment.Center) {
+                val loaded = file
+                val content = loaded?.getOrNull()
+                when {
+                    loaded == null -> CircularProgressIndicator(color = Color.White)
+                    content == null -> Unreadable()
+                    mimeType == PDF -> PdfPages(content)
+                    else -> ZoomablePhoto(content, name)
+                }
+            }
         }
     }
 }
@@ -277,10 +291,34 @@ private fun PdfPages(file: File) {
     when (val pages = count) {
         null -> CircularProgressIndicator(color = Color.White)
         0 -> Unreadable()
-        else ->
-            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items((0 until pages).toList()) { PdfPage(file, it) }
+        else -> {
+            var zoom by remember { mutableFloatStateOf(1f) }
+            // One finger scrolls, two fingers enlarge.
+            BoxWithConstraints(Modifier.fillMaxSize().onPinch { zoom = (zoom * it).coerceIn(1f, MAX_ZOOM) }) {
+                val width = maxWidth * zoom
+                Box(Modifier.horizontalScroll(rememberScrollState())) {
+                    LazyColumn(
+                        Modifier.width(width).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items((0 until pages).toList()) { PdfPage(file, it) }
+                    }
+                }
             }
+        }
+    }
+}
+
+/** Sees two fingers before the lists inside, which would otherwise take them for a scroll. */
+private fun Modifier.onPinch(onZoom: (Float) -> Unit) = pointerInput(Unit) {
+    awaitEachGesture {
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } > 1) {
+                onZoom(event.calculateZoom())
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }
 
@@ -295,7 +333,7 @@ private fun PdfPage(file: File, index: Int) {
     } else {
         Image(
             bitmap.asImageBitmap(),
-            contentDescription = "${index + 1}",
+            contentDescription = stringResource(R.string.receipt_page, index + 1),
             contentScale = ContentScale.FillWidth,
             modifier = Modifier.fillMaxWidth()
         )

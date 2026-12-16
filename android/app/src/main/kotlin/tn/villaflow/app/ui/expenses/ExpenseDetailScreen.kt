@@ -273,23 +273,23 @@ private fun History(history: List<Change>, categories: List<Category>) {
         SectionTitle(stringResource(R.string.history_title))
         history.forEach { change ->
             Column {
-                Text(change.sentence(categories), style = MaterialTheme.typography.bodyMedium)
+                change.sentences(categories).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 Explanation(change.at.label())
             }
         }
     }
 }
 
+/** One sentence, or one line for each field when several changed together. */
 @Composable
-private fun Change.sentence(categories: List<Category>): String = when (action) {
-    ChangeAction.CREATE -> stringResource(R.string.history_created, actorName)
-    ChangeAction.VOID -> stringResource(R.string.history_voided, actorName)
-    ChangeAction.UPDATE ->
-        stringResource(
-            R.string.history_updated,
-            fields.map { it.sentence(categories) }.joinToString(". "),
-            actorName
-        )
+private fun Change.sentences(categories: List<Category>): List<String> {
+    val changes = fields.map { it.sentence(categories) }
+    return when {
+        action == ChangeAction.CREATE -> listOf(stringResource(R.string.history_created, actorName))
+        action == ChangeAction.VOID -> listOf(stringResource(R.string.history_voided, actorName))
+        changes.size == 1 -> listOf(stringResource(R.string.history_updated, changes.single(), actorName))
+        else -> listOf(stringResource(R.string.history_updated_many, actorName)) + changes
+    }
 }
 
 @Composable

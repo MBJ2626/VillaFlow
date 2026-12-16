@@ -81,6 +81,8 @@ select t.login('owner');
 update properties set manager_can_manage_categories = false where id = t.id('villa');
 select t.login('manager');
 select throws_ok($$insert into categories (property_id, name) values (t.id('villa'), 'Non')$$, '42501', null, 'manager blocked when the setting is off');
+update categories set name = 'Changée', is_active = false where property_id = t.id('villa');
+select is((select count(*)::int from categories where name = 'Changée' or not is_active), 0, 'nor can the manager rename or deactivate');
 
 -- Comments
 select t.login('owner');

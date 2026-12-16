@@ -70,7 +70,8 @@ class ExpenseRepositoriesTest {
 
     private fun row(id: String = "e", amount: String = "85.000", more: String = "") =
         """{"id":"$id","property_id":"v","category_id":"c","title":"Chlore","description":null,"amount":$amount,
-            "expense_date":"2026-12-16","funding_source":"cashbox","supplier":null,"payment_method":"cash",
+            "expense_date":"2026-12-16","funding_source":"cashbox",""" +
+            """"supplier":null,"payment_method":"cash",
             "status":"active","version":1,"created_by":"u","created_at":"2026-12-16T09:00:00.12+00:00",
             "void_reason":null,"voided_at":null$more}"""
 
@@ -115,7 +116,8 @@ class ExpenseRepositoriesTest {
         assertEquals(SavedExpense("e", content, 1), saved)
         assertEquals(
             """{"p_payload":{"title":"Chlore","category_id":"c","amount":"85.000",""" +
-                """"expense_date":"2026-12-16","funding_source":"cashbox","supplier":null,"payment_method":"cash","description":null,""" +
+                """"expense_date":"2026-12-16","funding_source":"cashbox",""" +
+                """"supplier":null,"payment_method":"cash","description":null,""" +
                 """"property_id":"v"},"p_client_op_id":"op"}""",
             body(0)
         )

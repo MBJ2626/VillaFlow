@@ -48,12 +48,12 @@
 
 ## Tâches
 
-- [ ] **1. Domaine** : `Expenses.kt` (modèles, filtres, regroupement par jour, total), `ExpenseForm.kt` (contrôles, différences) ; tests JUnit
-- [ ] **2. Données** : `SupabaseExpenseRepository`, `SupabaseCategoryRepository` ; tests JUnit avec réponses simulées
-- [ ] **3. Justificatifs** : `ReceiptFiles` (copie, compression), `ReceiptUploadWorker` ; tests JUnit et test sur émulateur
-- [ ] **4. Formulaire** : ViewModel testé, écran, sources, suggestions, reçus
-- [ ] **5. Liste** : ViewModel testé, recherche, filtres, total, bouton « Dépense » aussi sur l'Accueil
-- [ ] **6. Détail** : informations, justificatifs, visionneuse, commentaires, historique, modification, annulation
-- [ ] **7. Catégories** : ajout, renommage, ordre, désactivation, réglage du propriétaire
-- [ ] **8. Parcours** : test sur émulateur à deux comptes, saisie avec photo chronométrée, captures claires et sombres
-- [ ] **9. Docs et PR** : `ROADMAP`, `ARCHITECTURE`, `TEST_PLAN`, `android/README.md`, PR vers `main`
+- [x] **1. Domaine** : `Expenses.kt` (modèles, filtres, regroupement par jour, total), `ExpenseForm.kt` (contrôles, différences) ; tests JUnit
+- [x] **2. Données** : `SupabaseExpenseRepository`, `SupabaseCategoryRepository` ; tests JUnit avec réponses simulées
+- [x] **3. Justificatifs** : `ReceiptFiles` (copie, compression), `ReceiptUploadWorker` ; tests JUnit et test sur émulateur
+- [x] **4. Formulaire** : ViewModel testé, écran, sources, suggestions, reçus
+- [x] **5. Liste** : ViewModel testé, recherche, filtres, total, bouton « Dépense » aussi sur l'Accueil
+- [x] **6. Détail** : informations, justificatifs, visionneuse, commentaires, historique, modification, annulation
+- [x] **7. Catégories** : ajout, renommage, ordre, désactivation, réglage du propriétaire
+- [ ] **8. Parcours** : test sur émulateur à deux comptes, saisie avec photo chronométrée, captures claires et sombres. Fait sur émulateur ; le chronométrage reste à faire sur un vrai téléphone
+- [x] **9. Docs et PR** : `ROADMAP`, `ARCHITECTURE`, `TEST_PLAN`, `android/README.md`, PR vers `main`

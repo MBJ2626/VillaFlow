@@ -39,7 +39,8 @@ data class FormChoices(
     val categories: List<Category>,
     val cashBalance: BigDecimal,
     val hasManager: Boolean,
-    val titles: List<String>,
+    /** Recent titles, each with the last category it was filed under. */
+    val titles: Map<String, String>,
     val suppliers: List<String>
 )
 
@@ -114,7 +115,7 @@ class ExpenseFormViewModel @Inject constructor(
                 categories = all.await().filter { it.isActive || it.id == state.value.form.categoryId },
                 cashBalance = balance.await(),
                 hasManager = members.await().manager != null,
-                titles = recent.await().map { it.title }.distinct(),
+                titles = recent.await().distinctBy { it.title }.associate { it.title to it.categoryId },
                 suppliers = recent.await().mapNotNull { it.supplier }.distinct()
             )
         val me = (session.state.value as? SessionState.Ready)?.me?.userId
@@ -160,6 +161,13 @@ class ExpenseFormViewModel @Inject constructor(
             state.copy(form = form, fieldErrors = remaining, touched = true)
         }
         keep()
+    }
+
+    /** A suggested title comes with its usual category, unless that one was deactivated. */
+    fun useTitle(title: String) {
+        val choices = state.value.choices ?: return
+        val category = choices.titles[title]?.takeIf { id -> choices.categories.any { it.id == id } }
+        edit { copy(title = title, categoryId = category ?: categoryId) }
     }
 
     fun addReceipts(uris: List<String>) {

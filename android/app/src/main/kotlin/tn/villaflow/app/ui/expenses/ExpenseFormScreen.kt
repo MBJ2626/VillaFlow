@@ -31,12 +31,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -86,7 +84,11 @@ import tn.villaflow.app.ui.villaToday
 private const val SUGGESTIONS = 4
 
 @Composable
-fun ExpenseFormScreen(onClose: () -> Unit, model: ExpenseFormViewModel = hiltViewModel()) {
+fun ExpenseFormScreen(
+    onClose: () -> Unit,
+    onSaved: () -> Unit,
+    model: ExpenseFormViewModel = hiltViewModel()
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val submit by model.submit.collectAsStateWithLifecycle()
     var leaving by rememberSaveable { mutableStateOf(false) }
@@ -98,7 +100,7 @@ fun ExpenseFormScreen(onClose: () -> Unit, model: ExpenseFormViewModel = hiltVie
         }
     }
     BackHandler(enabled = state.touched || submit.busy, onBack = leave)
-    LaunchedEffect(submit.done) { if (submit.done) onClose() }
+    LaunchedEffect(submit.done) { if (submit.done) onSaved() }
 
     TitledScreen(
         title = stringResource(if (state.isNew) R.string.expense_new else R.string.expense_edit),
@@ -172,8 +174,9 @@ private fun Fields(state: ExpenseFormState, model: ExpenseFormViewModel) {
     SuggestedField(
         value = form.title,
         label = stringResource(R.string.title_label),
-        suggestions = choices?.titles.orEmpty(),
-        error = state.fieldErrors[ExpenseField.TITLE]
+        suggestions = choices?.titles?.keys?.toList().orEmpty(),
+        error = state.fieldErrors[ExpenseField.TITLE],
+        onSuggestion = model::useTitle
     ) { model.edit { copy(title = it) } }
     CategoryField(
         choices?.categories.orEmpty(),
@@ -189,24 +192,29 @@ private fun Fields(state: ExpenseFormState, model: ExpenseFormViewModel) {
 private fun AmountField(value: String, error: AppError?, takeFocus: Boolean, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (takeFocus) focus.requestFocus() }
-    TextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(R.string.amount)) },
-        suffix = { Text(stringResource(R.string.currency), style = MaterialTheme.typography.titleLarge) },
+        suffix = {
+            Text(
+                stringResource(R.string.currency),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        },
         textStyle =
         MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End),
         isError = error != null,
         supportingText = error?.let { { Text(stringResource(it.message)) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         colors =
-        TextFieldDefaults.colors(
+        OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedIndicatorColor = Color.Transparent
+            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         modifier = Modifier.fillMaxWidth().focusRequester(focus)
     )
@@ -320,6 +328,7 @@ private fun SuggestedField(
     label: String,
     suggestions: List<String>,
     error: AppError? = null,
+    onSuggestion: ((String) -> Unit)? = null,
     onChange: (String) -> Unit
 ) {
     val offered =
@@ -331,7 +340,9 @@ private fun SuggestedField(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                offered.forEach { SuggestionChip(onClick = { onChange(it) }, label = { Text(it) }) }
+                offered.forEach {
+                    SuggestionChip(onClick = { (onSuggestion ?: onChange)(it) }, label = { Text(it) })
+                }
             }
         }
     }

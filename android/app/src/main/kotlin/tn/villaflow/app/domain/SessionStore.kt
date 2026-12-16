@@ -43,7 +43,9 @@ class SessionStore @Inject constructor(
             .transformLatest { signedIn ->
                 val next =
                     when (signedIn) {
-                        null -> SessionState.Loading
+                        // Also null for a moment when the app returns to the front: what is on screen,
+                        // such as an expense being typed, must survive it.
+                        null -> if (lastKnown.isUsable()) lastKnown else SessionState.Loading
                         false -> SessionState.SignedOut
                         true -> {
                             if (lastKnown is SessionState.SignedOut || lastKnown is SessionState.Failed) {

@@ -12,16 +12,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -32,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
@@ -124,11 +130,14 @@ private fun VillaNavigation(session: SessionState.Ready) {
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
     val selected = Tab.entries.firstOrNull { entry?.destination?.hasRoute(it.route::class) == true }
+    val messages = remember { SnackbarHostState() }
     Scaffold(
+        // Above the add button, which stays usable.
+        snackbarHost = { SnackbarHost(messages, Modifier.padding(bottom = 72.dp)) },
         bottomBar = { if (selected != null) TabBar(selected) { navigation.openTab(it) } },
         contentWindowInsets = WindowInsets(0)
     ) { insets ->
-        VillaNavHost(navigation, session, insets)
+        VillaNavHost(navigation, session, insets, messages)
     }
 }
 
@@ -147,7 +156,14 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
 }
 
 @Composable
-private fun VillaNavHost(navigation: NavHostController, session: SessionState.Ready, insets: PaddingValues) {
+private fun VillaNavHost(
+    navigation: NavHostController,
+    session: SessionState.Ready,
+    insets: PaddingValues,
+    messages: SnackbarHostState
+) {
+    val scope = rememberCoroutineScope()
+    val added = stringResource(R.string.expense_added)
     val close: () -> Unit = { navigation.popBackStack() }
     val isOwner = session.me.role == Role.OWNER
     NavHost(navigation, startDestination = Home, Modifier.padding(insets).consumeWindowInsets(insets)) {
@@ -173,7 +189,16 @@ private fun VillaNavHost(navigation: NavHostController, session: SessionState.Re
                 onEdit = dropUnlessResumed { navigation.navigate(ExpenseEdit(id)) }
             )
         }
-        composable<ExpenseEdit> { ExpenseFormScreen(onClose = close) }
+        composable<ExpenseEdit> { entry ->
+            val isNew = entry.toRoute<ExpenseEdit>().expenseId == null
+            ExpenseFormScreen(
+                onClose = close,
+                onSaved = {
+                    close()
+                    if (isNew) scope.launch { messages.showSnackbar(added) }
+                }
+            )
+        }
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         composable<Cash> { Upcoming(Tab.CASH, R.string.soon_cash) }
         composable<Advances> { Upcoming(Tab.ADVANCES, R.string.soon_advances) }

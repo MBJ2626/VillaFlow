@@ -93,7 +93,15 @@ class ExpenseViewModelsTest {
         assertEquals("pool", state.form.categoryId)
         assertEquals(FundingSource.CASHBOX, state.form.source)
         assertEquals(listOf("pool", "garden", "power"), state.choices?.categories?.map { it.id })
-        assertEquals(listOf("Jardinier", "Chlore"), state.choices?.titles)
+        assertEquals(listOf("Jardinier", "Chlore"), state.choices?.titles?.keys?.toList())
+    }
+
+    @Test
+    fun `a suggested title brings back the category it had`() = runTest {
+        val form = form()
+        form.useTitle("Jardinier")
+        assertEquals("Jardinier", form.state.value.form.title)
+        assertEquals("garden", form.state.value.form.categoryId)
     }
 
     @Test

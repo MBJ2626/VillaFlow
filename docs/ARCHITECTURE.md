@@ -33,6 +33,8 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 
 - Postgres : tables, vues, fonctions RPC, triggers d'historique, RLS.
 - Auth : login + mot de passe, deux comptes créés par le propriétaire, inscription fermée (décision du 16/12/2026, remplace l'email + code OTP).
+- Justificatifs : l'app d'appareil photo du téléphone (pas CameraX), donc aucune permission demandée. La dépense est enregistrée d'abord, le fichier part ensuite par WorkManager ; l'identifiant du justificatif, choisi par l'app, évite tout doublon si l'envoi est répété.
+- Liens de téléchargement valables une heure ; les copies locales sont effacées à la déconnexion.
 - Realtime : abonnement aux tables de la villa active.
 - Storage : bucket privé.
 - Edge Functions : envoi des push FCM (déclenchées par webhook base de données), génération du rappel « rapport mensuel ».
