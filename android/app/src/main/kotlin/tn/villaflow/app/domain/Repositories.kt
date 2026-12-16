@@ -2,6 +2,7 @@ package tn.villaflow.app.domain
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 
 /** Every function throws [AppException] when it fails. */
@@ -39,4 +40,73 @@ interface VillaRepository {
     suspend fun removeManager(villaId: String, userId: String)
 
     suspend fun updateVilla(villa: Villa)
+}
+
+/** Title, supplier and category of a past expense, to fill the next one faster. */
+data class RecentExpense(
+    val title: String,
+    val supplier: String?,
+    val categoryId: String,
+    val authorId: String
+)
+
+/** Every function throws [AppException] when it fails. */
+interface ExpenseRepository {
+    /** Latest first. Null means every month. */
+    suspend fun expenses(villaId: String, month: YearMonth?): List<Expense>
+
+    suspend fun expense(id: String): Expense
+
+    suspend fun recent(villaId: String): List<RecentExpense>
+
+    suspend fun cashBalance(villaId: String): BigDecimal
+
+    /** With an [operationId] already known, the server returns what it holds and creates nothing. */
+    suspend fun create(villaId: String, content: ExpenseContent, operationId: String): SavedExpense
+
+    /** Sends only what differs from [saved]. Fails with VERSION_CONFLICT if someone else was faster. */
+    suspend fun update(saved: SavedExpense, content: ExpenseContent): SavedExpense
+
+    suspend fun void(id: String, reason: String)
+
+    suspend fun receipts(expenseId: String): List<Receipt>
+
+    /** Latest first. */
+    suspend fun history(expenseId: String): List<Change>
+
+    /** Oldest first. */
+    suspend fun comments(expenseId: String): List<Comment>
+
+    suspend fun addComment(villaId: String, expenseId: String, commentId: String, body: String)
+}
+
+interface CategoryRepository {
+    /** In display order, deactivated ones included: old expenses still use them. */
+    suspend fun categories(villaId: String): List<Category>
+
+    suspend fun add(villaId: String, category: Category)
+
+    suspend fun update(category: Category)
+}
+
+/** The private bucket. */
+interface ReceiptStorage {
+    /** Harmless when repeated: the receipt id names both the file and its row. */
+    suspend fun upload(villaId: String, expenseId: String, receipt: DraftReceipt, bytes: ByteArray)
+
+    /** A link that stops working after an hour. */
+    suspend fun link(receipt: Receipt): String
+}
+
+/**
+ * Saves a new expense once, whatever happened before. When an earlier answer was lost and the form has
+ * changed since, the server still holds the first version: it is corrected instead of duplicated.
+ */
+suspend fun ExpenseRepository.saveNew(
+    villaId: String,
+    content: ExpenseContent,
+    operationId: String
+): SavedExpense {
+    val saved = create(villaId, content, operationId)
+    return if (saved.content == content) saved else update(saved, content)
 }

@@ -7,18 +7,54 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.AuthRepository
+import tn.villaflow.app.domain.Expense
+import tn.villaflow.app.domain.ExpenseContent
+import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.ReceivedInvitation
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.domain.VillaRepository
+import tn.villaflow.app.domain.Voiding
 
 val villa = Villa("villa", "Villa Yasmine", "Hammamet", BigDecimal("200.000"))
 val owner = Member("owner", "Sami", Role.OWNER)
 val manager = Member("manager", "Karim", Role.MANAGER)
 val invitation =
     ReceivedInvitation("invitation", "Villa Yasmine", "Sami", Instant.parse("2026-12-24T09:00:00Z"))
+
+fun expense(
+    id: String,
+    title: String = "Test",
+    amount: String = "50",
+    day: Int = 10,
+    source: FundingSource = FundingSource.CASHBOX,
+    categoryId: String = "category",
+    supplier: String? = null,
+    voided: Boolean = false,
+    version: Int = 1,
+    author: Member = manager
+) = Expense(
+    id = id,
+    content =
+    ExpenseContent(
+        title = title,
+        categoryId = categoryId,
+        amount = BigDecimal(amount).setScale(3),
+        date = LocalDate.of(2026, 12, day),
+        source = source,
+        supplier = supplier,
+        paymentMethod = null,
+        description = null
+    ),
+    version = version,
+    authorId = author.userId,
+    authorName = author.name,
+    createdAt = Instant.parse("2026-12-10T09:00:00Z"),
+    voiding = if (voided) Voiding("Doublon", author.name, Instant.parse("2026-12-12T09:00:00Z")) else null,
+    receiptCount = 0
+)
 
 /** Records calls, and fails the next one when [failure] is set. */
 open class Recorder {

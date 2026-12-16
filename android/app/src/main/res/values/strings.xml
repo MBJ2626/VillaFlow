@@ -97,5 +97,19 @@
     <string name="error_member_not_found">Cette personne ne fait plus partie de la villa.</string>
     <string name="error_invitation_gone">Cette invitation n\'est plus valable. Demandez-en une nouvelle au propriétaire.</string>
     <string name="error_invitation_expired">Cette invitation a expiré. Demandez-en une nouvelle au propriétaire.</string>
+    <string name="error_title_required">Saisissez un intitulé.</string>
+    <string name="error_category_required">Choisissez une catégorie.</string>
+    <string name="error_category_invalid">Cette catégorie n\'existe plus. Choisissez-en une autre.</string>
+    <string name="error_categories_read_only">Seul le propriétaire gère les catégories de cette villa.</string>
+    <string name="error_reason_required">Indiquez le motif.</string>
+    <string name="error_insufficient_cash">La caisse ne contient pas assez d\'argent pour cette dépense.</string>
+    <string name="error_no_active_manager">La villa n\'a pas de gérant pour le moment. Choisissez une autre source.</string>
+    <string name="error_advance_already_reimbursed">Cette avance est déjà remboursée, au moins en partie. Annulez d\'abord le remboursement.</string>
+    <string name="error_amount_below_reimbursed">Le montant ne peut pas être inférieur à ce qui a déjà été remboursé.</string>
+    <string name="error_version_conflict">Cette dépense a été modifiée entre-temps. Voici la version à jour.</string>
+    <string name="error_already_voided">Cette dépense est déjà annulée.</string>
+    <string name="error_not_found">Cette dépense est introuvable.</string>
+    <string name="error_file_unreadable">Ce fichier ne peut pas être lu. Choisissez une photo ou un PDF.</string>
+    <string name="error_file_too_large">Ce PDF dépasse 10 Mo.</string>
     <string name="error_unknown">Une erreur inattendue s\'est produite. Réessayez dans un instant.</string>
 </resources>

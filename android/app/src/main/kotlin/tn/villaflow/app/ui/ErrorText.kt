@@ -24,5 +24,19 @@ val AppError.message: Int
             AppError.MEMBER_NOT_FOUND -> R.string.error_member_not_found
             AppError.INVITATION_NOT_FOUND, AppError.INVITATION_NOT_PENDING -> R.string.error_invitation_gone
             AppError.INVITATION_EXPIRED -> R.string.error_invitation_expired
+            AppError.TITLE_REQUIRED -> R.string.error_title_required
+            AppError.CATEGORY_REQUIRED -> R.string.error_category_required
+            AppError.CATEGORY_INVALID -> R.string.error_category_invalid
+            AppError.CATEGORIES_READ_ONLY -> R.string.error_categories_read_only
+            AppError.REASON_REQUIRED -> R.string.error_reason_required
+            AppError.INSUFFICIENT_CASH -> R.string.error_insufficient_cash
+            AppError.NO_ACTIVE_MANAGER -> R.string.error_no_active_manager
+            AppError.ADVANCE_ALREADY_REIMBURSED -> R.string.error_advance_already_reimbursed
+            AppError.AMOUNT_BELOW_REIMBURSED -> R.string.error_amount_below_reimbursed
+            AppError.VERSION_CONFLICT -> R.string.error_version_conflict
+            AppError.ALREADY_VOIDED -> R.string.error_already_voided
+            AppError.NOT_FOUND -> R.string.error_not_found
+            AppError.FILE_UNREADABLE -> R.string.error_file_unreadable
+            AppError.FILE_TOO_LARGE -> R.string.error_file_too_large
             AppError.UNKNOWN -> R.string.error_unknown
         }

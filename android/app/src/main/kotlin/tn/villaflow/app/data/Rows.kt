@@ -1,8 +1,6 @@
 package tn.villaflow.app.data
 
 import java.math.BigDecimal
-import java.time.Instant
-import java.time.OffsetDateTime
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -69,5 +67,3 @@ internal data class ReceivedInvitationRow(
 ) {
     fun toDomain() = ReceivedInvitation(id, propertyName, inviterName, expiresAt.toInstant())
 }
-
-private fun String.toInstant(): Instant = OffsetDateTime.parse(this).toInstant()
