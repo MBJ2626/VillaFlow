@@ -21,7 +21,7 @@ Contenu : changements v1.2, vision, permissions, **règles financières (§4)**,
 | 11 | Seuil « caisse faible » | Non défini | **Paramètre par villa, 200 DT par défaut** |
 | 12 | Catégories par le gérant | « Selon configuration » | **Réglage propriétaire `manager_can_manage_categories`, activé par défaut** |
 | 13 | Justificatifs | `expense_id (ou transaction_id)` | **3 clés étrangères nullable + contrainte « exactement une »** |
-| 14 | Invitation | Non défini | **Par email, code OTP à 6 chiffres** (pas de SMS) |
+| 14 | Invitation | Non défini | **Compte créé par le propriétaire, login et mot de passe, sans email** (décision du 16/12/2026, remplace le code OTP par email) |
 | 15 | Nombre de gérants | Implicite | **Un seul gérant actif au MVP**, modèle prêt pour plusieurs |
 | 16 | Exports | PDF + CSV | **Générés sur le téléphone**, partagés via le menu de partage Android |
 | 17 | Écritures financières | « Transaction atomique » | **Uniquement via fonctions RPC Postgres** ; aucune écriture directe dans les tables |
@@ -260,7 +260,7 @@ Exports générés **sur le téléphone** :
 
 Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Historique**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses.
 
-Écrans secondaires : connexion (email + code), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, notifications, langue, membres).
+Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, notifications, langue, membres).
 
 ### Principes UX/UI
 
@@ -276,7 +276,7 @@ Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse 
 
 ### MVP (lot 1)
 
-- [ ] Authentification email + code, création de villa, invitation du gérant
+- [ ] Authentification login + mot de passe, création de villa, invitation du gérant
 - [ ] Deux rôles, visibilité et saisie partagées
 - [ ] Dépenses avec 3 sources, catégories, justificatifs
 - [ ] Caisse : solde initial, approvisionnements, autres entrées, ajustements, solde non négatif

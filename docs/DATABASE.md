@@ -100,6 +100,7 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 | `create_reimbursement(payload, allocations, client_op_id)` | Remboursement + affectations + sortie de caisse si besoin |
 | `update_reimbursement(id, changes, expected_version)` | Date, mode de paiement et note (ajout phase 1) |
 | `void_reimbursement(id, reason)` | Annulation + désactivation des affectations |
+| `my_invitations()` | Invitations que la personne connectée peut accepter, avec le nom de la villa et de la personne qui invite (ajout phase 2) |
 | `invite_member(property_id, email)` / `accept_invitation(invitation_id)` / `remove_member(property_id, user_id)` | Gestion des membres |
 
 Chaque fonction : vérifie l'appartenance et le rôle, verrouille la ligne de la villa (`select … for update`) pour sérialiser les écritures de caisse, vérifie les soldes, écrit tout dans une transaction, renvoie l'écriture existante si le `client_op_id` est déjà connu.

@@ -1,19 +1,32 @@
 -- Development data: 1 villa, 2 members, 30 operations (5 cash movements + 1 voided,
 -- 21 expenses + 1 voided, 2 reimbursements). Everything goes through the RPCs.
 -- Expected balances, computed by hand, are checked in tests/07_seed.test.sql.
--- Local sign-in: request a code for one of these addresses, read it in Mailpit.
+-- Local sign-in: logins "proprietaire" and "gerant"; "nouveau" and "invite" have no villa yet and
+-- serve the Android journey test. The shared password below exists only on local databases.
 
 insert into auth.users
-  (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
    created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
 values
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-4111-8111-111111111111',
-   'authenticated', 'authenticated', 'proprietaire@villaflow.test', now(),
+   'authenticated', 'authenticated', 'proprietaire@villaflow.test',
+   extensions.crypt('villaflow-local', extensions.gen_salt('bf')), now(),
    '{"provider": "email", "providers": ["email"]}', '{"full_name": "Sami"}',
    now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '22222222-2222-4222-8222-222222222222',
-   'authenticated', 'authenticated', 'gerant@villaflow.test', now(),
+   'authenticated', 'authenticated', 'gerant@villaflow.test',
+   extensions.crypt('villaflow-local', extensions.gen_salt('bf')), now(),
    '{"provider": "email", "providers": ["email"]}', '{"full_name": "Karim"}',
+   now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '33333333-3333-4333-8333-333333333333',
+   'authenticated', 'authenticated', 'nouveau@villaflow.test',
+   extensions.crypt('villaflow-local', extensions.gen_salt('bf')), now(),
+   '{"provider": "email", "providers": ["email"]}', '{}',
+   now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-8444-444444444444',
+   'authenticated', 'authenticated', 'invite@villaflow.test',
+   extensions.crypt('villaflow-local', extensions.gen_salt('bf')), now(),
+   '{"provider": "email", "providers": ["email"]}', '{}',
    now(), now(), '', '', '', '');
 
 insert into auth.identities (provider_id, user_id, provider, identity_data, created_at, updated_at)

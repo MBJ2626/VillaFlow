@@ -30,7 +30,7 @@
 | # | Décision | Raison |
 |---|---|---|
 | 1 | Nouvelle RPC `my_invitations()` | Sous RLS, l'invité lit son invitation mais ni le nom de la villa ni celui de la personne qui invite |
-| 2 | L'invitation est liée à l'adresse email. L'app ouvre le menu de partage avec un message prêt à envoyer | La phase 1 enregistre l'invitation sans envoyer d'email |
+| 2 | Login et mot de passe, deux comptes créés par Benja dans Supabase, inscription fermée. L'invitation est liée au login | Décision de Benja du 16/12/2026, à la place du code par email |
 | 3 | Le prénom est demandé après la première connexion | L'historique affiche « par Karim » et le compte est créé sans nom |
 | 4 | Solde initial et invitation peuvent être passés. Une carte sur l'Accueil du propriétaire y ramène tant qu'ils manquent | Si l'app est fermée entre deux étapes, rien n'est perdu. Un solde initial nul n'est pas une écriture (montant > 0) |
 | 5 | Paramètres : villa (nom, adresse, seuil), membres, déconnexion | Catégories en phase 3, notifications en phase 6 |
@@ -42,11 +42,11 @@
 ```kotlin
 // domain
 sealed interface SessionState { Loading; SignedOut; NeedsName; NeedsVilla(invitations); Ready(villa: Villa, me: Member); Failed(error: AppError) }
-enum class AppError { NETWORK, CODE_INVALID, EMAIL_RATE_LIMIT, EMAIL_NOT_ALLOWED, EMAIL_INVALID, …codes RPC…, UNKNOWN }
+enum class AppError { NETWORK, CREDENTIALS_INVALID, PASSWORD_REQUIRED, TOO_MANY_ATTEMPTS, EMAIL_INVALID, …codes RPC…, UNKNOWN }
 fun parseAmount(text: String): BigDecimal?      // "1 250,5" -> 1250.5 ; null si négatif, > 3 décimales ou >= 1e9
 fun formatAmount(amount: BigDecimal): String    // "1 250,500"
 
-interface AuthRepository { val signedIn: Flow<Boolean?>; sendCode(email); verifyCode(email, code); signOut() }
+interface AuthRepository { val signedIn: Flow<Boolean?>; signIn(email, password); signOut() }
 interface VillaRepository { profile, villa, membres, invitations ; createVilla, openCashbox, invite, acceptInvitation, removeManager, updateVilla }
 ```
 
@@ -58,24 +58,26 @@ my_invitations() -> table (id uuid, property_name text, inviter_name text, expir
 
 1. Montant saisi avec virgule, point ou espaces, 4 décimales, zéro : accepté ou refusé sans arrondi.
 2. Double appui ou renvoi après coupure : une seule villa, un seul solde initial.
-3. Code faux ou expiré, puis nouveau code : l'adresse reste remplie et l'erreur est claire.
+3. Mauvais mot de passe : le login reste rempli, l'erreur est visible au-dessus du clavier.
 4. Gérant retiré : retour à l'écran de connexion ou de choix, pas d'écran bloqué.
 5. Invitation expirée ou remplacée pendant l'acceptation : message, puis liste à jour.
 
 ## Tâches
 
-- [ ] **1. Base** : `supabase/migrations/20261217090000_my_invitations.sql`, `supabase/tests/08_my_invitations.test.sql`
-- [ ] **2. Projet Gradle** : `android/` (wrapper, catalogue de versions, ktlint, Hilt, `BuildConfig`), build d'un APK vide
-- [ ] **3. Domaine** : `domain/` montants, erreurs, modèles, état de session ; tests JUnit
-- [ ] **4. Données** : `data/` client Supabase, dépôts, traduction des erreurs ; tests JUnit
-- [ ] **5. Thème et composants** : couleurs des maquettes, clair et sombre, logo, champs, boutons
-- [ ] **6. Connexion** : email, code à 6 chiffres, renvoi du code ; tests du ViewModel
-- [ ] **7. Onboarding** : prénom, invitations reçues, création de la villa, solde initial, invitation ; tests des ViewModels
-- [ ] **8. Navigation** : 5 onglets, Accueil avec carte de configuration, paramètres, membres, déconnexion
-- [ ] **9. Parcours complet** : test UI sur émulateur contre la base locale, codes lus dans Mailpit (critère de sortie)
-- [ ] **10. CI** : `.github/workflows/ci.yml` (ktlint, lint, tests JVM, APK, pgTAP)
-- [ ] **11. Docs** : `ROADMAP`, `DATABASE`, `ARCHITECTURE`, `android/README.md`, `CLAUDE.md`, puis PR
+- [x] **1. Base** : `supabase/migrations/20261217090000_my_invitations.sql`, `supabase/tests/08_my_invitations.test.sql`
+- [x] **2. Projet Gradle** : `android/` (wrapper, catalogue de versions, ktlint, Hilt, `BuildConfig`), build d'un APK vide
+- [x] **3. Domaine** : `domain/` montants, erreurs, modèles, état de session ; tests JUnit
+- [x] **4. Données** : `data/` client Supabase, dépôts, traduction des erreurs ; tests JUnit
+- [x] **5. Thème et composants** : couleurs des maquettes, clair et sombre, logo, champs, boutons
+- [x] **6. Connexion** : login et mot de passe ; tests du ViewModel
+- [x] **7. Onboarding** : prénom, invitations reçues, création de la villa, solde initial, invitation ; tests des ViewModels
+- [x] **8. Navigation** : 5 onglets, Accueil avec carte de configuration, paramètres, membres, déconnexion
+- [x] **9. Parcours complet** : test UI sur émulateur contre la base locale (critère de sortie)
+- [x] **10. CI** : `.github/workflows/ci.yml` (ktlint, lint, tests JVM, APK, pgTAP)
+- [x] **11. Docs** : `ROADMAP`, `DATABASE`, `ARCHITECTURE`, `android/README.md`, `CLAUDE.md`, puis PR
 
-## Dépendance externe
+## Compatibilités constatées
 
-Le projet en ligne n'envoie des emails qu'aux membres de l'équipe Supabase, 2 par heure, et son modèle d'email ne peut pas être remplacé par le nôtre sans SMTP. La connexion par code en ligne demande donc un SMTP. Tout le reste se développe et se teste sur la base locale.
+- Kotlin 2.4.21 : Hilt 2.61 ne lit pas encore les métadonnées de Kotlin 2.5.
+- compileSdk 37.1 : exigé par Compose 1.13.
+- `10.0.2.2` échoue sur l'émulateur API 37 (cause probable, non confirmée : les restrictions d'Android 17 sur le réseau local). En debug, l'app passe par `localhost` et `adb reverse`.

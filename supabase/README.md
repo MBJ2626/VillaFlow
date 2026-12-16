@@ -23,7 +23,7 @@ supabase test db
 
 Les ports sont en 553xx pour cohabiter avec un autre projet Supabase local : API 55321, base 55322, Studio 55323, emails 55324.
 
-Comptes du seed : `proprietaire@villaflow.test` et `gerant@villaflow.test`. Demander un code, puis le lire sur http://127.0.0.1:55324.
+Logins du seed : `proprietaire` et `gerant` (Villa Yasmine), `nouveau` et `invite` (sans villa, pour le test de parcours Android). Leur mot de passe commun est dans `seed.sql` ; il n'existe qu'en local.
 
 ## Variables d'environnement
 
@@ -43,4 +43,19 @@ supabase link --project-ref <ref>
 supabase db push
 ```
 
-Ne pas envoyer le seed en ligne. Sur chaque projet, vérifier que la confirmation d'email est activée, que le code a 6 chiffres et que les emails « Confirm signup » et « Magic Link » reprennent `templates/code.html`. Les modèles d'email et l'envoi au gérant demandent un SMTP personnalisé.
+Ne pas envoyer le seed en ligne.
+
+### Comptes
+
+L'app n'a pas d'inscription. Sur chaque projet, dans le tableau de bord Supabase :
+
+1. **Authentication → Sign In / Providers** : désactiver « Allow new users to sign up ».
+2. **Authentication → Users → Add user → Create new user** : créer `<login>@villaflow.test` avec un mot de passe, en cochant « Auto Confirm User ». Une fois pour le propriétaire, une fois pour le gérant.
+
+Dans l'app, on saisit seulement `<login>`. Un mot de passe se change au même endroit.
+
+`templates/code.html` ne sert plus. Il est gardé pour un éventuel retour de la vérification par email.
+
+### Dépannage
+
+`supabase start` refuse de démarrer avec « postgrest … not found » : la version du projet en ligne n'a pas encore d'image publique. Supprimer `supabase/.temp/rest-version`.

@@ -59,8 +59,9 @@ Si l'un d'eux n'est pas disponible, le signaler au début de la session au lieu 
 | Appliquer migrations + seed | `supabase db reset` |
 | Tests base | `supabase test db` (après `supabase db reset`, le seed est testé) |
 | Test de concurrence | `supabase/scripts/concurrency.sh`, puis `supabase db reset` |
-| Tests Android | `cd android && ./gradlew test` |
-| Lint Android | `cd android && ./gradlew ktlintCheck` (ou `detekt`) |
+| Tests Android | `cd android && ./gradlew testDebugUnitTest` |
+| Parcours Android (émulateur) | `adb reverse tcp:55321 tcp:55321`, `supabase db reset`, puis `cd android && ./gradlew connectedDebugAndroidTest` |
+| Lint Android | `cd android && ./gradlew ktlintCheck lintDebug` (`ktlintFormat` corrige) |
 | Build APK debug | `cd android && ./gradlew assembleDebug` |
 
 ## Conventions

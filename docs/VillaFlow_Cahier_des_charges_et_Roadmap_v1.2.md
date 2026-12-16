@@ -24,7 +24,7 @@
 | 11 | Seuil « caisse faible » | Non défini | **Paramètre par villa, 200 DT par défaut** |
 | 12 | Catégories par le gérant | « Selon configuration » | **Réglage propriétaire `manager_can_manage_categories`, activé par défaut** |
 | 13 | Justificatifs | `expense_id (ou transaction_id)` | **3 clés étrangères nullable + contrainte « exactement une »** |
-| 14 | Invitation | Non défini | **Par email, code OTP à 6 chiffres** (pas de SMS) |
+| 14 | Invitation | Non défini | **Compte créé par le propriétaire, login et mot de passe, sans email** (décision du 16/12/2026, remplace le code OTP par email) |
 | 15 | Nombre de gérants | Implicite | **Un seul gérant actif au MVP**, modèle prêt pour plusieurs |
 | 16 | Exports | PDF + CSV | **Générés sur le téléphone**, partagés via le menu de partage Android |
 | 17 | Écritures financières | « Transaction atomique » | **Uniquement via fonctions RPC Postgres** ; aucune écriture directe dans les tables |
@@ -265,7 +265,7 @@ Exports générés **sur le téléphone** :
 
 Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Historique**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses.
 
-Écrans secondaires : connexion (email + code), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, notifications, langue, membres).
+Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, notifications, langue, membres).
 
 ### Principes UX/UI
 
@@ -400,7 +400,7 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 ### 8.2 Backend — Supabase
 
 - Postgres : tables, vues, fonctions RPC, triggers d'historique, RLS.
-- Auth : email + code OTP à 6 chiffres.
+- Auth : login + mot de passe, deux comptes créés par le propriétaire, inscription fermée (décision du 16/12/2026, remplace l'email + code OTP).
 - Realtime : abonnement aux tables de la villa active.
 - Storage : bucket privé.
 - Edge Functions : envoi des push FCM (déclenchées par webhook base de données), génération du rappel « rapport mensuel ».
@@ -417,7 +417,7 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 
 ### MVP (lot 1)
 
-- [ ] Authentification email + code, création de villa, invitation du gérant
+- [ ] Authentification login + mot de passe, création de villa, invitation du gérant
 - [ ] Deux rôles, visibilité et saisie partagées
 - [ ] Dépenses avec 3 sources, catégories, justificatifs
 - [ ] Caisse : solde initial, approvisionnements, autres entrées, ajustements, solde non négatif
@@ -480,7 +480,7 @@ Estimations en **jours de développement effectif** pour un développeur assist�
 | Tâche | Détail |
 |---|---|
 | Projet Android | Gradle Kotlin DSL, Compose, Hilt, Navigation Compose, thème Material 3, `strings.xml` fr, client supabase-kt |
-| Auth | Écran email + code, persistance de session |
+| Auth | Écran login + mot de passe, persistance de session |
 | Onboarding | Création de villa, solde initial de caisse, invitation du gérant, acceptation |
 | Navigation | 5 onglets vides, paramètres, déconnexion |
 | CI | Analyse + tests + build APK sur chaque push |
