@@ -10,7 +10,7 @@
 | 1 — Socle backend | ✅ Terminée (PR 2) | Critère de sortie atteint et migrations appliquées sur `villaflow-dev` (16/12/2026). Projet `prod` reporté juste avant le pilote |
 | 2 — Socle Android | ✅ Terminée (PR 4) | Critère de sortie atteint : parcours vérifié par Benja sur téléphones avec `villaflow-dev` (16/12/2026) |
 | 3 — Dépenses et justificatifs | ✅ Terminée (PR 6) | Critère de sortie atteint : saisie avec photo et liste commune vérifiées par Benja sur deux téléphones avec `villaflow-dev` (16/12/2026) |
-| 4 — Caisse, avances, remboursements | 🟡 En revue | Critère de sortie atteint (16/12/2026) : sur 50 opérations mixtes, solde 1 801,061 et reste dû 275,517 identiques dans l'app, en base et à la main. Reste l'essai de Benja sur téléphones |
+| 4 — Caisse, avances, remboursements | ✅ Terminée (PR 7) | Critère de sortie atteint : sur 50 opérations mixtes, solde 1 801,061 et reste dû 275,517 identiques dans l'app, en base et à la main. Essai validé par Benja avec `villaflow-dev` (16/12/2026) |
 | 5 — Dashboard, temps réel, hors ligne | ⚪ À faire | |
 | 6 — Notifications, rapports | ⚪ À faire | |
 | 7 — Qualité et pilote | ⚪ À faire | |
