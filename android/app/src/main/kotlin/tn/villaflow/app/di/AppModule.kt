@@ -20,16 +20,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import tn.villaflow.app.BuildConfig
+import tn.villaflow.app.data.SupabaseAdvanceRepository
 import tn.villaflow.app.data.SupabaseAuthRepository
+import tn.villaflow.app.data.SupabaseCashRepository
 import tn.villaflow.app.data.SupabaseCategoryRepository
 import tn.villaflow.app.data.SupabaseExpenseRepository
+import tn.villaflow.app.data.SupabaseOperationRepository
 import tn.villaflow.app.data.SupabaseReceiptStorage
 import tn.villaflow.app.data.SupabaseVillaRepository
 import tn.villaflow.app.data.receipts.LocalReceiptFiles
 import tn.villaflow.app.data.receipts.WorkManagerReceiptQueue
+import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AuthRepository
+import tn.villaflow.app.domain.CashRepository
 import tn.villaflow.app.domain.CategoryRepository
 import tn.villaflow.app.domain.ExpenseRepository
+import tn.villaflow.app.domain.OperationRepository
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceiptStorage
@@ -71,6 +77,20 @@ interface AppModule {
         @Singleton
         fun expenseRepository(client: SupabaseClient): ExpenseRepository =
             SupabaseExpenseRepository(client.postgrest)
+
+        @Provides
+        @Singleton
+        fun operationRepository(client: SupabaseClient): OperationRepository =
+            SupabaseOperationRepository(client.postgrest)
+
+        @Provides
+        @Singleton
+        fun cashRepository(client: SupabaseClient): CashRepository = SupabaseCashRepository(client.postgrest)
+
+        @Provides
+        @Singleton
+        fun advanceRepository(client: SupabaseClient): AdvanceRepository =
+            SupabaseAdvanceRepository(client.postgrest)
 
         @Provides
         @Singleton

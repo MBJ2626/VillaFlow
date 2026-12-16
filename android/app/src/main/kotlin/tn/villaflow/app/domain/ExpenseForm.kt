@@ -22,10 +22,10 @@ data class ExpenseForm(
     val description: String = "",
     val receipts: List<DraftReceipt> = emptyList()
 ) {
-    fun errors(): Map<ExpenseField, AppError> = buildMap {
-        if (parsedAmount() == null) put(ExpenseField.AMOUNT, AppError.AMOUNT_INVALID)
-        if (title.isBlank()) put(ExpenseField.TITLE, AppError.TITLE_REQUIRED)
-        if (categoryId == null) put(ExpenseField.CATEGORY, AppError.CATEGORY_REQUIRED)
+    fun errors(): Map<OperationField, AppError> = buildMap {
+        if (parsedAmount() == null) put(OperationField.AMOUNT, AppError.AMOUNT_INVALID)
+        if (title.isBlank()) put(OperationField.TITLE, AppError.TITLE_REQUIRED)
+        if (categoryId == null) put(OperationField.CATEGORY, AppError.CATEGORY_REQUIRED)
     }
 
     /** Null while something is missing, see [errors]. */
@@ -50,11 +50,9 @@ data class ExpenseForm(
         return source == FundingSource.CASHBOX && amount > balance + givenBack
     }
 
-    private fun parsedAmount() = parseAmount(amount)?.takeIf { it.signum() > 0 }?.setScale(AMOUNT_DECIMALS)
+    private fun parsedAmount() = parsePositiveAmount(amount)
 
     companion object {
-        private const val AMOUNT_DECIMALS = 3
-
         fun of(content: ExpenseContent, operationId: String) = ExpenseForm(
             operationId = operationId,
             date = content.date.toString(),

@@ -1,0 +1,44 @@
+package tn.villaflow.app.domain
+
+import java.time.Instant
+import kotlinx.serialization.Serializable
+
+/** The names are the server's entity types in upper case. */
+@Serializable
+enum class OperationType { EXPENSE, CASHBOX_TRANSACTION, REIMBURSEMENT }
+
+/** What receipts, comments and history are attached to. */
+data class OperationRef(val type: OperationType, val id: String)
+
+data class Receipt(val id: String, val fileName: String, val mimeType: String, val path: String)
+
+data class Comment(val id: String, val body: String, val authorName: String, val createdAt: Instant)
+
+enum class ChangeAction { CREATE, UPDATE, VOID }
+
+enum class OperationField {
+    AMOUNT,
+    TITLE,
+    CATEGORY,
+    DATE,
+    SOURCE,
+    SUPPLIER,
+    PAYMENT_METHOD,
+    DESCRIPTION,
+    NOTE
+}
+
+/** Raw server values: the interface knows how to show each field. */
+data class FieldChange(val field: OperationField, val old: String?, val new: String?)
+
+data class Change(
+    val action: ChangeAction,
+    val actorName: String,
+    val at: Instant,
+    val fields: List<FieldChange>,
+    val reason: String?
+)
+
+/** Who cancelled, and when. Null while the operation is active. */
+fun List<Change>.voiding(): Voiding? =
+    firstOrNull { it.action == ChangeAction.VOID }?.let { Voiding(it.reason.orEmpty(), it.actorName, it.at) }

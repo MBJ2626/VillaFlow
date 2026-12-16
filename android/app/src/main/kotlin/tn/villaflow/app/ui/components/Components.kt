@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -59,6 +60,12 @@ import tn.villaflow.app.ui.message
 
 /** Keeps forms readable on tablets and in landscape. */
 private val contentWidth = 480.dp
+
+private const val LARGE_TEXT = 1.2f
+
+/** With text this large, what sits side by side goes one below the other. */
+@Composable
+fun isLargeText(): Boolean = LocalDensity.current.fontScale > LARGE_TEXT
 
 /** A screen with a title. Its content scrolls and stays above the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)

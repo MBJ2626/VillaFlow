@@ -21,10 +21,11 @@ import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryRepository
-import tn.villaflow.app.domain.DraftReceipt
-import tn.villaflow.app.domain.ExpenseField
 import tn.villaflow.app.domain.ExpenseForm
 import tn.villaflow.app.domain.ExpenseRepository
+import tn.villaflow.app.domain.OperationField
+import tn.villaflow.app.domain.OperationRef
+import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SavedExpense
@@ -33,6 +34,7 @@ import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.saveNew
 import tn.villaflow.app.ui.SubmitViewModel
+import tn.villaflow.app.ui.operations.ReceiptDrafts
 
 /** What the form offers to choose from. */
 data class FormChoices(
@@ -50,9 +52,7 @@ data class ExpenseFormState(
     val choices: FormChoices? = null,
     val loadError: AppError? = null,
     val original: SavedExpense? = null,
-    val fieldErrors: Map<ExpenseField, AppError> = emptyMap(),
-    val importing: Boolean = false,
-    val receiptError: AppError? = null,
+    val fieldErrors: Map<OperationField, AppError> = emptyMap(),
     val touched: Boolean = false
 ) {
     val lacksCash: Boolean
@@ -65,7 +65,7 @@ class ExpenseFormViewModel @Inject constructor(
     private val expenses: ExpenseRepository,
     private val categories: CategoryRepository,
     private val villas: VillaRepository,
-    private val files: ReceiptFiles,
+    files: ReceiptFiles,
     private val queue: ReceiptQueue,
     private val session: SessionStore,
     clock: Clock,
@@ -82,6 +82,7 @@ class ExpenseFormViewModel @Inject constructor(
             )
         )
     val state: StateFlow<ExpenseFormState> = mutableState.asStateFlow()
+    val drafts = ReceiptDrafts(files, viewModelScope) { change -> edit { copy(receipts = change(receipts)) } }
     private var loading: Job? = null
 
     init {
@@ -170,37 +171,10 @@ class ExpenseFormViewModel @Inject constructor(
         edit { copy(title = title, categoryId = category ?: categoryId) }
     }
 
-    fun addReceipts(uris: List<String>) {
-        if (uris.isEmpty()) return
-        mutableState.update { it.copy(importing = true, receiptError = null) }
-        viewModelScope.launch {
-            uris.forEach { uri ->
-                try {
-                    val receipt = files.import(uri)
-                    edit { copy(receipts = receipts + receipt) }
-                } catch (e: AppException) {
-                    mutableState.update { it.copy(receiptError = e.error) }
-                }
-            }
-            mutableState.update { it.copy(importing = false) }
-        }
-    }
-
-    fun newPhoto() = files.newPhoto()
-
-    fun noCamera() = mutableState.update { it.copy(receiptError = AppError.NO_CAMERA) }
-
-    fun removeReceipt(receipt: DraftReceipt) {
-        files.discard(receipt)
-        edit { copy(receipts = receipts - receipt) }
-    }
-
-    fun fileOf(receipt: DraftReceipt) = files.draft(receipt)
-
     fun submit() {
         val villaId = session.villa?.id ?: return
         val (form, _, _, _, original) = state.value
-        if (state.value.importing || (expenseId != null && original == null)) return
+        if (drafts.state.value.importing || (expenseId != null && original == null)) return
         val content =
             form.content() ?: return mutableState.update { it.copy(fieldErrors = form.errors()) }
         send {
@@ -211,7 +185,7 @@ class ExpenseFormViewModel @Inject constructor(
                     } else {
                         expenses.saveNew(villaId, content, form.operationId)
                     }
-                queue.add(villaId, result.id, form.receipts)
+                queue.add(villaId, OperationRef(OperationType.EXPENSE, result.id), form.receipts)
             } catch (e: AppException) {
                 when (e.error) {
                     AppError.VERSION_CONFLICT -> loadOriginal(original?.id ?: throw e)
@@ -225,7 +199,7 @@ class ExpenseFormViewModel @Inject constructor(
 
     /** Leaving without saving. */
     fun discard() {
-        state.value.form.receipts.forEach(files::discard)
+        drafts.discard(state.value.form.receipts)
     }
 
     private suspend fun refreshBalance(villaId: String) {

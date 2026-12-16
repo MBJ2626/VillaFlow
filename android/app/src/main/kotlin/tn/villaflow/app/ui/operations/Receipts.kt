@@ -1,4 +1,4 @@
-package tn.villaflow.app.ui.expenses
+package tn.villaflow.app.ui.operations
 
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
@@ -70,13 +70,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tn.villaflow.app.R
-import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.ui.components.ErrorMessage
 
@@ -85,28 +85,23 @@ private const val MAX_ZOOM = 5f
 private const val PDF_PAGE_WIDTH = 2000
 private val thumbnail = 88.dp
 
+/** [prominent] where the receipt is what people start with, as for an expense. */
 @Composable
-fun ReceiptPicker(
-    receipts: List<DraftReceipt>,
-    importing: Boolean,
-    error: AppError?,
-    fileOf: (DraftReceipt) -> File,
-    newPhoto: () -> String,
-    onNoCamera: () -> Unit,
-    onAdd: (List<String>) -> Unit,
-    onRemove: (DraftReceipt) -> Unit
-) {
+fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts, prominent: Boolean = true) {
+    val (importing, error) = drafts.state.collectAsStateWithLifecycle().value
     // Kept across a restart: Android may close the app while the camera is open.
     var photo by rememberSaveable { mutableStateOf<String?>(null) }
     val camera =
-        rememberLauncherForActivityResult(TakePicture()) { taken -> if (taken) onAdd(listOfNotNull(photo)) }
+        rememberLauncherForActivityResult(TakePicture()) { taken ->
+            if (taken) drafts.add(listOfNotNull(photo))
+        }
     val gallery =
         rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
-            onAdd(uris.map { it.toString() })
+            drafts.add(uris.map { it.toString() })
         }
     val documents =
         rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris ->
-            onAdd(uris.map { it.toString() })
+            drafts.add(uris.map { it.toString() })
         }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -117,9 +112,9 @@ fun ReceiptPicker(
             ) {
                 receipts.forEach { receipt ->
                     Box {
-                        ReceiptThumbnail(fileOf(receipt), receipt.mimeType, receipt.fileName)
+                        ReceiptThumbnail(drafts.fileOf(receipt), receipt.mimeType, receipt.fileName)
                         IconButton(
-                            onClick = { onRemove(receipt) },
+                            onClick = { drafts.remove(receipt) },
                             colors =
                             IconButtonDefaults.iconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
@@ -136,20 +131,25 @@ fun ReceiptPicker(
                 }
             }
         }
-        Button(
-            onClick = {
-                val address = newPhoto()
-                photo = address
-                try {
-                    camera.launch(address.toUri())
-                } catch (_: ActivityNotFoundException) {
-                    onNoCamera()
-                }
-            },
-            enabled = !importing,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) { IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take)) }
+        val takePhoto = {
+            val address = drafts.newPhoto()
+            photo = address
+            try {
+                camera.launch(address.toUri())
+            } catch (_: ActivityNotFoundException) {
+                drafts.noCamera()
+            }
+        }
+        val cameraButton = Modifier.fillMaxWidth().heightIn(min = if (prominent) 52.dp else 48.dp)
+        if (prominent) {
+            Button(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
+                IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take))
+            }
+        } else {
+            OutlinedButton(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
+                IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take))
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },

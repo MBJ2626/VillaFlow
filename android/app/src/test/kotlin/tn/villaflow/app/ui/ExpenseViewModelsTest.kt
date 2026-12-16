@@ -21,12 +21,13 @@ import org.junit.jupiter.api.extension.ExtendWith
 import tn.villaflow.app.FakeAuth
 import tn.villaflow.app.FakeCategories
 import tn.villaflow.app.FakeExpenses
+import tn.villaflow.app.FakeOperations
 import tn.villaflow.app.FakeReceipts
 import tn.villaflow.app.FakeVillas
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.Category
-import tn.villaflow.app.domain.ExpenseField
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.RecentExpense
 import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.VillaOverview
@@ -60,6 +61,7 @@ class ExpenseViewModelsTest {
                 Category("power", "Électricité", null, 4, true)
             )
         )
+    private val operations = FakeOperations()
     private val receipts = FakeReceipts()
     private val saved = SavedStateHandle()
     private val clock = Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneId.of("Africa/Tunis"))
@@ -109,9 +111,9 @@ class ExpenseViewModelsTest {
         val form = form()
         assertTrue(form.state.value.fieldErrors.isEmpty())
         form.submit()
-        assertEquals(setOf(ExpenseField.AMOUNT, ExpenseField.TITLE), form.state.value.fieldErrors.keys)
+        assertEquals(setOf(OperationField.AMOUNT, OperationField.TITLE), form.state.value.fieldErrors.keys)
         form.edit { copy(title = "Chlore") }
-        assertEquals(setOf(ExpenseField.AMOUNT), form.state.value.fieldErrors.keys)
+        assertEquals(setOf(OperationField.AMOUNT), form.state.value.fieldErrors.keys)
         assertTrue(expenses.calls.isEmpty())
     }
 
@@ -119,9 +121,9 @@ class ExpenseViewModelsTest {
     fun `receipts are sent once the expense exists`() = runTest {
         val form = form()
         form.fill()
-        form.addReceipts(listOf("a", "bad", "b"))
+        form.drafts.add(listOf("a", "bad", "b"))
         advanceUntilIdle()
-        assertEquals(AppError.FILE_UNREADABLE, form.state.value.receiptError)
+        assertEquals(AppError.FILE_UNREADABLE, form.drafts.state.value.error)
         expenses.failure = AppError.NETWORK
         form.submit()
         advanceUntilIdle()
@@ -129,7 +131,7 @@ class ExpenseViewModelsTest {
         form.submit()
         advanceUntilIdle()
         assertTrue(form.submit.value.done)
-        assertEquals(listOf("new a", "new b"), receipts.queued)
+        assertEquals(listOf("EXPENSE new a", "EXPENSE new b"), receipts.queued)
         assertEquals(1, expenses.calls.toSet().size, "both attempts carry the same operation id")
     }
 
@@ -147,7 +149,7 @@ class ExpenseViewModelsTest {
     fun `what was typed survives Android closing the app`() = runTest {
         form().apply {
             fill()
-            addReceipts(listOf("a"))
+            drafts.add(listOf("a"))
             advanceUntilIdle()
         }
         val restored = form().state.value.form
@@ -224,19 +226,20 @@ class ExpenseViewModelsTest {
     fun `cancelling needs a reason, and a comment is never posted twice`() = runTest {
         expenses.stored = listOf(expense("e"))
         saved[ExpenseFormViewModel.EXPENSE_ID] = "e"
-        val detail = ExpenseDetailViewModel(expenses, categories, receipts, receipts, session(), saved)
+        val detail =
+            ExpenseDetailViewModel(expenses, categories, operations, receipts, receipts, session(), saved)
         detail.void(" ")
         assertEquals(AppError.REASON_REQUIRED, detail.submit.value.error)
         detail.void(" Doublon ")
         advanceUntilIdle()
         assertEquals("void e Doublon", expenses.calls.last())
 
-        expenses.failure = AppError.NETWORK
+        operations.failure = AppError.NETWORK
         detail.comment("Merci") {}
         advanceUntilIdle()
         detail.comment("Merci") {}
         advanceUntilIdle()
-        val (first, second) = expenses.calls.filter { it.startsWith("comment") }
+        val (first, second) = operations.calls
         assertEquals(first, second)
     }
 

@@ -10,6 +10,7 @@ Backend Supabase de VillaFlow. Modèle, fonctions et codes d'erreur : [DATABASE]
 | `templates/` | Email du code de connexion |
 | `functions/` | Edge Functions (phase 6) |
 | `seed.sql` | 1 villa, 2 membres, 30 opérations |
+| `seed_fifty_operations.sql` | Une autre villa et ses 2 membres, 50 opérations aux soldes calculés à la main |
 
 ## En local
 
@@ -23,7 +24,7 @@ supabase test db
 
 Les ports sont en 553xx pour cohabiter avec un autre projet Supabase local : API 55321, base 55322, Studio 55323, emails 55324.
 
-Logins du seed : `proprietaire` et `gerant` (Villa Yasmine), `nouveau` et `invite` (sans villa, pour le test de parcours Android). Leur mot de passe commun est dans `seed.sql` ; il n'existe qu'en local.
+Logins du seed : `proprietaire` et `gerant` (Villa Yasmine), `nouveau` et `invite` (sans villa, pour le test de parcours Android), `controle` et `controle-gerant` (Villa Contrôle, les 50 opérations). Leur mot de passe commun est dans `seed.sql` ; il n'existe qu'en local.
 
 ## Variables d'environnement
 

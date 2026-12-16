@@ -166,7 +166,7 @@ fun ActionRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
     }
 }
 
-/** The tabs whose content arrives with phases 4 and 5. */
+/** The tab whose content arrives with phase 5. */
 @Composable
 fun UpcomingScreen(title: String, @DrawableRes icon: Int, text: String) {
     TitledScreen(title) { EmptyState(icon, text) }

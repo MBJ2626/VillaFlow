@@ -33,6 +33,11 @@ val AppError.message: Int
             AppError.NO_ACTIVE_MANAGER -> R.string.error_no_active_manager
             AppError.ADVANCE_ALREADY_REIMBURSED -> R.string.error_advance_already_reimbursed
             AppError.AMOUNT_BELOW_REIMBURSED -> R.string.error_amount_below_reimbursed
+            AppError.ADVANCE_INVALID -> R.string.error_advance_invalid
+            AppError.ALLOCATIONS_MISMATCH -> R.string.error_allocations_mismatch
+            AppError.ALLOCATION_EXCEEDS_REMAINING -> R.string.error_allocation_exceeds_remaining
+            AppError.AMOUNT_EXCEEDS_DUE -> R.string.error_amount_exceeds_due
+            AppError.SAVED_DIFFERENTLY -> R.string.error_saved_differently
             AppError.VERSION_CONFLICT -> R.string.error_version_conflict
             AppError.ALREADY_VOIDED -> R.string.error_already_voided
             AppError.NOT_FOUND -> R.string.error_not_found

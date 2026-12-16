@@ -69,16 +69,59 @@ interface ExpenseRepository {
     suspend fun update(saved: SavedExpense, content: ExpenseContent): SavedExpense
 
     suspend fun void(id: String, reason: String)
+}
 
-    suspend fun receipts(expenseId: String): List<Receipt>
+/** What every kind of operation has. Every function throws [AppException] when it fails. */
+interface OperationRepository {
+    suspend fun receipts(operation: OperationRef): List<Receipt>
 
     /** Latest first. */
-    suspend fun history(expenseId: String): List<Change>
+    suspend fun history(operation: OperationRef): List<Change>
 
     /** Oldest first. */
-    suspend fun comments(expenseId: String): List<Comment>
+    suspend fun comments(operation: OperationRef): List<Comment>
 
-    suspend fun addComment(villaId: String, expenseId: String, commentId: String, body: String)
+    suspend fun addComment(villaId: String, operation: OperationRef, commentId: String, body: String)
+}
+
+/** Every function throws [AppException] when it fails. */
+interface CashRepository {
+    /** The whole cashbox, generated and cancelled movements included: a balance needs all of them. */
+    suspend fun movements(villaId: String): List<CashMovement>
+
+    suspend fun movement(id: String): CashMovement
+
+    /** With an [operationId] already known, the server returns what it holds and creates nothing. */
+    suspend fun create(villaId: String, content: MovementContent, operationId: String): CashMovement
+
+    /** Only the date and the note can change. */
+    suspend fun update(saved: CashMovement, content: MovementContent): CashMovement
+
+    suspend fun void(id: String, reason: String)
+}
+
+/** Every function throws [AppException] when it fails. */
+interface AdvanceRepository {
+    /** Advances of cancelled expenses are left out. */
+    suspend fun advances(villaId: String): List<Advance>
+
+    /** Latest first, cancelled ones included. */
+    suspend fun reimbursements(villaId: String): List<Reimbursement>
+
+    suspend fun reimbursement(id: String): Reimbursement
+
+    /** With an [operationId] already known, the server returns what it holds and creates nothing. */
+    suspend fun create(
+        villaId: String,
+        content: ReimbursementContent,
+        parts: Map<String, BigDecimal>,
+        operationId: String
+    ): Reimbursement
+
+    /** Only the date, the payment method and the note can change. */
+    suspend fun update(saved: Reimbursement, content: ReimbursementContent): Reimbursement
+
+    suspend fun void(id: String, reason: String)
 }
 
 interface CategoryRepository {
@@ -93,7 +136,7 @@ interface CategoryRepository {
 /** The private bucket. */
 interface ReceiptStorage {
     /** Harmless when repeated: the receipt id names both the file and its row. */
-    suspend fun upload(villaId: String, expenseId: String, receipt: DraftReceipt, bytes: ByteArray)
+    suspend fun upload(villaId: String, operation: OperationRef, receipt: DraftReceipt, bytes: ByteArray)
 
     /** A link that stops working after an hour. */
     suspend fun link(receipt: Receipt): String
@@ -109,6 +152,39 @@ suspend fun ExpenseRepository.saveNew(
     operationId: String
 ): SavedExpense {
     val saved = create(villaId, content, operationId)
+    return if (saved.content == content) saved else update(saved, content)
+}
+
+/**
+ * Same promise for a cash movement. The server never changes an amount: when an earlier answer was lost
+ * and the amount differs since, nothing is added and SAVED_DIFFERENTLY says so.
+ */
+suspend fun CashRepository.saveNew(
+    villaId: String,
+    content: MovementContent,
+    operationId: String
+): CashMovement {
+    val saved = create(villaId, content, operationId)
+    if (saved.content == content) return saved
+    if (saved.content.copy(date = content.date, note = content.note) != content) {
+        throw AppException(AppError.SAVED_DIFFERENTLY)
+    }
+    return update(saved, content)
+}
+
+/** Same promise for a reimbursement, whose source and parts cannot change either. */
+suspend fun AdvanceRepository.saveNew(
+    villaId: String,
+    content: ReimbursementContent,
+    parts: Map<String, BigDecimal>,
+    operationId: String
+): Reimbursement {
+    val saved = create(villaId, content, parts, operationId)
+    val sameMoney =
+        saved.content.amount == content.amount &&
+            saved.content.source == content.source &&
+            saved.parts.associate { it.advanceId to it.amount } == parts
+    if (!sameMoney) throw AppException(AppError.SAVED_DIFFERENTLY)
     return if (saved.content == content) saved else update(saved, content)
 }
 
@@ -134,10 +210,10 @@ data class PendingReceipt(val receipt: DraftReceipt, val state: UploadState)
 
 /** Sends receipts in the background, even when the app is closed or the network comes and goes. */
 interface ReceiptQueue {
-    fun add(villaId: String, expenseId: String, receipts: List<DraftReceipt>)
+    fun add(villaId: String, operation: OperationRef, receipts: List<DraftReceipt>)
 
     /** What has not reached the server yet. */
-    fun pending(expenseId: String): Flow<List<PendingReceipt>>
+    fun pending(operationId: String): Flow<List<PendingReceipt>>
 
-    fun retry(expenseId: String)
+    fun retry(operationId: String)
 }

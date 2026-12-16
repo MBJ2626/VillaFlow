@@ -124,6 +124,15 @@ Choix techniques :
 - La règle « jamais négative » porte sur le solde total, pas sur le solde à une date passée.
 - `activity_logs` contient les opérations saisies, pas les écritures générées.
 - Une catégorie désactivée reste acceptée par le serveur, pour ne pas bloquer une dépense saisie hors ligne.
+
+### Décisions de la phase 4
+
+Aucune migration. Choix faits dans l'app :
+
+- **Solde courant d'un mouvement :** cumul par date, puis heure de saisie. Un mouvement annulé reste visible, barré et sans solde. Comme une contre-écriture porte la date de l'annulation, le solde affiché à une date passée n'est pas réécrit.
+- **Filtre par mois de la caisse :** il change la liste, les entrées et les sorties, jamais le solde actuel.
+- **Répartition d'un remboursement :** les avances les plus anciennes d'abord. Une part corrigée à la main n'est plus recalculée, sauf avec « Auto ».
+- **Source proposée d'un remboursement :** la caisse si elle suffit, sinon « Proprio direct ». L'app l'indique.
 - Une nouvelle invitation révoque celle qui était en attente.
 
 ### Codes d'erreur
