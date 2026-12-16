@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 — Cadrage final | ✅ Terminée (à la fusion de la PR 1) | Dépôt et docs initialisés, cahier v1.2 validé et maquettes acceptées (16/12/2026) |
 | 1 — Socle backend | ✅ Terminée (PR 2) | Critère de sortie atteint et migrations appliquées sur `villaflow-dev` (16/12/2026). Projet `prod` reporté juste avant le pilote |
-| 2 — Socle Android | 🟡 En revue | Critère de sortie atteint sur la base locale (émulateur, 16/12/2026). Reste à créer les deux comptes sur `villaflow-dev` et à installer l'APK sur les téléphones |
+| 2 — Socle Android | ✅ Terminée (PR 4) | Critère de sortie atteint : parcours vérifié par Benja sur téléphones avec `villaflow-dev` (16/12/2026) |
 | 3 — Dépenses et justificatifs | ⚪ À faire | |
 | 4 — Caisse, avances, remboursements | ⚪ À faire | |
 | 5 — Dashboard, temps réel, hors ligne | ⚪ À faire | |
