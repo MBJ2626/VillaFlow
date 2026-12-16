@@ -11,7 +11,7 @@
 | 2 — Socle Android | ✅ Terminée (PR 4) | Critère de sortie atteint : parcours vérifié par Benja sur téléphones avec `villaflow-dev` (16/12/2026) |
 | 3 — Dépenses et justificatifs | ✅ Terminée (PR 6) | Critère de sortie atteint : saisie avec photo et liste commune vérifiées par Benja sur deux téléphones avec `villaflow-dev` (16/12/2026) |
 | 4 — Caisse, avances, remboursements | ✅ Terminée (PR 7) | Critère de sortie atteint : sur 50 opérations mixtes, solde 1 801,061 et reste dû 275,517 identiques dans l'app, en base et à la main. Essai validé par Benja avec `villaflow-dev` (16/12/2026) |
-| 5 — Dashboard, temps réel, hors ligne | 🟡 En vérification | Critère de sortie atteint sur émulateur avec la base locale : une dépense saisie en mode avion arrive une seule fois chez l'autre membre, 0,2 à 0,5 s après le retour du réseau (16/12/2026). Migration appliquée sur `villaflow-dev`. Reste l'essai sur deux téléphones |
+| 5 — Dashboard, temps réel, hors ligne | ✅ Terminée (PR 8) | Critère de sortie atteint sur émulateur avec la base locale : une dépense saisie en mode avion arrive une seule fois chez l'autre membre, 0,2 à 0,5 s après le retour du réseau (16/12/2026). Migration appliquée sur `villaflow-dev`, essai sur deux téléphones validé par Benja |
 | 6 — Notifications, rapports | ⚪ À faire | |
 | 7 — Qualité et pilote | ⚪ À faire | |
 
