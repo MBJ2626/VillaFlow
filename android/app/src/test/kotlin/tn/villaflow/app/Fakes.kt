@@ -115,6 +115,7 @@ fun movement(
         note
     ),
     version = version,
+    authorId = "manager",
     authorName = "Karim",
     createdAt = Instant.parse("2026-12-10T09:00:00Z").plusSeconds(minute * 60L),
     voidReason = if (voided) "Doublon" else null,
@@ -143,6 +144,7 @@ fun reimbursement(
     id = id,
     content = content,
     version = version,
+    authorId = "owner",
     authorName = "Sami",
     createdAt = Instant.parse("2026-12-10T09:00:00Z"),
     voidReason = null,
