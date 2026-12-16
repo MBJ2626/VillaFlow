@@ -2,11 +2,11 @@ package tn.villaflow.app
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.junit.Before
 import org.junit.Rule
+
+/** Only for the accounts of supabase/seed.sql. */
+const val LOCAL_PASSWORD = "villaflow-local"
 
 /** What a person does on any screen. Runs against the local backend, see android/README.md. */
 @OptIn(ExperimentalTestApi::class)
@@ -38,7 +41,7 @@ abstract class JourneyTest {
         } else {
             type("Login", login)
         }
-        type("Mot de passe", "villaflow-local")
+        type("Mot de passe", LOCAL_PASSWORD)
         tap("Se connecter")
     }
 
@@ -69,6 +72,7 @@ abstract class JourneyTest {
     }
 
     protected fun openTab(name: String) {
-        compose.onNode(hasText(name) and hasClickAction()).performClick()
+        // The cards of the home screen have the same names.
+        compose.onNode(hasText(name) and isSelectable()).performClick()
     }
 }
