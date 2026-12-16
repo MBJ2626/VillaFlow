@@ -100,6 +100,8 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 | `create_reimbursement(payload, allocations, client_op_id)` | Remboursement + affectations + sortie de caisse si besoin |
 | `update_reimbursement(id, changes, expected_version)` | Date, mode de paiement et note (ajout phase 1) |
 | `void_reimbursement(id, reason)` | Annulation + désactivation des affectations |
+| `register_device(token)` | Rattache ce téléphone à la personne connectée, et à elle seule (ajout phase 6) |
+| `claim_push(notification_id)` | Réservée à la fonction d'envoi : rend une notification et ses téléphones, une seule fois (ajout phase 6) |
 | `my_invitations()` | Invitations que la personne connectée peut accepter, avec le nom de la villa et de la personne qui invite (ajout phase 2) |
 | `invite_member(property_id, email)` / `accept_invitation(invitation_id)` / `remove_member(property_id, user_id)` | Gestion des membres |
 
@@ -142,6 +144,15 @@ Migration `20261218090000_realtime` : six tables rejoignent la publication `supa
 - **Opérations en attente d'envoi :** l'app les compte dans les soldes et les marque « En attente ». Une opération refusée ne compte pas.
 - **Avance en attente :** elle n'est pas proposée au remboursement, le serveur ne la connaît pas encore.
 
+### Décisions de la phase 6
+
+Migrations `20261219090000_notifications`, `20261219090100_push` et `20261219090200_monthly_report`.
+
+- **Types :** `expense_created`, `advance_created`, `top_up_created`, `cash_low`, `reimbursement_created`, `comment_added`, `monthly_report`. Des triggers créent les notifications dans la transaction de l'opération ; une opération refusée ne notifie donc personne.
+- **Préférences :** une absence de ligne veut dire « activé ». L'app écrit directement dans `notification_preferences`, sous RLS.
+- **Rappel mensuel :** `pg_cron` appelle `private.send_monthly_reports()`, sans Edge Function. L'heure est celle de la villa.
+- **Envoi :** un trigger appelle la fonction `push` par `pg_net`, à l'adresse rangée dans `private.push_target`. Sans adresse, rien ne part et la notification reste lisible dans l'app. Un échec d'envoi n'annule jamais l'opération.
+
 ### Codes d'erreur
 
 Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté app :
@@ -152,6 +163,7 @@ Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté
 | Saisie | `AMOUNT_INVALID`, `DATE_REQUIRED`, `TITLE_REQUIRED`, `NAME_REQUIRED`, `REASON_REQUIRED`, `EMAIL_INVALID`, `CATEGORY_INVALID`, `FUNDING_SOURCE_INVALID`, `PAYMENT_SOURCE_INVALID`, `TYPE_INVALID`, `DIRECTION_INVALID`, `CHANGES_REQUIRED`, `FIELD_NOT_EDITABLE` |
 | Caisse | `INSUFFICIENT_CASH`, `OPENING_BALANCE_EXISTS`, `GENERATED_MOVEMENT` |
 | Avances | `NO_ACTIVE_MANAGER`, `ADVANCE_ALREADY_REIMBURSED`, `AMOUNT_BELOW_REIMBURSED`, `ADVANCE_INVALID`, `ADVANCE_DUPLICATED`, `ALLOCATIONS_REQUIRED`, `ALLOCATIONS_MISMATCH`, `ALLOCATION_EXCEEDS_REMAINING` |
+| Notifications | `TOKEN_REQUIRED` |
 | Concurrence | `VERSION_CONFLICT`, `ALREADY_VOIDED`, `CLIENT_OP_ID_REQUIRED`, `CLIENT_OP_ID_CONFLICT` |
 | Membres | `ALREADY_A_MEMBER`, `MANAGER_ALREADY_ACTIVE`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `INVITATION_NOT_PENDING`, `INVITATION_EXPIRED` |
 

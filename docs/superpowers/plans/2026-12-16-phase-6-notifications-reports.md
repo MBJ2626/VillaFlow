@@ -51,11 +51,11 @@
 
 ## Tâches
 
-- [ ] **1. Base** : migration `notifications` (triggers, préférences, rappel mensuel, `register_device`, envoi), pgTAP `11_notifications`
-- [ ] **2. Edge Function `push`** : jeton OAuth Google, envoi FCM v1, jetons périmés supprimés, essai local avec un faux FCM
-- [ ] **3. Domaine** : `Notifications`, `Report`, `Csv` ; tests JUnit
-- [ ] **4. Données** : notifications et préférences, correction d'un commentaire, jeton FCM, service de réception
-- [ ] **5. Écrans** : cloche, centre, réglages par type, ouverture depuis une notification, correction d'un commentaire
-- [ ] **6. Rapports** : écran, CSV, PDF, partage
-- [ ] **7. Vérification** : parcours sur émulateur, clair, sombre, gros texte ; CSV ouvert dans un tableur
+- [x] **1. Base** : migration `notifications` (triggers, préférences, rappel mensuel, `register_device`, envoi), pgTAP `11_notifications`
+- [x] **2. Edge Function `push`** : jeton OAuth Google, envoi FCM v1, jetons périmés supprimés, essai local avec un faux FCM
+- [x] **3. Domaine** : `Notifications`, `Report`, `Csv` ; tests JUnit
+- [x] **4. Données** : notifications et préférences, correction d'un commentaire, jeton FCM, service de réception
+- [x] **5. Écrans** : cloche, centre, réglages par type, ouverture depuis une notification, correction d'un commentaire
+- [x] **6. Rapports** : écran, CSV, PDF, partage
+- [x] **7. Vérification** : parcours sur émulateur, clair, sombre, gros texte ; CSV ouvert dans un tableur
 - [ ] **8. Documentation, PR, APK**

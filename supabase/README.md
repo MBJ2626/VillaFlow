@@ -6,9 +6,9 @@ Backend Supabase de VillaFlow. Modèle, fonctions et codes d'erreur : [DATABASE]
 |---|---|
 | `migrations/` | Schéma, vues, accès, historique, stockage, fonctions RPC |
 | `tests/` | Tests pgTAP ; `fixtures.psql` est chargé par chaque fichier |
-| `scripts/` | Test de deux dépenses simultanées |
+| `scripts/` | `concurrency.sh` : deux dépenses simultanées. `push.sh` : trajet complet d'une notification avec un faux serveur Google |
 | `templates/` | Email du code de connexion |
-| `functions/` | Edge Functions (phase 6) |
+| `functions/push` | Envoi des notifications par FCM |
 | `seed.sql` | 1 villa, 2 membres, 30 opérations |
 | `seed_fifty_operations.sql` | Une autre villa et ses 2 membres, 50 opérations aux soldes calculés à la main |
 
@@ -32,7 +32,8 @@ Logins du seed : `proprietaire` et `gerant` (Villa Yasmine), `nouveau` et `invit
 |---|---|---|---|
 | `SUPABASE_URL` | App Android | `supabase status`, ou tableau de bord du projet | `android/local.properties` |
 | `SUPABASE_ANON_KEY` | App Android | Idem | `android/local.properties` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions (phase 6) | Fournie par Supabase aux fonctions | Jamais dans l'app ni le dépôt |
+| `FIREBASE_SERVICE_ACCOUNT` | Fonction `push` | Console Firebase, Paramètres du projet, Comptes de service, « Générer une nouvelle clé privée » | Secret des Edge Functions, jamais dans l'app ni le dépôt |
+| `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions | Fournie par Supabase aux fonctions | Jamais dans l'app ni le dépôt |
 
 ## Projets en ligne
 
@@ -45,6 +46,16 @@ supabase db push
 ```
 
 Ne pas envoyer le seed en ligne.
+
+### Notifications
+
+Une fois par projet en ligne, après `supabase db push` :
+
+1. Déployer la fonction : `supabase functions deploy push --project-ref <ref>`.
+2. Poser la clé Firebase, sans l'afficher : `supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat <fichier>.json)" --project-ref <ref>`. Supprimer ensuite le fichier téléchargé.
+3. Dans l'éditeur SQL, donner l'adresse de la fonction : `insert into private.push_target (url) values ('https://<ref>.supabase.co/functions/v1/push');`
+
+Pour couper l'envoi, supprimer cette ligne. Les notifications restent visibles dans l'app.
 
 ### Comptes
 

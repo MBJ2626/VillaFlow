@@ -20,7 +20,7 @@
 | Affichage d'images | Coil |
 | Push | Firebase Cloud Messaging (firebase-messaging) |
 | Exports | PDF via `android.graphics.pdf.PdfDocument`, CSV écrit à la main, partage via `FileProvider` + `Intent.ACTION_SEND` |
-| Graphiques | Canvas Compose pour l'anneau de l'accueil (phase 5) ; Vico à réévaluer pour les rapports (phase 6) |
+| Graphiques | Canvas Compose pour l'anneau de l'accueil et la courbe des rapports. Vico écarté en phase 6 : une seule courbe ne justifie pas une dépendance |
 | i18n | `strings.xml` (`values/` fr, `values-ar/`), `android:supportsRtl="true"`, mises en page en `start/end` |
 | Tests | JUnit, MockK, Turbine (Flow), kotlinx-coroutines-test, tests UI Compose |
 | Build / qualité | Gradle (Kotlin DSL) + version catalog, ktlint ou detekt |
@@ -37,7 +37,7 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 - Liens de téléchargement valables une heure ; les copies locales sont effacées à la déconnexion.
 - Realtime : abonnement à `activity_logs`, `attachments`, `categories`, `comments`, `properties` et `property_members` de la villa active. Un signal ne transporte aucune donnée vers l'écran : il déclenche une relecture.
 - Storage : bucket privé.
-- Edge Functions : envoi des push FCM (déclenchées par webhook base de données), génération du rappel « rapport mensuel ».
+- Edge Function `push` : envoi par FCM, appelée par un trigger. Le rappel mensuel est une tâche `pg_cron`.
 - Migrations versionnées dans le dépôt (`supabase/migrations`), tests SQL avec pgTAP (`supabase test db`).
 
 ### 8.3 Copie locale et envoi (phase 5)
@@ -49,7 +49,16 @@ Tous les écrans lisent `CurrentVilla` : la dernière lecture du serveur, gardé
 - **Coupure ou refus :** une panne de réseau ou de serveur arrête l'envoi, qui reprendra au même point. Un refus du serveur place l'opération dans « À corriger » et la suivante part.
 - **Déconnexion :** la copie locale est effacée. La file reste et attend la personne qui a saisi.
 
-### 8.4 Environnements et livraison
+### 8.4 Notifications et rapports (phase 6)
+
+- **Chemin d'une notification :** opération, trigger, ligne dans `notifications`, `pg_net`, fonction `push`, FCM, téléphone. La fonction reçoit seulement un identifiant ; `claim_push` empêche un second envoi.
+- **Téléphones :** `PushRegistration` enregistre le jeton à la connexion et le supprime à la déconnexion. La fonction efface les jetons que FCM déclare périmés.
+- **Ouverture :** une notification ouvre l'opération, l'onglet Caisse ou le rapport du mois.
+- **Sans Firebase :** l'app se construit aussi sans `google-services.json`. Le centre de notifications marche, rien n'arrive quand l'app est fermée.
+- **Rapports :** `VillaData.report()` calcule tout sur le téléphone, depuis la copie locale. L'écran, les CSV et le PDF partent du même objet `Report`.
+- **Filtres :** placés au-dessus des chiffres, contrairement à la maquette, car ils changent toute la page.
+
+### 8.5 Environnements et livraison
 
 - 2 projets Supabase : `dev` et `prod`.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.

@@ -7,6 +7,8 @@ Application VillaFlow : Kotlin, Jetpack Compose, Material 3, Hilt, Navigation Co
 | `domain` | Modèles, montants, logins, erreurs, état de session. Aucun import Android ni Supabase |
 | `data` | Dépôts supabase-kt, lecture du JSON, traduction des erreurs du serveur |
 | `ui` | Écrans et ViewModels, thème, composants communs |
+| `export` | CSV et PDF des rapports |
+| `push` | Notifications du téléphone |
 | `di` | Modules Hilt |
 
 `SessionStore` décide de l'écran racine : connexion, prénom, choix de la villa, ou les 5 onglets.
@@ -43,6 +45,10 @@ Pour viser un autre projet sans modifier ce fichier :
 ./gradlew assembleDebug -PSUPABASE_URL=https://<ref>.supabase.co -PSUPABASE_ANON_KEY=<clé anon>
 ```
 
+### Firebase
+
+Placer le `google-services.json` du projet Firebase dans `android/app/`. Il n'est pas versionné. Sans lui, l'app se construit et marche, mais ne reçoit rien quand elle est fermée.
+
 ## Émulateur et base locale
 
 ```bash
@@ -59,7 +65,7 @@ adb reverse tcp:55321 tcp:55321
 ./gradlew ktlintCheck lintDebug testDebugUnitTest
 ```
 
-Quatre parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`, `CashJourneyTest` recharge la caisse, rembourse des avances, annule le tout, puis compare les soldes des 50 opérations avec le compte `controle`. `OfflineJourneyTest` met l'émulateur en mode avion, saisit une dépense et mesure son arrivée chez l'autre membre (`adb logcat -s OfflineJourney`). Ils demandent une base neuve :
+Cinq classes de parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`, `CashJourneyTest` recharge la caisse, rembourse des avances, annule le tout, puis compare les soldes des 50 opérations avec le compte `controle`. `OfflineJourneyTest` met l'émulateur en mode avion, saisit une dépense et mesure son arrivée chez l'autre membre (`adb logcat -s OfflineJourney`). `NotificationJourneyTest` fait corriger un commentaire par `gerant`, l'ouvre depuis les notifications de `proprietaire`, puis filtre un rapport. Ils demandent une base neuve :
 
 ```bash
 (cd .. && supabase db reset)

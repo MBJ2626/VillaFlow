@@ -50,6 +50,13 @@ Connexion par login et mot de passe (décision du 16/12/2026) :
 - La session reste sur le téléphone, hors des sauvegardes Android. Le mot de passe n'est jamais enregistré par l'app.
 - Un membre retiré est déconnecté et ses jetons FCM sont supprimés, sauf s'il appartient encore à une autre villa. Un lien signé déjà émis reste lisible jusqu'à son expiration (1 h au plus).
 
+Notifications et exports (phase 6) :
+
+- Le texte d'une notification (titre, montant, début d'un commentaire) passe par Google et peut s'afficher sur l'écran verrouillé. Chacun peut l'empêcher dans les réglages Android.
+- La fonction `push` n'exige pas de clé. Elle ne renvoie aucun contenu, et un identifiant inconnu ou déjà envoyé ne produit rien.
+- Un téléphone n'est rattaché qu'à la dernière personne connectée. À la déconnexion, son jeton est détruit.
+- Les CSV et PDF sont écrits dans le cache privé de l'app. Les fichiers de plus d'une heure partent à l'export suivant, et tous à la déconnexion. Une copie partagée échappe ensuite à l'app.
+
 ## Philosophie (règle produit qui a valeur de règle de sécurité)
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
@@ -61,6 +68,7 @@ Les permissions ne différencient propriétaire et gérant **que sur l'administr
 | Clé `service_role` Supabase | Secrets des Edge Functions, secrets GitHub Actions | APK, dépôt, `local.properties` partagé |
 | URL + clé `anon` Supabase | `android/local.properties` (non versionné) → `BuildConfig` | Code source en dur |
 | `google-services.json` (Firebase) | Poste du développeur + secret CI | Dépôt |
+| Clé privée du compte de service Firebase | Secret `FIREBASE_SERVICE_ACCOUNT` des Edge Functions, posé par le propriétaire | Dépôt, APK, messages |
 | Keystore de signature | Poste du propriétaire + secret CI (base64) | Dépôt |
 
 La clé `anon` n'est pas un secret au sens strict (elle est dans l'APK), d'où l'exigence absolue de RLS sur **toutes** les tables.

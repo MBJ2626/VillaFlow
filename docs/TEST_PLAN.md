@@ -54,10 +54,13 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 | §3 Permissions, RLS, membre retiré | 1, 2, 14, 15 |
 | §5.7 Hors ligne | 17, 18 |
 | §5.1 Tableau de bord | 16 |
+| §5.9 Notifications : destinataires, préférences, seuil, rappel mensuel | `11_notifications`, `push.sh` |
+| §5.10 Correction d'un commentaire, 15 min | `NotificationsTest`, `NotificationRepositoryTest`, `NotificationJourneyTest` |
+| §5.11 Rapports et exports | `ReportTest`, `CsvTest`, `ReportsViewModelTest`, `NotificationJourneyTest` |
 
-Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`, `09_fifty_operations` (critère de sortie de la phase 4, calcul manuel écrit en tête du fichier), `10_realtime` (tables annoncées).
+Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`, `09_fifty_operations` (critère de sortie de la phase 4, calcul manuel écrit en tête du fichier), `10_realtime` (tables annoncées), `11_notifications` (événements du §5.9).
 
-Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `CashJourneyTest` (scénarios 2, 7, 8 et 11 à deux comptes, et soldes des 50 opérations), `OfflineJourneyTest` (scénario 17, critère de sortie de la phase 5 : saisie hors ligne, une seule ligne chez l'autre membre, délai mesuré dans les deux sens), `RoomVillaStoreTest` (copie locale et file), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
+Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `CashJourneyTest` (scénarios 2, 7, 8 et 11 à deux comptes, et soldes des 50 opérations), `OfflineJourneyTest` (scénario 17, critère de sortie de la phase 5 : saisie hors ligne, une seule ligne chez l'autre membre, délai mesuré dans les deux sens), `NotificationJourneyTest` (commentaire corrigé puis ouvert depuis le centre de notifications, rapport filtré), `RoomVillaStoreTest` (copie locale et file), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
 
 En JUnit : totaux de l'accueil (scénario 16), envoi ordonné, coupures et refus (scénarios 17 et 18).
 
@@ -67,3 +70,5 @@ Deux écritures simultanées ne peuvent pas être testées avec pgTAP : `supabas
 
 - `supabase/seed.sql` : 1 villa, 2 membres, catégories initiales, ~30 opérations (phase 1).
 - `supabase/seed_fifty_operations.sql` : 50 créations, corrections et annulations dans « Villa Contrôle », résultats calculés à la main dans `09_fifty_operations.test.sql` (phase 4).
+
+À vérifier à la main : ouverture des CSV dans Excel en français, arrivée d'une notification app fermée sur un vrai téléphone.
