@@ -26,7 +26,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.OperationRef
@@ -35,6 +34,7 @@ import tn.villaflow.app.domain.PendingReceipt
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceiptStorage
 import tn.villaflow.app.domain.UploadState
+import tn.villaflow.app.domain.isTemporary
 
 /** Also stored as a work tag, the only part of a request that WorkManager lets us read back. */
 @Serializable
@@ -144,9 +144,7 @@ class ReceiptUploadWorker(context: Context, parameters: WorkerParameters) :
             file.delete()
             Result.success()
         } catch (e: AppException) {
-            if (e.error == AppError.NETWORK ||
-                runAttemptCount < MAX_REFUSALS
-            ) {
+            if (e.error.isTemporary || runAttemptCount < MAX_REFUSALS) {
                 Result.retry()
             } else {
                 Result.failure()

@@ -17,6 +17,8 @@ data class DraftsState(val importing: Boolean = false, val error: AppError? = nu
 class ReceiptDrafts(
     private val files: ReceiptFiles,
     private val scope: CoroutineScope,
+    /** Receipts of a refused operation being corrected: it still needs them if nothing is saved. */
+    private val owned: () -> Set<String> = { emptySet() },
     private val change: ((List<DraftReceipt>) -> List<DraftReceipt>) -> Unit
 ) {
     private val mutableState = MutableStateFlow(DraftsState())
@@ -43,12 +45,13 @@ class ReceiptDrafts(
     fun noCamera() = mutableState.update { it.copy(error = AppError.NO_CAMERA) }
 
     fun remove(receipt: DraftReceipt) {
-        files.discard(receipt)
+        if (receipt.id !in owned()) files.discard(receipt)
         change { it - receipt }
     }
 
     fun fileOf(receipt: DraftReceipt) = files.draft(receipt)
 
     /** Leaving without saving. */
-    fun discard(receipts: List<DraftReceipt>) = receipts.forEach(files::discard)
+    fun discard(receipts: List<DraftReceipt>) =
+        receipts.filterNot { it.id in owned() }.forEach(files::discard)
 }

@@ -15,7 +15,9 @@ data class Advance(
     val createdAt: Instant,
     val managerName: String,
     val amount: BigDecimal,
-    val reimbursed: BigDecimal
+    val reimbursed: BigDecimal,
+    /** Not null while the server does not know the expense: nothing can be reimbursed yet. */
+    val local: LocalState? = null
 ) {
     val remaining: BigDecimal get() = amount - reimbursed
 
@@ -74,5 +76,10 @@ data class Reimbursement(
     val authorName: String,
     val createdAt: Instant,
     val voidReason: String?,
-    val parts: List<ReimbursementPart>
+    val parts: List<ReimbursementPart>,
+    val operationId: String? = null,
+    val local: LocalState? = null
 )
+
+fun List<Reimbursement>.latestFirst(): List<Reimbursement> =
+    sortedWith(compareBy<Reimbursement>({ it.content.date }, { it.createdAt }, { it.id }).reversed())

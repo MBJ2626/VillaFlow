@@ -13,6 +13,7 @@ import io.ktor.http.headersOf
 import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -33,6 +34,7 @@ import tn.villaflow.app.domain.saveNew
 
 /** The real client against canned server answers, given in order; the last one repeats. */
 class CashRepositoriesTest {
+    private val json = Json { ignoreUnknownKeys = true }
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun postgrest(vararg answers: String, status: HttpStatusCode = HttpStatusCode.OK): Postgrest =
@@ -86,7 +88,7 @@ class CashRepositoriesTest {
                 ""","expense_id":"e","reverses_id":"x","author":{"full_name":"Karim"},""" +
                     """"expenses":{"title":"Chlore"}"""
             )
-        val read = SupabaseCashRepository(postgrest("[$row]")).movements("v").single()
+        val read = json.decodeFromString<MovementRow>(row).toDomain()
         assertEquals(BigDecimal("85.500"), read.content.amount)
         assertEquals(OperationRef(OperationType.EXPENSE, "e"), read.origin)
         assertEquals("Chlore", read.originTitle)
@@ -135,7 +137,7 @@ class CashRepositoriesTest {
                 "manager":{"full_name":"Karim"},"expenses":{"title":"Portail","expense_date":"2026-12-05"},
                 "reimbursement_allocations":[{"allocated_amount":120.001,"is_active":true},
                 {"allocated_amount":50,"is_active":false}]}"""
-        val advance = SupabaseAdvanceRepository(postgrest("[$row]")).advances("v").single()
+        val advance = json.decodeFromString<AdvanceRow>(row).toDomain()
         assertEquals(BigDecimal("189.999"), advance.remaining)
         assertEquals(AdvanceStatus.PARTIAL, advance.status)
         assertEquals(LocalDate.of(2026, 12, 5), advance.date)

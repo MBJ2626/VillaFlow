@@ -15,7 +15,6 @@ import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseContent
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.PaymentMethod
-import tn.villaflow.app.domain.RecentExpense
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.Voiding
 
@@ -40,7 +39,8 @@ internal data class ExpenseRow(
     // Absent from the answer of a write, which is the bare row.
     val author: NameRow? = null,
     val voider: NameRow? = null,
-    val attachments: List<IdRow> = emptyList()
+    val attachments: List<IdRow> = emptyList(),
+    @SerialName("client_op_id") val operationId: String? = null
 ) {
     fun toSaved() = SavedExpense(id, content(), version)
 
@@ -52,7 +52,8 @@ internal data class ExpenseRow(
         authorName = author?.fullName.orEmpty(),
         createdAt = createdAt.toInstant(),
         voiding = voidedAt?.let { Voiding(voidReason.orEmpty(), voider?.fullName.orEmpty(), it.toInstant()) },
-        receiptCount = attachments.size
+        receiptCount = attachments.size,
+        operationId = operationId
     )
 
     private fun content() = ExpenseContent(
@@ -69,7 +70,7 @@ internal data class ExpenseRow(
     companion object {
         const val COLUMNS =
             "id,category_id,title,description,amount,expense_date,funding_source,supplier,payment_method," +
-                "version,created_by,created_at,void_reason,voided_at,attachments(id)," +
+                "version,created_by,created_at,void_reason,voided_at,client_op_id,attachments(id)," +
                 "author:profiles!expenses_created_by_fkey(full_name)," +
                 "voider:profiles!expenses_voided_by_fkey(full_name)"
     }
@@ -90,19 +91,6 @@ internal fun ExpenseContent.changesFrom(old: ExpenseContent): JsonObject {
     val before = old.toJson()
     return JsonObject(toJson().filter { (key, value) -> before[key] != value })
 }
-
-@Serializable
-internal data class RecentRow(
-    val title: String,
-    val supplier: String? = null,
-    @SerialName("category_id") val categoryId: String,
-    @SerialName("created_by") val authorId: String
-) {
-    fun toDomain() = RecentExpense(title, supplier, categoryId, authorId)
-}
-
-@Serializable
-internal data class BalanceRow(@Serializable(with = AmountSerializer::class) val balance: BigDecimal)
 
 @Serializable
 internal data class CategoryRow(

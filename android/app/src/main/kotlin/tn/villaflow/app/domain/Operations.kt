@@ -1,5 +1,6 @@
 package tn.villaflow.app.domain
 
+import java.math.BigDecimal
 import java.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -36,7 +37,9 @@ data class Change(
     val actorName: String,
     val at: Instant,
     val fields: List<FieldChange>,
-    val reason: String?
+    val reason: String?,
+    /** What was entered first. Only known for a creation. */
+    val amount: BigDecimal? = null
 )
 
 /** Who cancelled, and when. Null while the operation is active. */

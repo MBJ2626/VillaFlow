@@ -57,7 +57,11 @@ class LocalReceiptFiles @Inject constructor(
         }
     }
 
-    override fun draft(receipt: DraftReceipt) = directory("drafts", cache).resolve(receipt.storedName())
+    /** A receipt whose operation waits has already moved to the uploads. */
+    override fun draft(receipt: DraftReceipt): File =
+        upload(receipt).takeIf { it.exists() } ?: directory("drafts", cache).resolve(receipt.storedName())
+
+    override fun keep(receipts: List<DraftReceipt>) = receipts.forEach { draft(it).renameTo(upload(it)) }
 
     override fun discard(receipt: DraftReceipt) {
         draft(receipt).delete()

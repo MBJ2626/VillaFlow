@@ -9,6 +9,7 @@ val AppError.message: Int
     get() =
         when (this) {
             AppError.NETWORK -> R.string.error_network
+            AppError.SERVER_UNAVAILABLE -> R.string.error_server_unavailable
             AppError.CREDENTIALS_INVALID -> R.string.error_credentials_invalid
             AppError.PASSWORD_REQUIRED -> R.string.error_password_required
             AppError.TOO_MANY_ATTEMPTS -> R.string.error_too_many_attempts

@@ -37,7 +37,7 @@ fun ExpenseDetailScreen(
         onBack = onBack,
         onEdit = onEdit,
         categories = { it.categories }
-    ) { (filed) -> Summary(filed.expense, filed.categories) }
+    ) { details -> Summary(details.operation.expense, details.operation.categories) }
 }
 
 private fun ExpenseContent.voidTexts(resources: Resources) = VoidTexts(

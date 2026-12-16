@@ -31,7 +31,9 @@ data class CashMovement(
     /** Title of that expense. */
     val originTitle: String?,
     /** Gives back what a cancelled expense or reimbursement had taken. */
-    val isReversal: Boolean
+    val isReversal: Boolean,
+    val operationId: String? = null,
+    val local: LocalState? = null
 ) {
     val isVoided: Boolean get() = voidReason != null
 

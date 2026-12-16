@@ -56,7 +56,11 @@ private val directions =
     )
 
 @Composable
-fun CashFormScreen(onClose: () -> Unit, onSaved: () -> Unit, model: CashFormViewModel = hiltViewModel()) {
+fun CashFormScreen(
+    onClose: () -> Unit,
+    onSaved: (sent: Boolean) -> Unit,
+    model: CashFormViewModel = hiltViewModel()
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val submit by model.submit.collectAsStateWithLifecycle()
     OperationFormScreen(
@@ -71,6 +75,7 @@ fun CashFormScreen(onClose: () -> Unit, onSaved: () -> Unit, model: CashFormView
         onDiscard = model::discard,
         onClose = onClose,
         onSaved = onSaved,
+        sent = state.sent,
         explained = submit.error == AppError.INSUFFICIENT_CASH && state.lacksCash
     ) { Fields(state, model) }
 }

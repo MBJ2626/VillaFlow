@@ -2,13 +2,8 @@ package tn.villaflow.app.ui
 
 import androidx.lifecycle.SavedStateHandle
 import java.math.BigDecimal
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -17,15 +12,14 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import tn.villaflow.app.FakeAuth
-import tn.villaflow.app.FakeVillas
+import tn.villaflow.app.Phone
+import tn.villaflow.app.clockAt
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.SessionState
-import tn.villaflow.app.domain.SessionStore
-import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.invitation
 import tn.villaflow.app.manager
 import tn.villaflow.app.owner
+import tn.villaflow.app.snapshot
 import tn.villaflow.app.ui.home.VillaViewModel
 import tn.villaflow.app.ui.onboarding.OnboardingViewModel
 import tn.villaflow.app.ui.settings.VillaFormViewModel
@@ -34,21 +28,22 @@ import tn.villaflow.app.villa
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcher::class)
 class VillaFormsTest {
-    private val auth = FakeAuth(true)
-    private val villas = FakeVillas()
+    private val phone = Phone()
+    private val auth = phone.auth
+    private val villas = phone.villas
 
     // 23:30 UTC on the 31st is already the next day, and the next year, in Tunis.
-    private val clock = Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneId.of("Africa/Tunis"))
+    private val clock = clockAt("2026-12-31T23:30:00Z")
 
-    private fun TestScope.session() = SessionStore(
-        auth,
-        villas,
-        CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-    )
+    private lateinit var app: Phone.App
 
-    private fun TestScope.form() = VillaFormViewModel(villas, session(), clock, SavedStateHandle())
+    private fun TestScope.open() = with(phone) { open(clock) }.also { app = it }
 
-    private fun writes() = villas.calls.filterNot { it == "myName" || it == "overview" }
+    private fun TestScope.session() = open().session
+
+    private fun TestScope.form() = VillaFormViewModel(villas, session(), app.sync, clock, SavedStateHandle())
+
+    private fun writes() = villas.calls.filterNot { it == "myName" }
 
     @Test
     fun `resending the same opening balance reuses the operation`() = runTest {
@@ -147,12 +142,11 @@ class VillaFormsTest {
 
     @Test
     fun `removing the manager reloads the members`() = runTest {
-        villas.overview = VillaOverview(listOf(owner, manager), null, hasOpeningBalance = true)
-        val model = VillaViewModel(villas, auth, session())
-        model.load()
+        phone.store.holds(snapshot(members = listOf(owner, manager)))
+        val model = VillaViewModel(villas, auth, open().villa, app.sync, app.session)
         advanceUntilIdle()
         assertEquals(manager, model.overview.value.overview?.manager)
-        villas.overview = VillaOverview(listOf(owner), null, hasOpeningBalance = true)
+        phone.store.onServer = snapshot(members = listOf(owner))
         model.removeManager(manager.userId)
         advanceUntilIdle()
         assertNull(model.overview.value.overview?.manager)

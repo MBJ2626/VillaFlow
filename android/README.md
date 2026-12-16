@@ -11,6 +11,10 @@ Application VillaFlow : Kotlin, Jetpack Compose, Material 3, Hilt, Navigation Co
 
 `SessionStore` décide de l'écran racine : connexion, prénom, choix de la villa, ou les 5 onglets.
 
+## Hors ligne
+
+Les écrans lisent une copie de la villa gardée dans Room (`data/local`). Une création sans réseau attend dans une file, envoyée par `Synchronizer` à l'écran et par `OutboxWorker` quand l'app est fermée. Détails : [ARCHITECTURE](../docs/ARCHITECTURE.md), § 8.3.
+
 ## Justificatifs
 
 Les photos sont réduites à 2 000 px et 80 % JPEG avant l'envoi. Un fichier suit trois dossiers :
@@ -55,7 +59,7 @@ adb reverse tcp:55321 tcp:55321
 ./gradlew ktlintCheck lintDebug testDebugUnitTest
 ```
 
-Trois parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`, `CashJourneyTest` recharge la caisse, rembourse des avances, annule le tout, puis compare les soldes des 50 opérations avec le compte `controle`. Ils demandent une base neuve :
+Quatre parcours passent par la base locale : `OnboardingJourneyTest` crée une villa et invite un gérant (comptes `nouveau` et `invite`), `ExpenseJourneyTest` fait ajouter, modifier puis annuler une dépense par `proprietaire` et `gerant`, `CashJourneyTest` recharge la caisse, rembourse des avances, annule le tout, puis compare les soldes des 50 opérations avec le compte `controle`. `OfflineJourneyTest` met l'émulateur en mode avion, saisit une dépense et mesure son arrivée chez l'autre membre (`adb logcat -s OfflineJourney`). Ils demandent une base neuve :
 
 ```bash
 (cd .. && supabase db reset)

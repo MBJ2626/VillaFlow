@@ -20,7 +20,7 @@
 | Affichage d'images | Coil |
 | Push | Firebase Cloud Messaging (firebase-messaging) |
 | Exports | PDF via `android.graphics.pdf.PdfDocument`, CSV écrit à la main, partage via `FileProvider` + `Intent.ACTION_SEND` |
-| Graphiques | Vico (Compose) |
+| Graphiques | Canvas Compose pour l'anneau de l'accueil (phase 5) ; Vico à réévaluer pour les rapports (phase 6) |
 | i18n | `strings.xml` (`values/` fr, `values-ar/`), `android:supportsRtl="true"`, mises en page en `start/end` |
 | Tests | JUnit, MockK, Turbine (Flow), kotlinx-coroutines-test, tests UI Compose |
 | Build / qualité | Gradle (Kotlin DSL) + version catalog, ktlint ou detekt |
@@ -35,12 +35,21 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 - Auth : login + mot de passe, deux comptes créés par le propriétaire, inscription fermée (décision du 16/12/2026, remplace l'email + code OTP).
 - Justificatifs : l'app d'appareil photo du téléphone (pas CameraX), donc aucune permission demandée. La dépense est enregistrée d'abord, le fichier part ensuite par WorkManager ; l'identifiant du justificatif, choisi par l'app, évite tout doublon si l'envoi est répété.
 - Liens de téléchargement valables une heure ; les copies locales sont effacées à la déconnexion.
-- Realtime : abonnement aux tables de la villa active.
+- Realtime : abonnement à `activity_logs`, `attachments`, `categories`, `comments`, `properties` et `property_members` de la villa active. Un signal ne transporte aucune donnée vers l'écran : il déclenche une relecture.
 - Storage : bucket privé.
 - Edge Functions : envoi des push FCM (déclenchées par webhook base de données), génération du rappel « rapport mensuel ».
 - Migrations versionnées dans le dépôt (`supabase/migrations`), tests SQL avec pgTAP (`supabase test db`).
 
-### 8.3 Environnements et livraison
+### 8.3 Copie locale et envoi (phase 5)
+
+Tous les écrans lisent `CurrentVilla` : la dernière lecture du serveur, gardée dans Room, à laquelle s'ajoutent les opérations saisies sur ce téléphone.
+
+- **Lecture :** toute la villa est relue à l'ouverture, au retour du réseau, après une écriture et à chaque signal Realtime. L'historique est lu par ajouts.
+- **Écriture :** une création part tout de suite. Sans réponse du serveur, elle entre dans la file Room avec son `client_op_id`. `Synchronizer` envoie la file quand l'app est à l'écran, `OutboxWorker` (WorkManager) quand elle est fermée.
+- **Coupure ou refus :** une panne de réseau ou de serveur arrête l'envoi, qui reprendra au même point. Un refus du serveur place l'opération dans « À corriger » et la suivante part.
+- **Déconnexion :** la copie locale est effacée. La file reste et attend la personne qui a saisi.
+
+### 8.4 Environnements et livraison
 
 - 2 projets Supabase : `dev` et `prod`.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.

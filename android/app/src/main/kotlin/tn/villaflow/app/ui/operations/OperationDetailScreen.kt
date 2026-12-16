@@ -1,6 +1,7 @@
 package tn.villaflow.app.ui.operations
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -21,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -35,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import java.math.BigDecimal
@@ -47,6 +49,7 @@ import tn.villaflow.app.domain.ChangeAction
 import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.FieldChange
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.LocalState
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.PaymentMethod
 import tn.villaflow.app.domain.PendingReceipt
@@ -83,31 +86,38 @@ fun <T> OperationDetailScreen(
     val submit by model.submit.collectAsStateWithLifecycle()
     var voiding by rememberSaveable { mutableStateOf(false) }
     var viewed by remember { mutableStateOf<Receipt?>(null) }
-    LifecycleResumeEffect(Unit) {
-        model.load()
-        onPauseOrDispose {}
-    }
     val details = state.details
     val active = details != null && isActive(details.operation)
+    // Both need the server, and an operation it already knows.
+    val canChange = active && state.online && details.local == null
+    LaunchedEffect(submit.done) { if (submit.done) voiding = false }
     TitledScreen(
         title,
         onBack,
         action = {
             if (active) {
-                IconButton(onClick = onEdit) { Icon(painterResource(R.drawable.ic_edit), editLabel) }
+                IconButton(onClick = onEdit, enabled = canChange) {
+                    Icon(painterResource(R.drawable.ic_edit), editLabel)
+                }
             }
         }
     ) {
         if (state.error != null) {
             ErrorMessage(state.error)
-            TextButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
+            TextButton(onClick = model::refresh) { Text(stringResource(R.string.retry)) }
         } else if (details == null) {
             LoadingRow()
         }
         if (details != null) {
+            Unchangeable(details.local, state.online, active)
             SectionCard { summary(details) }
             Receipts(details.receipts, state.pending, !active, model, onOpen = { viewed = it })
-            Comments(details.comments, submit.takeUnless { voiding } ?: SubmitState(), model::comment)
+            Comments(
+                details.comments,
+                submit.takeUnless { voiding } ?: SubmitState(),
+                enabled = state.online && details.local == null,
+                model::comment
+            )
             History(details.history, categories(details.operation))
             if (active) {
                 OutlinedButton(
@@ -115,6 +125,7 @@ fun <T> OperationDetailScreen(
                         model.clearError()
                         voiding = true
                     },
+                    enabled = canChange,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(texts(details.operation).action)) }
             }
@@ -128,6 +139,33 @@ fun <T> OperationDetailScreen(
     }
     viewed?.let { receipt ->
         ReceiptViewer(receipt.fileName, receipt.mimeType, { model.open(receipt) }) { viewed = null }
+    }
+}
+
+/** Why the buttons do nothing for now. */
+@Composable
+private fun Unchangeable(local: LocalState?, online: Boolean, active: Boolean) {
+    val reason =
+        when {
+            local == LocalState.WAITING -> R.string.detail_waiting
+            !online -> if (active) R.string.detail_offline else R.string.detail_offline_comment
+            else -> return
+        }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_clock),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(stringResource(reason), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -234,7 +272,12 @@ private fun PendingRow(pending: PendingReceipt) {
 }
 
 @Composable
-private fun Comments(comments: List<Comment>, submit: SubmitState, onSend: (String, () -> Unit) -> Unit) {
+private fun Comments(
+    comments: List<Comment>,
+    submit: SubmitState,
+    enabled: Boolean,
+    onSend: (String, () -> Unit) -> Unit
+) {
     var draft by rememberSaveable { mutableStateOf("") }
     SectionCard {
         SectionTitle(stringResource(R.string.comments_title))
@@ -257,7 +300,7 @@ private fun Comments(comments: List<Comment>, submit: SubmitState, onSend: (Stri
             )
             IconButton(
                 onClick = { onSend(draft) { draft = "" } },
-                enabled = draft.isNotBlank() && !submit.busy
+                enabled = enabled && draft.isNotBlank() && !submit.busy
             ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.comment_send)) }
         }
         ErrorMessage(submit.error)
@@ -266,6 +309,8 @@ private fun Comments(comments: List<Comment>, submit: SubmitState, onSend: (Stri
 
 @Composable
 private fun History(history: List<Change>, categories: List<Category>) {
+    // Arrives with the first reading after the operation.
+    if (history.isEmpty()) return
     SectionCard {
         SectionTitle(stringResource(R.string.history_title))
         history.forEach { change ->
@@ -290,7 +335,7 @@ private fun Change.sentences(categories: List<Category>): List<String> {
 }
 
 @Composable
-private fun FieldChange.sentence(categories: List<Category>): String {
+internal fun FieldChange.sentence(categories: List<Category>): String {
     if (field == OperationField.AMOUNT && old != null && new != null) {
         return stringResource(
             R.string.history_amount,

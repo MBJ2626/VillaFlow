@@ -65,6 +65,8 @@ class CashJourneyTest : JourneyTest() {
         waitFor("Enregistrer")
         type("Montant", "100,250")
         tap("Enregistrer")
+        // The form already announces the new balance before it closes.
+        waitFor("Mouvement enregistré")
         waitFor(dinars("2006.850"))
 
         tap("Ajustement")
@@ -81,7 +83,7 @@ class CashJourneyTest : JourneyTest() {
         signOut()
 
         signIn("gerant")
-        waitFor("Karim (vous)")
+        waitFor("Villa Yasmine")
         openTab("Avances")
         waitFor(dinars("257.650"))
         tap("Rembourser")

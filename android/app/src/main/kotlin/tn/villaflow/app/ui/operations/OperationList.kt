@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,9 +40,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tn.villaflow.app.R
-import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.ui.Reading
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.LoadingRow
@@ -55,40 +57,61 @@ private val listWidth = 560.dp
 @Composable
 fun RefreshableScreen(
     title: String,
-    isLoaded: Boolean,
-    loading: Boolean,
-    error: AppError?,
-    onLoad: () -> Unit,
+    reading: Reading,
+    onRefresh: () -> Unit,
+    /** Takes the place of the title. */
+    search: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    floatingAction: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit
 ) {
     Scaffold(
+        floatingActionButton = { floatingAction?.invoke() },
         topBar = {
             TopAppBar(
                 title = {
-                    Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-                }
+                    if (search == null) {
+                        Text(
+                            title,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                    } else {
+                        search()
+                    }
+                },
+                actions = actions
             )
         }
     ) { insets ->
         PullToRefreshBox(
-            isRefreshing = loading && isLoaded,
-            onRefresh = onLoad,
+            isRefreshing = reading.refreshing,
+            onRefresh = onRefresh,
             modifier = Modifier.padding(insets).fillMaxSize(),
             contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = listWidth).fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp)
+                contentPadding =
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 4.dp,
+                    // The last row must stay reachable above the button.
+                    bottom = if (floatingAction == null) 24.dp else 96.dp
+                )
             ) {
-                if (error != null) {
+                if (reading.error != null) {
                     item(key = "error") {
-                        ErrorMessage(error)
-                        TextButton(onClick = onLoad) { Text(stringResource(R.string.retry)) }
+                        ErrorMessage(reading.error)
+                        TextButton(onClick = onRefresh) { Text(stringResource(R.string.retry)) }
                     }
-                } else if (!isLoaded) {
+                } else if (!reading.loaded) {
                     item(key = "loading") { LoadingRow() }
                 }
-                if (isLoaded) content()
+                if (reading.loaded) content()
             }
         }
     }

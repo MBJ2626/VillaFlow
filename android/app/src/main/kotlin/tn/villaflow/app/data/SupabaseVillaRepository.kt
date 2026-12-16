@@ -5,7 +5,6 @@ import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
@@ -16,7 +15,6 @@ import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.ReceivedInvitation
 import tn.villaflow.app.domain.Villa
-import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.domain.VillaRepository
 
 class SupabaseVillaRepository(private val postgrest: Postgrest, private val currentUserId: () -> String?) :
@@ -61,42 +59,6 @@ class SupabaseVillaRepository(private val postgrest: Postgrest, private val curr
 
     override suspend fun receivedInvitations(): List<ReceivedInvitation> = serverCall {
         postgrest.rpc("my_invitations").decodeList<ReceivedInvitationRow>().map { it.toDomain() }
-    }
-
-    override suspend fun overview(villaId: String): VillaOverview = serverCall {
-        val members =
-            postgrest
-                .from("property_members")
-                .select(Columns.raw("user_id,role,profiles(full_name)")) {
-                    filter {
-                        eq("property_id", villaId)
-                        eq("status", "active")
-                    }
-                    order("joined_at", Order.ASCENDING)
-                }.decodeList<MembershipRow>()
-        val invitation =
-            postgrest
-                .from("invitations")
-                .select(Columns.list("email", "expires_at")) {
-                    filter {
-                        eq("property_id", villaId)
-                        eq("status", "pending")
-                        gt("expires_at", Instant.now().toString())
-                    }
-                }.decodeList<SentInvitationRow>()
-                .firstOrNull()
-        val opening =
-            postgrest
-                .from("cashbox_transactions")
-                .select(Columns.list("id")) {
-                    filter {
-                        eq("property_id", villaId)
-                        eq("type", "opening_balance")
-                        eq("status", "active")
-                    }
-                    limit(1)
-                }.decodeList<IdRow>()
-        VillaOverview(members.map { it.toDomain() }, invitation?.toDomain(), opening.isNotEmpty())
     }
 
     override suspend fun createVilla(name: String, address: String?, operationId: String) =

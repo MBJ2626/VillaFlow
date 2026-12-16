@@ -49,8 +49,6 @@
     <string name="member_you">%1$s (vous)</string>
     <string name="invitation_pending">Invitation en attente</string>
 
-    <string name="soon_home">Les dépenses du mois, la caisse et les avances s\'afficheront ici.</string>
-    <string name="soon_history">Le journal commun des opérations arrive dans une prochaine version.</string>
 
     <string name="opening_title">Argent en caisse</string>
     <string name="opening_explanation">Comptez les espèces disponibles pour la villa aujourd\'hui. Ce montant sert de point de départ. Si la caisse est vide, revenez en arrière : elle part de zéro.</string>
@@ -295,6 +293,7 @@
     </plurals>
 
     <string name="error_network">Pas de connexion. Vérifiez le réseau, puis réessayez.</string>
+    <string name="error_server_unavailable">Le serveur ne répond pas. Réessayez dans un instant.</string>
     <string name="error_credentials_invalid">Login ou mot de passe incorrect.</string>
     <string name="error_password_required">Saisissez votre mot de passe.</string>
     <string name="error_too_many_attempts">Trop d\'essais. Patientez quelques minutes.</string>
@@ -330,4 +329,82 @@
     <string name="error_file_unreadable">Ce fichier ne peut pas être lu. Choisissez une photo ou un PDF.</string>
     <string name="error_file_too_large">Ce PDF dépasse 10 Mo.</string>
     <string name="error_unknown">Une erreur inattendue s\'est produite. Réessayez dans un instant.</string>
+
+    <!-- Accueil -->
+    <string name="home_month">Dépenses de %1$s</string>
+    <plurals name="home_count">
+        <item quantity="one">%1$d dépense</item>
+        <item quantity="many">%1$d dépenses</item>
+        <item quantity="other">%1$d dépenses</item>
+    </plurals>
+    <string name="home_previous">%1$s : %2$s DT</string>
+    <string name="home_share">%1$s %2$d\u00A0%%</string>
+    <string name="percent">%1$d\u00A0%%</string>
+    <string name="home_cash">Caisse</string>
+    <string name="home_cash_low">Sous %1$s DT</string>
+    <string name="home_advances">Avances, reste dû</string>
+    <string name="home_advanced">Avancé : %1$s</string>
+    <string name="home_reimbursed">Remboursé : %1$s</string>
+    <string name="home_breakdown">Répartition du mois</string>
+    <string name="home_other_categories">Autres</string>
+    <string name="home_latest">Dernières opérations</string>
+    <string name="home_see_all">Voir tout</string>
+    <string name="home_empty">Aucune opération pour le moment. Ajoutez une première dépense.</string>
+
+    <!-- Historique -->
+    <string name="journal_all">Tout</string>
+    <string name="journal_created">Ajouts</string>
+    <string name="journal_updated">Modifs</string>
+    <string name="journal_voided">Annulations</string>
+    <string name="journal_empty">Les ajouts, modifications et annulations s\'afficheront ici.</string>
+    <string name="journal_no_match">Rien ne correspond à cette recherche.</string>
+    <string name="journal_entry_created">%1$s a ajouté « %2$s »</string>
+    <string name="journal_entry_updated">%1$s a modifié « %2$s »</string>
+    <string name="journal_entry_voided">%1$s a annulé « %2$s »</string>
+    <string name="journal_reimbursement_created">%1$s a enregistré un remboursement</string>
+    <string name="journal_reimbursement_updated">%1$s a modifié un remboursement</string>
+    <string name="journal_reimbursement_voided">%1$s a annulé un remboursement</string>
+    <plurals name="journal_advances">
+        <item quantity="one">%1$d avance</item>
+        <item quantity="many">%1$d avances</item>
+        <item quantity="other">%1$d avances</item>
+    </plurals>
+
+    <!-- Synchronisation -->
+    <string name="waiting">En attente</string>
+    <string name="saved_offline">Enregistré sur ce téléphone. L\'envoi se fera au retour du réseau.</string>
+    <string name="sync_title">Synchronisation</string>
+    <string name="sync_up_to_date">À jour</string>
+    <string name="sync_updating">Mise à jour…</string>
+    <string name="sync_waiting">%1$d en attente</string>
+    <string name="sync_stale">Pas à jour</string>
+    <string name="sync_offline">Hors ligne</string>
+    <string name="sync_offline_waiting">Hors ligne, %1$d en attente d\'envoi</string>
+    <plurals name="sync_refused">
+        <item quantity="one">%1$d à corriger</item>
+        <item quantity="many">%1$d à corriger</item>
+        <item quantity="other">%1$d à corriger</item>
+    </plurals>
+    <string name="sync_up_to_date_text">Ce téléphone affiche les dernières opérations de la villa.</string>
+    <string name="sync_updating_text">L\'app lit les dernières opérations de la villa.</string>
+    <string name="sync_waiting_text">L\'envoi est en cours.</string>
+    <string name="sync_stale_text">Le serveur ne répond pas. L\'app réessaie toute seule.</string>
+    <string name="sync_offline_text">Vous pouvez ajouter des opérations. Elles partiront au retour du réseau, dans l\'ordre de saisie. Pour modifier ou annuler, il faut une connexion.</string>
+    <string name="sync_refused_text">Ces opérations ne sont pas enregistrées et ne comptent pas dans les soldes.</string>
+    <string name="sync_read_at">Dernière mise à jour : %1$s</string>
+    <string name="sync_now">Synchroniser maintenant</string>
+    <string name="refused_title">À corriger</string>
+    <string name="refused_edit">Modifier</string>
+    <string name="refused_delete">Supprimer</string>
+    <string name="refused_delete_title">Supprimer cette saisie ?</string>
+    <string name="refused_delete_text">Elle n\'a jamais été enregistrée dans la villa. Elle disparaîtra de ce téléphone, avec ses justificatifs.</string>
+    <string name="outbox_waiting_title">En attente d\'envoi</string>
+    <string name="detail_waiting">En attente d\'envoi. Vous pourrez la modifier, la commenter ou l\'annuler une fois envoyée.</string>
+    <string name="detail_offline">Hors ligne. Pour modifier, commenter ou annuler, il faut une connexion.</string>
+    <string name="detail_offline_comment">Hors ligne. Pour commenter, il faut une connexion.</string>
+    <plurals name="sign_out_unsent">
+        <item quantity="one">%1$d opération n\'est pas encore envoyée. Elle restera sur ce téléphone et partira à votre prochaine connexion ici.</item>
+        <item quantity="many">%1$d opérations ne sont pas encore envoyées. Elles resteront sur ce téléphone et partiront à votre prochaine connexion ici.</item>
+        <item quantity="other">%1$d opérations ne sont pas encore envoyées. Elles resteront sur ce téléphone et partiront à votre prochaine connexion ici.</item>
+    </plurals>
 </resources>

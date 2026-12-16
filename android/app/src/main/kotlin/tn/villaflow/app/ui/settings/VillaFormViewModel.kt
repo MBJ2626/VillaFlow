@@ -9,6 +9,7 @@ import javax.inject.Inject
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.accountEmail
@@ -20,6 +21,7 @@ import tn.villaflow.app.ui.SubmitViewModel
 class VillaFormViewModel @Inject constructor(
     private val villas: VillaRepository,
     private val session: SessionStore,
+    private val sync: Synchronizer,
     private val clock: Clock,
     private val saved: SavedStateHandle
 ) : SubmitViewModel() {
@@ -31,13 +33,19 @@ class VillaFormViewModel @Inject constructor(
         // refuses it if the first one did arrive, instead of silently keeping the first.
         val key = "openCashbox ${amount.stripTrailingZeros().toPlainString()}"
         val operationId = saved[key] ?: UUID.randomUUID().toString().also { saved[key] = it }
-        send { villas.openCashbox(villa.id, amount, LocalDate.now(clock), operationId) }
+        send {
+            villas.openCashbox(villa.id, amount, LocalDate.now(clock), operationId)
+            sync.refresh()
+        }
     }
 
     fun invite(typedLogin: String) {
         val villa = villa() ?: return
         val email = accountEmail(typedLogin) ?: return reject(AppError.EMAIL_INVALID)
-        send { villas.invite(villa.id, email) }
+        send {
+            villas.invite(villa.id, email)
+            sync.refresh()
+        }
     }
 
     fun updateVilla(name: String, address: String, typedThreshold: String) {

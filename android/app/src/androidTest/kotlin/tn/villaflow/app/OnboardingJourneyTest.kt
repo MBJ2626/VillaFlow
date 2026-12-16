@@ -4,8 +4,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.math.BigDecimal
 import org.junit.Test
 import org.junit.runner.RunWith
+import tn.villaflow.app.domain.formatAmount
 
 /**
  * Exit criterion of phase 2, against the local backend: the owner creates the villa and invites the
@@ -41,7 +43,10 @@ class OnboardingJourneyTest : JourneyTest() {
         waitFor("Login du gérant")
         type("Login du gérant", "invite")
         tap("Envoyer l'invitation")
+        compose.waitUntilDoesNotExist(hasText("Finir la mise en place"), 15_000)
+        tapIcon("Paramètres")
         waitFor("Invitation en attente")
+        tapIcon("Retour")
         signOut()
 
         signIn("invite")
@@ -50,10 +55,13 @@ class OnboardingJourneyTest : JourneyTest() {
         tap("Continuer")
         waitFor("Benja vous invite comme gérant.")
         tap("Rejoindre Villa Les Oliviers")
-        waitFor("Karim (vous)")
-        compose.onNodeWithText("Villa Les Oliviers").assertExists()
-        compose.onNodeWithText("Benja").assertExists()
+        waitFor("Villa Les Oliviers")
+        waitFor("${formatAmount(BigDecimal("1500.500"))} DT")
         compose.onNodeWithText("Finir la mise en place").assertDoesNotExist()
+        tapIcon("Paramètres")
+        waitFor("Karim (vous)")
+        compose.onNodeWithText("Benja").assertExists()
+        tapIcon("Retour")
         signOut()
     }
 }

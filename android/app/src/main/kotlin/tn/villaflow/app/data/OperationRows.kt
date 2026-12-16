@@ -1,16 +1,21 @@
 package tn.villaflow.app.data
 
+import java.math.BigDecimal
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import tn.villaflow.app.domain.AMOUNT_DECIMALS
 import tn.villaflow.app.domain.Change
 import tn.villaflow.app.domain.ChangeAction
 import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.FieldChange
+import tn.villaflow.app.domain.LoggedChange
 import tn.villaflow.app.domain.OperationField
+import tn.villaflow.app.domain.OperationRef
+import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Receipt
 
 @Serializable
@@ -18,8 +23,14 @@ internal data class ReceiptRow(
     val id: String,
     @SerialName("file_name") val fileName: String,
     @SerialName("mime_type") val mimeType: String,
-    @SerialName("storage_path") val path: String
+    @SerialName("storage_path") val path: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("expense_id") val expenseId: String? = null,
+    @SerialName("cashbox_transaction_id") val movementId: String? = null,
+    @SerialName("reimbursement_id") val reimbursementId: String? = null
 ) {
+    val operationId: String? get() = expenseId ?: movementId ?: reimbursementId
+
     fun toDomain() = Receipt(id, fileName, mimeType, path)
 }
 
@@ -27,6 +38,7 @@ internal data class ReceiptRow(
 internal data class CommentRow(
     val id: String,
     val body: String,
+    @SerialName("entity_id") val operationId: String,
     @SerialName("created_at") val createdAt: String,
     val profiles: NameRow
 ) {
@@ -35,6 +47,9 @@ internal data class CommentRow(
 
 @Serializable
 internal data class ChangeRow(
+    val id: String,
+    @SerialName("entity_type") val type: String,
+    @SerialName("entity_id") val operationId: String,
     val action: String,
     @SerialName("old_values") val old: JsonObject? = null,
     @SerialName("new_values") val new: JsonObject? = null,
@@ -42,7 +57,13 @@ internal data class ChangeRow(
     @SerialName("created_at") val createdAt: String,
     val profiles: NameRow
 ) {
-    fun toDomain(): Change {
+    fun toDomain() = LoggedChange(
+        id,
+        OperationRef(OperationType.entries.first { it.code == type }, operationId),
+        change()
+    )
+
+    private fun change(): Change {
         val action = ChangeAction.entries.first { it.code == this.action }
         val fields =
             if (action == ChangeAction.UPDATE) {
@@ -52,7 +73,15 @@ internal data class ChangeRow(
             } else {
                 emptyList()
             }
-        return Change(action, profiles.fullName, createdAt.toInstant(), fields, reason)
+        val amount = new?.get("amount").text().takeIf { action == ChangeAction.CREATE }
+        return Change(
+            action,
+            profiles.fullName,
+            createdAt.toInstant(),
+            fields,
+            reason,
+            amount?.let { BigDecimal(it).setScale(AMOUNT_DECIMALS) }
+        )
     }
 
     private fun JsonElement?.text() = this?.jsonPrimitive?.contentOrNull

@@ -68,6 +68,7 @@ import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.byDay
 import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.total
+import tn.villaflow.app.ui.Reading
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
@@ -77,6 +78,7 @@ import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.MonthMenu
 import tn.villaflow.app.ui.relativeTo
+import tn.villaflow.app.ui.sync.WaitingBadge
 
 private val listWidth = 560.dp
 
@@ -101,10 +103,11 @@ fun ExpenseListScreen(
     model: ExpenseListViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val reading by model.reading.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
     var choosingCategory by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
-        model.load()
+        model.onShown()
         onPauseOrDispose {}
     }
     Scaffold(
@@ -147,12 +150,12 @@ fun ExpenseListScreen(
         }
     ) { insets ->
         PullToRefreshBox(
-            isRefreshing = state.loading && state.expenses != null,
-            onRefresh = model::load,
+            isRefreshing = reading.refreshing,
+            onRefresh = model::refresh,
             modifier = Modifier.padding(insets).fillMaxSize(),
             contentAlignment = Alignment.TopCenter
         ) {
-            ExpenseList(state, model, onOpen)
+            ExpenseList(state, reading, model, onOpen)
         }
     }
     if (choosingCategory) {
@@ -169,7 +172,12 @@ fun ExpenseListScreen(
 }
 
 @Composable
-private fun ExpenseList(state: ExpenseListState, model: ExpenseListViewModel, onOpen: (String) -> Unit) {
+private fun ExpenseList(
+    state: ExpenseListState,
+    reading: Reading,
+    model: ExpenseListViewModel,
+    onOpen: (String) -> Unit
+) {
     val days = remember(state.visible) { state.visible.byDay() }
     LazyColumn(
         modifier = Modifier.widthIn(max = listWidth).fillMaxSize(),
@@ -178,10 +186,10 @@ private fun ExpenseList(state: ExpenseListState, model: ExpenseListViewModel, on
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(key = "filters") { Filters(state, model) }
-        if (state.error != null) {
+        if (reading.error != null) {
             item(key = "error") {
-                ErrorMessage(state.error)
-                TextButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
+                ErrorMessage(reading.error)
+                TextButton(onClick = model::refresh) { Text(stringResource(R.string.retry)) }
             }
         } else if (state.expenses == null) {
             item(key = "loading") { LoadingRow() }
@@ -213,7 +221,7 @@ private fun ExpenseList(state: ExpenseListState, model: ExpenseListViewModel, on
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+fun SearchField(query: String, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     TextField(
@@ -367,6 +375,7 @@ private fun ExpenseRow(expense: Expense, categories: List<Category>, onClick: ()
                 color = if (voiding == null) MaterialTheme.colorScheme.onSurface else muted,
                 textDecoration = if (voiding == null) null else TextDecoration.LineThrough
             )
+            WaitingBadge(expense.local)
             if (expense.receiptCount > 0) {
                 val receipts =
                     pluralStringResource(R.plurals.receipt_count, expense.receiptCount, expense.receiptCount)

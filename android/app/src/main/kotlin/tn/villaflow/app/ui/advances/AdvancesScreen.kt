@@ -51,6 +51,7 @@ import tn.villaflow.app.ui.operations.OperationRow
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
 import tn.villaflow.app.ui.relativeTo
+import tn.villaflow.app.ui.sync.WaitingBadge
 import tn.villaflow.app.ui.theme.Tones
 
 private enum class AdvanceTab(@param:StringRes val label: Int, @param:StringRes val empty: Int) {
@@ -67,17 +68,16 @@ fun AdvancesScreen(
     model: AdvancesViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val reading by model.reading.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(AdvanceTab.OPEN) }
     LifecycleResumeEffect(Unit) {
-        model.load()
+        model.onShown()
         onPauseOrDispose {}
     }
     RefreshableScreen(
         stringResource(R.string.advances_title),
-        isLoaded = state.advances != null,
-        loading = state.loading,
-        error = state.error,
-        onLoad = model::load
+        reading,
+        model::refresh
     ) {
         if (state.advances.isNullOrEmpty() && state.reimbursements.isEmpty()) {
             item(key = "none") {
@@ -88,7 +88,7 @@ fun AdvancesScreen(
         item(key = "totals") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Totals(state.totals, state.creditor)
-                if (state.open.isNotEmpty()) ReimburseButton(onReimburse)
+                if (state.canReimburse) ReimburseButton(onReimburse)
             }
         }
         item(key = "tabs") { Tabs(tab, state) { tab = it } }
@@ -229,7 +229,10 @@ private fun AdvanceRow(advance: Advance, state: AdvancesState, onClick: () -> Un
         details = listOfNotNull(meta, advance.managerName.takeIf { state.severalManagers }),
         amount = formatAmount(advance.remaining),
         onClick = onClick
-    ) { StatusBadge(advance.status) }
+    ) {
+        StatusBadge(advance.status)
+        WaitingBadge(advance.local)
+    }
 }
 
 @Composable
@@ -278,5 +281,8 @@ private fun ReimbursementRow(reimbursement: Reimbursement, state: AdvancesState,
         amount = formatAmount(content.amount),
         onClick = onClick,
         voided = reason != null
-    ) { SourceBadge(content.source) }
+    ) {
+        SourceBadge(content.source)
+        WaitingBadge(reimbursement.local)
+    }
 }

@@ -41,7 +41,7 @@ class ExpenseJourneyTest : JourneyTest() {
         signOut()
 
         signIn("gerant")
-        waitFor("Karim (vous)")
+        waitFor("Villa Yasmine")
         openTab("Dépenses")
         waitFor(title)
         compose.onNodeWithText(title).performClick()

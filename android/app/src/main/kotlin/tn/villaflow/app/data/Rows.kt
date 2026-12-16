@@ -33,6 +33,9 @@ internal data class NameRow(@SerialName("full_name") val fullName: String)
 internal data class IdRow(val id: String)
 
 @Serializable
+internal data class OperationIdRow(@SerialName("client_op_id") val operationId: String? = null)
+
+@Serializable
 internal data class VillaRow(
     val id: String,
     val name: String,
@@ -49,7 +52,8 @@ internal data class MembershipRow(
     @SerialName("user_id") val userId: String,
     val role: String,
     val profiles: NameRow,
-    val properties: VillaRow? = null
+    val properties: VillaRow? = null,
+    @SerialName("joined_at") val joinedAt: String? = null
 ) {
     fun toDomain() = Member(userId, profiles.fullName, if (role == "owner") Role.OWNER else Role.MANAGER)
 }

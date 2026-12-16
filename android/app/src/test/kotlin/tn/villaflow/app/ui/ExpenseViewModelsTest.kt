@@ -1,86 +1,81 @@
 package tn.villaflow.app.ui
 
 import androidx.lifecycle.SavedStateHandle
-import java.math.BigDecimal
-import java.time.Clock
-import java.time.Instant
-import java.time.YearMonth
-import java.time.ZoneId
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import tn.villaflow.app.FakeAuth
 import tn.villaflow.app.FakeCategories
-import tn.villaflow.app.FakeExpenses
-import tn.villaflow.app.FakeOperations
-import tn.villaflow.app.FakeReceipts
-import tn.villaflow.app.FakeVillas
+import tn.villaflow.app.FakeComments
+import tn.villaflow.app.Phone
+import tn.villaflow.app.clockAt
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.Category
+import tn.villaflow.app.domain.DraftReceipt
+import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
-import tn.villaflow.app.domain.RecentExpense
-import tn.villaflow.app.domain.SessionStore
-import tn.villaflow.app.domain.VillaOverview
+import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.expense
 import tn.villaflow.app.manager
+import tn.villaflow.app.movement
+import tn.villaflow.app.newExpense
 import tn.villaflow.app.owner
+import tn.villaflow.app.queued
+import tn.villaflow.app.snapshot
 import tn.villaflow.app.ui.categories.CategoriesViewModel
 import tn.villaflow.app.ui.expenses.ExpenseDetailViewModel
 import tn.villaflow.app.ui.expenses.ExpenseFormViewModel
 import tn.villaflow.app.ui.expenses.ExpenseListViewModel
+import tn.villaflow.app.ui.operations.RefusedEdit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcher::class)
 class ExpenseViewModelsTest {
-    private val villas = FakeVillas().apply { overview = VillaOverview(listOf(owner, manager), null, true) }
-    private val expenses =
-        FakeExpenses().apply {
-            recent =
-                listOf(
-                    RecentExpense("Jardinier", "Ali", "garden", manager.userId),
-                    RecentExpense("Chlore", null, "pool", owner.userId),
-                    RecentExpense("Jardinier", "Ali", "garden", owner.userId)
-                )
-        }
-    private val categories =
-        FakeCategories(
-            listOf(
-                Category("pool", "Piscine", null, 1, true),
-                Category("garden", "Jardin", null, 2, true),
-                Category("old", "Ancienne", null, 3, false),
-                Category("power", "Électricité", null, 4, true)
-            )
+    private val recent =
+        listOf(
+            expense("3", "Jardinier", categoryId = "garden", supplier = "Ali", author = manager),
+            expense("2", "Chlore", categoryId = "pool", author = owner),
+            expense("1", "Jardinier", categoryId = "garden", supplier = "Ali", author = owner)
         )
-    private val operations = FakeOperations()
-    private val receipts = FakeReceipts()
+    private val all =
+        listOf(
+            Category("pool", "Piscine", null, 1, true),
+            Category("garden", "Jardin", null, 2, true),
+            Category("old", "Ancienne", null, 3, false),
+            Category("power", "Électricité", null, 4, true)
+        )
+    private val phone = Phone()
+    private val store = phone.store.apply { holds(villaWith(recent, "185.5")) }
+    private val expenses = phone.expenses
+    private val receipts = phone.receipts
+    private val categories = FakeCategories(store)
+    private val comments = FakeComments()
     private val saved = SavedStateHandle()
-    private val clock = Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneId.of("Africa/Tunis"))
+    private val clock = clockAt("2026-12-31T23:30:00Z")
 
-    private fun TestScope.session() = SessionStore(
-        FakeAuth(true),
-        villas,
-        CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-    )
+    private lateinit var app: Phone.App
+
+    private fun TestScope.open() = with(phone) { open(clock) }.also { app = it }
+
+    private fun villaWith(expenses: List<Expense>, balance: String) =
+        snapshot(categories = all, expenses = expenses, movements = listOf(movement("m", balance)))
 
     private fun TestScope.form(expenseId: String? = null): ExpenseFormViewModel {
         if (expenseId != null) saved[ExpenseFormViewModel.EXPENSE_ID] = expenseId
+        open()
         return ExpenseFormViewModel(
             expenses,
-            categories,
-            villas,
+            app.villa,
+            app.sync,
             receipts,
             receipts,
-            session(),
+            app.session,
             clock,
             saved
         ).also { advanceUntilIdle() }
@@ -127,10 +122,11 @@ class ExpenseViewModelsTest {
         expenses.failure = AppError.NETWORK
         form.submit()
         advanceUntilIdle()
-        assertTrue(receipts.queued.isEmpty())
-        form.submit()
-        advanceUntilIdle()
         assertTrue(form.submit.value.done)
+        assertFalse(form.state.value.sent)
+        assertTrue(receipts.queued.isEmpty())
+        assertEquals(listOf("a", "b"), receipts.kept)
+        app.sync.synchronize()
         assertEquals(listOf("EXPENSE new a", "EXPENSE new b"), receipts.queued)
         assertEquals(1, expenses.calls.toSet().size, "both attempts carry the same operation id")
     }
@@ -168,7 +164,7 @@ class ExpenseViewModelsTest {
         assertFalse(form.state.value.lacksCash)
 
         form.edit { copy(source = FundingSource.CASHBOX, amount = "100") }
-        expenses.balance = BigDecimal("20.000")
+        store.onServer = villaWith(recent, "20")
         expenses.failure = AppError.INSUFFICIENT_CASH
         form.submit()
         advanceUntilIdle()
@@ -179,8 +175,7 @@ class ExpenseViewModelsTest {
     @Test
     fun `editing keeps a deactivated category and what the expense already took from the cashbox`() =
         runTest {
-            expenses.stored = listOf(expense("e", amount = "100", categoryId = "old"))
-            expenses.balance = BigDecimal("10.000")
+            store.holds(villaWith(listOf(expense("e", amount = "100", categoryId = "old")), "10"))
             val form = form("e")
             assertEquals("100,000", form.state.value.form.amount)
             assertTrue(form.state.value.choices!!.categories.any { it.id == "old" })
@@ -193,10 +188,10 @@ class ExpenseViewModelsTest {
 
     @Test
     fun `a conflict shows the other member's version instead of overwriting it`() = runTest {
-        expenses.stored = listOf(expense("e", amount = "100"))
+        store.holds(villaWith(listOf(expense("e", amount = "100")), "185.5"))
         val form = form("e")
         form.edit { copy(amount = "110") }
-        expenses.stored = listOf(expense("e", amount = "130", version = 2))
+        store.onServer = villaWith(listOf(expense("e", amount = "130", version = 2)), "185.5")
         expenses.failure = AppError.VERSION_CONFLICT
         form.submit()
         advanceUntilIdle()
@@ -209,58 +204,88 @@ class ExpenseViewModelsTest {
     }
 
     @Test
-    fun `changing the month drops the old list, filters do not call the server`() = runTest {
-        expenses.stored = listOf(expense("1", title = "Jardinier"), expense("2", title = "Peinture"))
-        val list = ExpenseListViewModel(expenses, categories, session(), clock)
-        list.load()
+    fun `the month and the filters choose among what the phone holds`() = runTest {
+        store.holds(villaWith(listOf(expense("1", "Jardinier"), expense("2", "Peinture")), "185.5"))
+        val list = ExpenseListViewModel(open().villa, app.sync, clock)
         advanceUntilIdle()
+        assertEquals(emptyList<String>(), list.state.value.visible.map { it.id }, "January is empty")
+        list.show(null)
+        assertEquals(2, list.state.value.visible.size)
         list.filter { copy(query = "jard") }
         assertEquals(listOf("1"), list.state.value.visible.map { it.id })
-        list.show(null)
-        assertNull(list.state.value.expenses)
+        assertEquals(0, store.reads)
+    }
+
+    @Test
+    fun `a refused expense is corrected in place, and its removed receipt goes once it is saved`() = runTest {
+        val kept = DraftReceipt("kept", "kept.jpg", "image/jpeg")
+        val removed = DraftReceipt("removed", "removed.jpg", "image/jpeg")
+        val refused = newExpense("op", "500", receipts = listOf(kept, removed))
+        store.queue.value = listOf(queued(refused, QueueState.REFUSED, error = AppError.INSUFFICIENT_CASH))
+        saved[RefusedEdit.QUEUED_ID] = "op"
+        val form = form()
+        assertEquals("500", form.state.value.form.amount)
+        form.drafts.remove(removed)
+        assertTrue(receipts.discarded.isEmpty())
+        form.edit { copy(amount = "50") }
+        form.submit()
         advanceUntilIdle()
-        assertEquals(listOf("expenses ${YearMonth.of(2027, 1)}", "expenses null"), expenses.calls)
+        assertTrue(form.submit.value.done)
+        assertEquals("create op 50.000 CASHBOX op", expenses.calls.single())
+        assertEquals(listOf("removed"), receipts.discarded)
+        app.sync.synchronize()
+        assertTrue(store.queue.value.isEmpty())
     }
 
     @Test
     fun `cancelling needs a reason, and a comment is never posted twice`() = runTest {
-        expenses.stored = listOf(expense("e"))
+        store.holds(villaWith(listOf(expense("e")), "185.5"))
         saved[ExpenseFormViewModel.EXPENSE_ID] = "e"
         val detail =
-            ExpenseDetailViewModel(expenses, categories, operations, receipts, receipts, session(), saved)
+            ExpenseDetailViewModel(
+                expenses,
+                open().villa,
+                comments,
+                receipts,
+                receipts,
+                app.sync,
+                app.session,
+                saved
+            )
+        advanceUntilIdle()
         detail.void(" ")
         assertEquals(AppError.REASON_REQUIRED, detail.submit.value.error)
         detail.void(" Doublon ")
         advanceUntilIdle()
         assertEquals("void e Doublon", expenses.calls.last())
 
-        operations.failure = AppError.NETWORK
+        comments.failure = AppError.NETWORK
         detail.comment("Merci") {}
         advanceUntilIdle()
         detail.comment("Merci") {}
         advanceUntilIdle()
-        val (first, second) = operations.calls
+        val (first, second) = comments.calls
         assertEquals(first, second)
     }
 
     @Test
     fun `moving a category skips the deactivated ones`() = runTest {
-        val model = CategoriesViewModel(categories, villas, session())
+        val model = CategoriesViewModel(categories, phone.villas, open().villa, app.sync, app.session)
         advanceUntilIdle()
-        model.move(categories.all.last(), -1)
+        model.move(all.last(), -1)
         advanceUntilIdle()
         assertEquals(
             listOf("pool", "power", "garden"),
             model.state.value.categories?.filter { it.isActive }?.map { it.id }
         )
-        model.move(categories.all.first(), -1)
+        model.move(all.first(), -1)
         advanceUntilIdle()
         assertEquals("pool", model.state.value.categories?.first()?.id)
     }
 
     @Test
     fun `a new category goes last and needs a name`() = runTest {
-        val model = CategoriesViewModel(categories, villas, session())
+        val model = CategoriesViewModel(categories, phone.villas, open().villa, app.sync, app.session)
         advanceUntilIdle()
         model.save(null, "  ", "other") {}
         assertEquals(AppError.NAME_REQUIRED, model.submit.value.error)

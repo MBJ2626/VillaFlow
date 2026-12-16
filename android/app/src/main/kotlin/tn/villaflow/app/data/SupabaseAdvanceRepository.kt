@@ -2,7 +2,6 @@ package tn.villaflow.app.data
 
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
 import java.math.BigDecimal
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -11,7 +10,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import tn.villaflow.app.domain.Advance
 import tn.villaflow.app.domain.AdvanceRepository
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
@@ -19,37 +17,7 @@ import tn.villaflow.app.domain.Reimbursement
 import tn.villaflow.app.domain.ReimbursementContent
 
 class SupabaseAdvanceRepository(private val postgrest: Postgrest) : AdvanceRepository {
-    override suspend fun advances(villaId: String): List<Advance> = serverCall {
-        readAll { rows ->
-            postgrest
-                .from("personal_advances")
-                .select(Columns.raw(AdvanceRow.COLUMNS)) {
-                    filter {
-                        eq("property_id", villaId)
-                        eq("status", "active")
-                    }
-                    order("created_at", Order.ASCENDING)
-                    order("id", Order.ASCENDING)
-                    range(rows)
-                }.decodeList<AdvanceRow>()
-        }.map { it.toDomain() }
-    }
-
-    override suspend fun reimbursements(villaId: String): List<Reimbursement> = serverCall {
-        readAll { rows ->
-            postgrest
-                .from("reimbursements")
-                .select(Columns.raw(ReimbursementRow.COLUMNS)) {
-                    filter { eq("property_id", villaId) }
-                    order("payment_date", Order.DESCENDING)
-                    order("created_at", Order.DESCENDING)
-                    order("id", Order.DESCENDING)
-                    range(rows)
-                }.decodeList<ReimbursementRow>()
-        }.map { it.toDomain() }
-    }
-
-    override suspend fun reimbursement(id: String): Reimbursement = serverCall {
+    private suspend fun reimbursement(id: String): Reimbursement = serverCall {
         postgrest
             .from("reimbursements")
             .select(Columns.raw(ReimbursementRow.COLUMNS)) { filter { eq("id", id) } }
