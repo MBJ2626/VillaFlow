@@ -1,0 +1,149 @@
+# VillaFlow — Feuille de route
+
+> Extrait du cahier des charges v1.2 ([source](VillaFlow_Cahier_des_charges_et_Roadmap_v1.2.md)). En cas de divergence, **le cahier v1.2 fait foi** jusqu'à ce qu'une décision documentée le modifie.
+
+## Avancement
+
+| Phase | Statut | Notes |
+|---|---|---|
+| 0 — Cadrage final | 🟡 En cours | Dépôt et docs initialisés ; reste : validation du cahier v1.2 et maquettes (Benja) |
+| 1 — Socle backend | ⚪ À faire | |
+| 2 — Socle Android | ⚪ À faire | |
+| 3 — Dépenses et justificatifs | ⚪ À faire | |
+| 4 — Caisse, avances, remboursements | ⚪ À faire | |
+| 5 — Dashboard, temps réel, hors ligne | ⚪ À faire | |
+| 6 — Notifications, rapports | ⚪ À faire | |
+| 7 — Qualité et pilote | ⚪ À faire | |
+
+### Phase 0 — check-list de sortie
+
+- [ ] Cahier v1.2 validé par Benja
+- [ ] Maquettes basse fidélité des 5 onglets + 3 formulaires déposées dans `docs/mockups/`
+- [x] Dépôt GitHub créé, structure `/android`, `/supabase`, `/docs`
+- [x] Cahier découpé en `PRODUCT_SPEC.md`, `DATABASE.md`, `SECURITY.md`, `ROADMAP.md`, `TEST_PLAN.md` (+ `ARCHITECTURE.md`)
+- [x] `CLAUDE.md` pour les sessions Claude Code
+- [ ] Aucune question ouverte sur les règles §4
+
+Mettre à jour ce tableau à la fin de chaque phase.
+
+## 10. Feuille de route détaillée
+
+Estimations en **jours de développement effectif** pour un développeur assisté par Claude Code. Total MVP : **34 à 41 jours**.
+
+### Phase 0 — Cadrage final (2 j)
+
+| Tâche | Livrable |
+|---|---|
+| Valider ce cahier v1.2 | Cahier signé |
+| Maquettes basse fidélité des 5 onglets + 3 formulaires | Maquettes (Figma ou papier photographié) |
+| Créer le dépôt GitHub, la structure `/android`, `/supabase`, `/docs` | Dépôt initialisé |
+| Découper ce cahier en `PRODUCT_SPEC.md`, `DATABASE.md`, `SECURITY.md`, `ROADMAP.md`, `TEST_PLAN.md` | Docs dans le dépôt |
+
+**Critère de sortie :** maquettes validées, dépôt prêt, aucune question ouverte sur les règles §4.
+
+### Phase 1 — Socle backend (5 à 6 j)
+
+| Tâche | Détail |
+|---|---|
+| Projets Supabase dev/prod | Variables d'environnement documentées |
+| Migrations | Toutes les tables §7, contraintes, index, vues |
+| RLS + Storage | Politiques par appartenance, bucket privé |
+| Fonctions RPC | Les 10 fonctions §7 avec idempotence et verrou par villa |
+| Triggers d'historique | `activity_logs` alimenté automatiquement |
+| Données de test | Script seed : 1 villa, 2 membres, catégories, 30 opérations |
+| Tests pgTAP | Scénarios 1 à 13 du §11 côté base |
+
+**Critère de sortie :** tous les tests pgTAP passent ; un utilisateur d'une autre villa ne voit rien ; aucune écriture directe possible dans les tables financières.
+
+### Phase 2 — Socle Android (4 à 5 j)
+
+| Tâche | Détail |
+|---|---|
+| Projet Android | Gradle Kotlin DSL, Compose, Hilt, Navigation Compose, thème Material 3, `strings.xml` fr, client supabase-kt |
+| Auth | Écran email + code, persistance de session |
+| Onboarding | Création de villa, solde initial de caisse, invitation du gérant, acceptation |
+| Navigation | 5 onglets vides, paramètres, déconnexion |
+| CI | Analyse + tests + build APK sur chaque push |
+
+**Critère de sortie :** le propriétaire crée la villa et invite le gérant ; le gérant installe l'APK, se connecte et voit la même villa.
+
+### Phase 3 — Dépenses et justificatifs (5 à 6 j)
+
+| Tâche | Détail |
+|---|---|
+| Formulaire dépense | Champs §5.2, 3 sources, suggestions, solde de caisse affiché |
+| Liste des dépenses | Groupée par jour, filtres catégorie / source / période, recherche |
+| Détail | Toutes les infos, justificatifs, commentaires, historique de l'opération |
+| Justificatifs | Prise de photo, galerie, PDF, compression, upload en arrière-plan, visionneuse |
+| Modification / annulation | Règles §4.5, gestion du conflit de version |
+| Catégories | Écran de gestion selon le réglage |
+
+**Critère de sortie :** saisie d'une dépense avec photo en moins d'une minute sur un vrai téléphone ; les deux utilisateurs voient la même liste.
+
+### Phase 4 — Caisse, avances, remboursements (5 à 6 j)
+
+| Tâche | Détail |
+|---|---|
+| Écran Caisse | Solde, totaux, historique avec solde courant, actions |
+| Refus solde négatif | Message + proposition de basculer en avance perso |
+| Écran Avances | Totaux, liste avec statut, reste dû |
+| Formulaire remboursement | Montant, source, affectation automatique modifiable |
+| Annulations | Mouvements et remboursements, contre-écritures visibles |
+| Tests unitaires Kotlin | Calculs de soldes et d'affectation côté app (JUnit) |
+
+**Critère de sortie :** sur un jeu de 50 opérations mixtes, solde de caisse et reste dû identiques entre l'app, la base et un calcul manuel.
+
+### Phase 5 — Tableau de bord, temps réel, hors ligne (5 à 6 j)
+
+| Tâche | Détail |
+|---|---|
+| Accueil | Indicateurs §5.1, graphique par catégorie, dernières opérations |
+| Realtime | Abonnements supabase-kt, rafraîchissement des Flow, reconnexion |
+| Cache Room | Lecture hors ligne des données récentes |
+| File de création | Table Room + WorkManager, `client_op_id`, statuts pending / synced / error, envoi ordonné |
+| Écran « À corriger » | Opérations refusées, raison, action proposée |
+| Indicateur de sync | Barre d'état discrète |
+| Historique | Journal commun, filtres, rendu neutre |
+
+**Critère de sortie :** une dépense saisie en mode avion apparaît chez l'autre utilisateur une seule fois après reconnexion, en moins de 5 s.
+
+### Phase 6 — Notifications, commentaires, rapports (4 à 5 j)
+
+| Tâche | Détail |
+|---|---|
+| FCM | Projet Firebase, `FirebaseMessagingService`, permission `POST_NOTIFICATIONS` (Android 13+), Edge Function d'envoi |
+| Centre de notifications | Liste, non lus, préférences par type |
+| Commentaires | Fil par opération, notification à l'autre membre |
+| Rapports | Écran filtres + totaux |
+| Exports | CSV (Excel FR) et PDF mensuel, partage Android |
+| Rappel mensuel | Le 1er du mois à 9 h (Tunis) |
+
+**Critère de sortie :** chaque événement du §5.9 déclenche la bonne notification chez le bon destinataire ; l'export CSV s'ouvre correctement dans Excel.
+
+### Phase 7 — Qualité et pilote (4 à 5 j)
+
+| Tâche | Détail |
+|---|---|
+| Tests d'intégration | Parcours critiques automatisés (tests UI Compose) sur émulateur |
+| Tests réels | 2 téléphones Android (un récent, un d'entrée de gamme), réseau 3G / coupures |
+| Sécurité | Revue RLS, tentative d'accès inter-villas, membre retiré |
+| Sauvegarde | Sauvegarde + restauration testée sur `prod` |
+| Publication | Signature, piste de test interne Google Play |
+| Pilote | 2 semaines d'usage réel, journal des retours |
+
+**Critère de sortie :** les 18 scénarios du §11 passent, aucun bug bloquant, pilote lancé.
+
+### Récapitulatif
+
+| Phase | Durée | Cumul |
+|---|---:|---:|
+| 0 — Cadrage final | 2 j | 2 j |
+| 1 — Socle backend | 5–6 j | 7–8 j |
+| 2 — Socle Android | 4–5 j | 11–13 j |
+| 3 — Dépenses et justificatifs | 5–6 j | 16–19 j |
+| 4 — Caisse, avances, remboursements | 5–6 j | 21–25 j |
+| 5 — Dashboard, temps réel, hors ligne | 5–6 j | 26–31 j |
+| 6 — Notifications, rapports | 4–5 j | 30–36 j |
+| 7 — Qualité et pilote | 4–5 j | **34–41 j** |
+
+Prévoir **+20 %** de marge si le développement se fait à temps partiel. Points de risque : hors ligne (phase 5) et rendu PDF (phase 6).

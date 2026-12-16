@@ -1,0 +1,61 @@
+# VillaFlow — Sécurité et permissions
+
+> Extrait du cahier des charges v1.2 ([source](VillaFlow_Cahier_des_charges_et_Roadmap_v1.2.md)). En cas de divergence, **le cahier v1.2 fait foi** jusqu'à ce qu'une décision documentée le modifie.
+
+## Matrice des permissions
+
+| Action | Propriétaire | Gérant |
+|---|:---:|:---:|
+| Voir toutes les opérations et justificatifs | Oui | Oui |
+| Ajouter une dépense | Oui | Oui |
+| Modifier une opération (avec historique) | Oui | Oui |
+| Annuler une opération (avec motif) | Oui | Oui |
+| Ajouter un justificatif / commentaire | Oui | Oui |
+| Enregistrer un mouvement de caisse | Oui | Oui |
+| Enregistrer un remboursement | Oui | Oui |
+| Consulter soldes, avances, rapports | Oui | Oui |
+| Exporter PDF / CSV | Oui | Oui |
+| Gérer les catégories | Oui | Si `manager_can_manage_categories` = vrai (défaut) |
+| Paramètres de la villa (nom, seuil caisse faible, réglages) | Oui | Non |
+| Inviter / retirer un membre | Oui | Non |
+
+Toutes les permissions sont appliquées **côté serveur** (RLS + fonctions RPC). L'interface ne fait que refléter ces droits.
+
+## Membres
+
+- Une villa a **un propriétaire** et, au MVP, **au plus un gérant actif** (contrainte en base, levable plus tard).
+- Un membre retiré perd l'accès immédiatement (statut `removed`, sessions révoquées). Ses opérations passées restent visibles avec son nom.
+
+
+## Mise en œuvre côté serveur
+
+
+- RLS activée sur toutes les tables : `select` autorisé aux membres actifs de la villa ; `insert/update/delete` **refusés** sur les tables financières (écriture via RPC `security definer` uniquement).
+- Storage : bucket privé `attachments/{property_id}/…`, politiques basées sur l'appartenance.
+- Edge Functions avec la clé de service uniquement côté serveur ; aucune clé sensible dans l'APK.
+- Révocation : retrait d'un membre ⇒ statut `removed`, RLS le bloque immédiatement, tokens FCM supprimés.
+- Sauvegardes quotidiennes + procédure de restauration testée avant lancement (offre Supabase à vérifier au moment du lancement ; le plan gratuit met les projets inactifs en pause et n'inclut pas de sauvegardes).
+
+## Philosophie (règle produit qui a valeur de règle de sécurité)
+
+Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
+
+## Secrets et configuration
+
+| Secret | Où il vit | Jamais dans |
+|---|---|---|
+| Clé `service_role` Supabase | Secrets des Edge Functions, secrets GitHub Actions | APK, dépôt, `local.properties` partagé |
+| URL + clé `anon` Supabase | `android/local.properties` (non versionné) → `BuildConfig` | Code source en dur |
+| `google-services.json` (Firebase) | Poste du développeur + secret CI | Dépôt |
+| Keystore de signature | Poste du propriétaire + secret CI (base64) | Dépôt |
+
+La clé `anon` n'est pas un secret au sens strict (elle est dans l'APK), d'où l'exigence absolue de RLS sur **toutes** les tables.
+
+## Vérifications avant pilote (phase 7)
+
+- [ ] Un utilisateur d'une autre villa ne voit aucune ligne, aucun fichier.
+- [ ] Toute tentative d'`insert` direct dans une table financière est refusée.
+- [ ] Un membre retiré n'a plus accès (lecture, Realtime, Storage) et ne reçoit plus de notification.
+- [ ] Les liens signés expirent après 1 h.
+- [ ] Types de fichiers vérifiés côté serveur ; PDF ≤ 10 Mo.
+- [ ] Sauvegarde + restauration testées sur `prod`.

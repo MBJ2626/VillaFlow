@@ -1,0 +1,63 @@
+# VillaFlow — Plan de tests
+
+> Extrait du cahier des charges v1.2 ([source](VillaFlow_Cahier_des_charges_et_Roadmap_v1.2.md)). En cas de divergence, **le cahier v1.2 fait foi** jusqu'à ce qu'une décision documentée le modifie.
+
+## 11. Plan de tests
+
+| # | Scénario | Niveau |
+|---|---|---|
+| 1 | Propriétaire et gérant voient les mêmes opérations | pgTAP + intégration |
+| 2 | Les deux peuvent créer dépense, mouvement de caisse, remboursement | pgTAP |
+| 3 | Dépense `cashbox` : solde diminué du montant exact | pgTAP |
+| 4 | Dépense `cashbox` refusée si solde insuffisant | pgTAP |
+| 5 | Dépense `manager_personal` : avance créée, caisse inchangée | pgTAP |
+| 6 | Dépense `owner_direct` : ni caisse ni avance modifiées | pgTAP |
+| 7 | Remboursement partiel : reste dû réduit, statut `partial` | pgTAP |
+| 8 | Remboursement caisse : caisse diminuée ; `owner_direct` : caisse inchangée | pgTAP |
+| 9 | Remboursement > reste dû refusé | pgTAP |
+| 10 | Changement de source refusé si avance déjà remboursée | pgTAP |
+| 11 | Annulation : contre-écritures correctes, opération exclue des totaux | pgTAP |
+| 12 | Même `client_op_id` envoyé deux fois : une seule écriture | pgTAP |
+| 13 | Modification avec version périmée refusée | pgTAP |
+| 14 | Justificatifs inaccessibles hors membres, liens expirés refusés | pgTAP + manuel |
+| 15 | Membre retiré : plus aucun accès, plus de notification | pgTAP + manuel |
+| 16 | Totaux du tableau de bord = somme des opérations | JUnit + intégration |
+| 17 | Création hors ligne synchronisée sans perte ni doublon | Intégration + appareil |
+| 18 | Opération refusée à la synchro visible dans « À corriger » | Intégration |
+
+## Outils par niveau
+
+| Niveau | Outil | Emplacement | Commande |
+|---|---|---|---|
+| Base de données | pgTAP | `supabase/tests/*.test.sql` | `supabase test db` |
+| Règles de calcul Kotlin | JUnit 5, MockK, Turbine, kotlinx-coroutines-test | `android/**/src/test/` | `./gradlew test` |
+| UI / parcours | Tests UI Compose sur émulateur | `android/**/src/androidTest/` | `./gradlew connectedAndroidTest` |
+| Appareil réel | Manuel, 2 téléphones, réseau 3G / coupures | Journal dans `docs/pilot/` | — |
+
+## Traçabilité règles → tests
+
+Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
+
+| Règle (PRODUCT_SPEC) | Scénarios |
+|---|---|
+| §4.1 Trois sources, effet sur caisse / avances | 3, 5, 6 |
+| §4.2 Caisse jamais négative | 4 |
+| §4.2 Montant > 0, sens porté par `direction` | à ajouter (contraintes de table) |
+| §4.2 `opening_balance` unique par villa | à ajouter |
+| §4.3 Avance = montant − affectations, statut dérivé | 5, 7 |
+| §4.4 Σ affectations = montant, pas de dépassement du reste dû | 7, 9 |
+| §4.4 Remboursement caisse / `owner_direct` | 8 |
+| §4.5 Changement de source | 10 |
+| §4.5 Annulation et contre-écritures | 11 |
+| §4.5 Verrou optimiste | 13 |
+| §4.6 Idempotence `client_op_id` | 12 |
+| §3 Permissions, RLS, membre retiré | 1, 2, 14, 15 |
+| §5.7 Hors ligne | 17, 18 |
+| §5.1 Tableau de bord | 16 |
+
+Les lignes « à ajouter » sont des tests pgTAP à écrire en phase 1 en plus des 18 scénarios.
+
+## Jeux de données
+
+- `supabase/seed.sql` : 1 villa, 2 membres, catégories initiales, ~30 opérations (phase 1).
+- Jeu de 50 opérations mixtes avec résultats attendus calculés à la main (critère de sortie phase 4).

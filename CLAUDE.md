@@ -1,0 +1,56 @@
+# CLAUDE.md — VillaFlow
+
+Instructions pour toute session Claude Code sur ce dépôt. Langue de travail : **français** (code, identifiants et messages de commit en anglais).
+
+## À lire avant toute modification
+
+1. `docs/ROADMAP.md` : phase en cours et ce qui reste.
+2. Le document de la zone touchée : `docs/PRODUCT_SPEC.md` (règles §4), `docs/DATABASE.md`, `docs/SECURITY.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`.
+3. En cas de doute ou de contradiction : `docs/VillaFlow_Cahier_des_charges_et_Roadmap_v1.2.md` fait foi. Signaler la contradiction plutôt que trancher seul.
+
+## Méthode
+
+- **Une phase à la fois.** Présenter le plan de la phase (fichiers, migrations, tests) avant de coder.
+- En fin de phase : résumé des fichiers modifiés, tests exécutés et résultat du **critère de sortie** de la phase ; mettre à jour le tableau d'avancement de `docs/ROADMAP.md`.
+- Toute décision qui modifie une règle du cahier est ajoutée aux docs concernés (et signalée dans la PR).
+
+## Règles non négociables
+
+### Produit
+- Jamais de validation hiérarchique, de bouton approuver / refuser, de notation, de signalement ni d'élément de surveillance du gérant.
+- Historique au ton neutre (« Montant modifié de 120 DT à 150 DT par Karim »).
+- Ne jamais confondre **dépense**, **mouvement de caisse**, **avance** et **remboursement**. Un remboursement n'est jamais une dépense.
+
+### Finances et base de données
+- Toute écriture financière passe par une **fonction RPC Postgres** (`security definer`). Jamais d'`insert` / `update` / `delete` direct depuis l'app.
+- Montants : `numeric(12,3)` en base, `BigDecimal` (ou entier en millimes) côté Kotlin. **Jamais `Float` / `Double`.**
+- Montant toujours > 0 ; le sens d'un mouvement de caisse est dans `direction`.
+- Soldes calculés (vues), jamais stockés. Caisse jamais négative.
+- Aucune suppression physique : annulation avec motif + contre-écritures.
+- `client_op_id` (UUID) sur chaque écriture créée par l'app ; `version` pour le verrou optimiste.
+- Dates métier sans heure ; agrégats mensuels en `Africa/Tunis`.
+- RLS activée sur **toutes** les tables. Aucune clé `service_role` dans l'APK ni dans le dépôt.
+- Ne jamais modifier une migration déjà appliquée : en créer une nouvelle.
+
+### Tests
+- Chaque règle du §4 a au moins un test pgTAP (`supabase/tests/`).
+- Les calculs côté app (soldes, affectation automatique) ont des tests JUnit.
+- Lancer les tests touchés avant de committer et donner le résultat réel.
+
+## Commandes (à compléter au fil des phases)
+
+| Action | Commande |
+|---|---|
+| Base locale | `supabase start` |
+| Appliquer migrations + seed | `supabase db reset` |
+| Tests base | `supabase test db` |
+| Tests Android | `cd android && ./gradlew test` |
+| Lint Android | `cd android && ./gradlew ktlintCheck` (ou `detekt`) |
+| Build APK debug | `cd android && ./gradlew assembleDebug` |
+
+## Conventions
+
+- Android : modules / paquets en couches `ui` → `domain` → `data` ; Compose + Material 3 ; textes dans `strings.xml` (fr), mises en page `start`/`end` (prêt RTL arabe).
+- Supabase : `supabase/migrations/<horodatage>_<nom>.sql`, une migration par sujet ; `supabase/tests/<sujet>.test.sql`.
+- Secrets : `android/local.properties`, `.env`, `google-services.json`, keystores ne sont jamais committés.
+- Branches : `claude/<sujet>` ou `feature/<sujet>`, une PR par phase ou sous-phase.
