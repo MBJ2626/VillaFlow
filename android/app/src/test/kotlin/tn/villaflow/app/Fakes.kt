@@ -24,6 +24,8 @@ import tn.villaflow.app.domain.ChangeSignals
 import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.CommentRepository
 import tn.villaflow.app.domain.Connectivity
+import tn.villaflow.app.domain.Currency
+import tn.villaflow.app.domain.CurrencyChoices
 import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.Expense
@@ -481,6 +483,16 @@ class FakeReceipts :
     override fun pending(operationId: String) = pending
 
     override fun retry(operationId: String) = Unit
+}
+
+class FakeCurrencyChoices : CurrencyChoices {
+    private val choices = mutableMapOf<String, Currency>()
+
+    override fun of(userId: String) = choices[userId] ?: Currency.TND
+
+    override fun choose(userId: String, currency: Currency) {
+        choices[userId] = currency
+    }
 }
 
 class FakeConnectivity : Connectivity {

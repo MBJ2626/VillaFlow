@@ -46,8 +46,12 @@ data class Expense(
     val receiptCount: Int,
     /** The id the phone gave it, known before the server's. */
     val operationId: String? = null,
-    val local: LocalState? = null
-)
+    val local: LocalState? = null,
+    /** Dinars for one euro, frozen by the server at the date of the operation. */
+    val rate: BigDecimal? = null
+) {
+    val money: Money get() = Money.of(content.amount, rate)
+}
 
 data class ExpenseFilter(
     val query: String = "",
@@ -72,7 +76,7 @@ fun List<Expense>.matching(filter: ExpenseFilter): List<Expense> {
 }
 
 /** Voided expenses stay visible but never count. */
-fun List<Expense>.total(): BigDecimal = filter { it.voiding == null }.map { it.content.amount }.total()
+fun List<Expense>.total(): Money = filter { it.voiding == null }.map { it.money }.sum()
 
 fun List<Expense>.latestFirst(): List<Expense> =
     sortedWith(compareBy<Expense>({ it.content.date }, { it.createdAt }, { it.id }).reversed())

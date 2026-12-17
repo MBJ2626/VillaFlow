@@ -34,26 +34,31 @@ data class CashMovement(
     /** Gives back what a cancelled expense or reimbursement had taken. */
     val isReversal: Boolean,
     val operationId: String? = null,
-    val local: LocalState? = null
+    val local: LocalState? = null,
+    /** Dinars for one euro, that of the operation it comes from. */
+    val rate: BigDecimal? = null
 ) {
+    val money: Money get() = Money.of(content.amount, rate)
+
     val isVoided: Boolean get() = voidReason != null
 
     val signedAmount: BigDecimal
         get() = if (content.direction == Direction.IN) content.amount else content.amount.negate()
 }
 
-data class CashTotals(val moneyIn: BigDecimal, val moneyOut: BigDecimal) {
-    val balance: BigDecimal get() = moneyIn - moneyOut
+data class CashTotals(val moneyIn: Money, val moneyOut: Money) {
+    /** In dinars only: what is left has the rate of the day it is shown for. */
+    val balance: BigDecimal get() = moneyIn.dinars - moneyOut.dinars
 }
 
 /** Cancelled movements stay visible but never count. */
 fun List<CashMovement>.totals(): CashTotals {
     val (moneyIn, moneyOut) = filterNot { it.isVoided }.partition { it.content.direction == Direction.IN }
-    return CashTotals(moneyIn.map { it.content.amount }.total(), moneyOut.map { it.content.amount }.total())
+    return CashTotals(moneyIn.map { it.money }.sum(), moneyOut.map { it.money }.sum())
 }
 
-/** A movement and what the cashbox held right after it. Null for a cancelled one. */
-data class CashLine(val movement: CashMovement, val balance: BigDecimal?)
+/** A movement and what the cashbox held right after it, at the same rate. Null for a cancelled one. */
+data class CashLine(val movement: CashMovement, val balance: Money?)
 
 /** Latest first. Needs the whole cashbox, or the balances would start from the wrong amount. */
 fun List<CashMovement>.withBalances(): List<CashLine> {
@@ -64,7 +69,7 @@ fun List<CashMovement>.withBalances(): List<CashLine> {
                 CashLine(movement, null)
             } else {
                 balance += movement.signedAmount
-                CashLine(movement, balance)
+                CashLine(movement, Money.of(balance, movement.rate))
             }
         }.reversed()
 }

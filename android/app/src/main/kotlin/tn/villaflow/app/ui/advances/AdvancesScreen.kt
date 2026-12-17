@@ -42,7 +42,8 @@ import tn.villaflow.app.domain.Advance
 import tn.villaflow.app.domain.AdvanceStatus
 import tn.villaflow.app.domain.AdvanceTotals
 import tn.villaflow.app.domain.Reimbursement
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionCard
@@ -88,6 +89,7 @@ fun AdvancesScreen(
         item(key = "totals") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Totals(state.totals, state.creditor)
+                RateNote(Modifier.padding(horizontal = 4.dp))
                 if (state.canReimburse) ReimburseButton(onReimburse)
             }
         }
@@ -118,6 +120,7 @@ private fun LazyListScope.advances(advances: List<Advance>, state: AdvancesState
 @Composable
 private fun Totals(totals: AdvanceTotals, creditor: String?) {
     val green = Tones.GREEN.current.content
+    val money = LocalMoney.current
     SectionCard {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Explanation(
@@ -128,7 +131,7 @@ private fun Totals(totals: AdvanceTotals, creditor: String?) {
                 }
             )
             Text(
-                stringResource(R.string.amount_with_currency, formatAmount(totals.remaining)),
+                money.full(money.today(totals.remaining)),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold
             )
@@ -159,7 +162,7 @@ private fun Total(@StringRes label: Int, amount: BigDecimal, color: Color) {
     ) {
         Explanation(stringResource(label))
         Text(
-            formatAmount(amount),
+            LocalMoney.current.let { it.short(it.today(amount)) },
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             color = color
@@ -215,11 +218,12 @@ private fun Tabs(selected: AdvanceTab, state: AdvancesState, onSelect: (AdvanceT
 
 @Composable
 private fun AdvanceRow(advance: Advance, state: AdvancesState, onClick: () -> Unit) {
+    val money = LocalMoney.current
     val meta =
         stringResource(
             R.string.advance_meta,
             advance.date.relativeTo(state.today),
-            formatAmount(advance.amount)
+            money.full(advance.money)
         )
     val settled = advance.status == AdvanceStatus.SETTLED
     OperationRow(
@@ -227,7 +231,7 @@ private fun AdvanceRow(advance: Advance, state: AdvancesState, onClick: () -> Un
         tone = if (settled) Tones.GREEN else Tones.ORANGE,
         title = advance.title,
         details = listOfNotNull(meta, advance.managerName.takeIf { state.severalManagers }),
-        amount = formatAmount(advance.remaining),
+        amount = money.short(money.today(advance.remaining)),
         onClick = onClick
     ) {
         StatusBadge(advance.status)
@@ -278,7 +282,7 @@ private fun ReimbursementRow(reimbursement: Reimbursement, state: AdvancesState,
             ),
             reason?.let { stringResource(R.string.movement_voided, it) }
         ),
-        amount = formatAmount(content.amount),
+        amount = LocalMoney.current.short(reimbursement.money),
         onClick = onClick,
         voided = reason != null
     ) {

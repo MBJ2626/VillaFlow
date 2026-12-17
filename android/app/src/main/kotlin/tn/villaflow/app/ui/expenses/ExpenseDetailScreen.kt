@@ -12,9 +12,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.Expense
-import tn.villaflow.app.domain.ExpenseContent
 import tn.villaflow.app.domain.FundingSource
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.MoneyText
+import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.Fact
 import tn.villaflow.app.ui.operations.OperationDetailScreen
@@ -28,24 +29,26 @@ fun ExpenseDetailScreen(
     model: ExpenseDetailViewModel = hiltViewModel()
 ) {
     val resources = LocalResources.current
+    val money = LocalMoney.current
     OperationDetailScreen(
         title = stringResource(R.string.detail_title),
         editLabel = stringResource(R.string.expense_edit),
         model = model,
-        texts = { it.expense.content.voidTexts(resources) },
+        texts = { it.expense.voidTexts(resources, money) },
         isActive = { it.expense.voiding == null },
         onBack = onBack,
         onEdit = onEdit,
+        rate = { it.expense.rate },
         categories = { it.categories }
     ) { details -> Summary(details.operation.expense, details.operation.categories) }
 }
 
-private fun ExpenseContent.voidTexts(resources: Resources) = VoidTexts(
+private fun Expense.voidTexts(resources: Resources, money: MoneyText) = VoidTexts(
     action = R.string.void_action,
     title = R.string.void_title,
     text =
-    when (source) {
-        FundingSource.CASHBOX -> resources.getString(R.string.void_text_cashbox, formatAmount(amount))
+    when (content.source) {
+        FundingSource.CASHBOX -> resources.getString(R.string.void_text_cashbox, money.full(this.money))
         FundingSource.MANAGER_PERSONAL -> resources.getString(R.string.void_text_manager)
         FundingSource.OWNER_DIRECT -> resources.getString(R.string.void_text_owner)
     },
@@ -56,6 +59,7 @@ private fun ExpenseContent.voidTexts(resources: Resources) = VoidTexts(
 private fun Summary(expense: Expense, categories: List<Category>) {
     val (_, content) = expense
     val voiding = expense.voiding
+    val money = LocalMoney.current
     val decoration = if (voiding == null) null else TextDecoration.LineThrough
     Text(
         content.title,
@@ -64,11 +68,12 @@ private fun Summary(expense: Expense, categories: List<Category>) {
         textDecoration = decoration
     )
     Text(
-        stringResource(R.string.amount_with_currency, formatAmount(content.amount)),
+        money.full(expense.money),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         textDecoration = decoration
     )
+    money.original(expense.money, expense.rate)?.let { Explanation(it) }
     SourceBadge(content.source)
     if (voiding != null) Voided(voiding)
     Fact(R.string.category_label, categories.firstOrNull { it.id == content.categoryId }?.name)

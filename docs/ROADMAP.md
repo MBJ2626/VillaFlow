@@ -13,6 +13,7 @@
 | 4 — Caisse, avances, remboursements | ✅ Terminée (PR 7) | Critère de sortie atteint : sur 50 opérations mixtes, solde 1 801,061 et reste dû 275,517 identiques dans l'app, en base et à la main. Essai validé par Benja avec `villaflow-dev` (16/12/2026) |
 | 5 — Dashboard, temps réel, hors ligne | ✅ Terminée (PR 8) | Critère de sortie atteint sur émulateur avec la base locale : une dépense saisie en mode avion arrive une seule fois chez l'autre membre, 0,2 à 0,5 s après le retour du réseau (16/12/2026). Migration appliquée sur `villaflow-dev`, essai sur deux téléphones validé par Benja |
 | 6 — Notifications, rapports | ✅ Terminée (PR 9) | Chaque événement du §5.9 notifie le bon membre (pgTAP). Migrations et fonction `push` sur `villaflow-dev`, essai validé par Benja (17/12/2026) |
+| Évolution : montants en dinars ou en euros | 🟡 À essayer par Benja (PR 10) | Demande de Benja du 17/12/2026, avant la phase 7. Migration appliquée sur `villaflow-dev` avec son accord le 17/12/2026, 250 cours reçus, aucune opération sans cours |
 | 7 — Qualité et pilote | ⚪ À faire | |
 
 ### Phase 0 — check-list de sortie

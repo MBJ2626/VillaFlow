@@ -57,8 +57,8 @@ class JournalTest {
     @Test
     fun `a creation keeps the amount it had, a later change shows the current one`() {
         val (update, _, creation) = data.journal(null, "")
-        assertEquals(BigDecimal("120.000"), creation.amount)
-        assertEquals(BigDecimal("150.000"), update.amount)
+        assertEquals(BigDecimal("120.000"), creation.money.dinars)
+        assertEquals(BigDecimal("150.000"), update.money.dinars)
     }
 
     @Test

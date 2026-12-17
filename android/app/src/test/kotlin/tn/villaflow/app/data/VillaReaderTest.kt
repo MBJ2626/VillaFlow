@@ -60,7 +60,16 @@ class VillaReaderTest {
     fun `every table is read for this villa, and the history only since the last time`() = runTest {
         reader().read("v", Instant.parse("2026-12-16T09:00:00Z"))
         assertEquals(Kind.entries.map { it.table }.toSet(), requests.map { it.table }.toSet())
-        requests.forEach { assertEquals("eq.v", it.url.parameters["property_id"], it.table) }
+        val (rates, villa) = requests.partition { it.table == "exchange_rates" }
+        villa.forEach { assertEquals("eq.v", it.url.parameters["property_id"], it.table) }
+        // The same for every villa, and only the last one.
+        assertEquals(listOf("1"), rates.map { it.url.parameters["limit"] })
+        assertEquals(
+            listOf("rate_date.desc"),
+            rates.map {
+                it.url.parameters["order"]?.substringBefore(".nulls")
+            }
+        )
         val dated = requests.associate { it.table to it.url.parameters["created_at"] }.filterValues {
             it !=
                 null

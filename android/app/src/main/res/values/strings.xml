@@ -67,6 +67,7 @@
     <string name="settings_threshold_help">Sous ce montant, la caisse affichera un rappel.</string>
     <string name="settings_invite_again">Changer de login</string>
     <string name="amount_with_currency">%1$s DT</string>
+    <string name="amount_in_euros">%1$s\u00A0€</string>
     <string name="version">Version %1$s</string>
 
     <string name="remove_manager">Retirer</string>
@@ -158,11 +159,11 @@
     <string name="history_updated">%1$s par %2$s</string>
     <string name="history_voided">Annulation par %1$s</string>
     <string name="history_changed">%1$s : %2$s, au lieu de %3$s</string>
-    <string name="history_amount">Montant modifié de %1$s DT à %2$s DT</string>
+    <string name="history_amount">Montant modifié de %1$s à %2$s</string>
     <string name="history_empty_value">vide</string>
     <string name="void_action">Annuler la dépense</string>
     <string name="void_title">Annuler cette dépense ?</string>
-    <string name="void_text_cashbox">%1$s DT reviendront dans la caisse. La dépense restera visible, barrée, avec le motif. Ce choix est définitif.</string>
+    <string name="void_text_cashbox">%1$s reviendront dans la caisse. La dépense restera visible, barrée, avec le motif. Ce choix est définitif.</string>
     <string name="void_text_manager">L\'avance du gérant sera annulée aussi. La dépense restera visible, barrée, avec le motif. Ce choix est définitif.</string>
     <string name="void_text_owner">La dépense restera visible, barrée, avec le motif. Ce choix est définitif.</string>
     <string name="void_reason">Motif</string>
@@ -173,7 +174,7 @@
 
     <string name="cash_title">Caisse de la villa</string>
     <string name="cash_balance">Solde actuel</string>
-    <string name="cash_low">Sous le seuil de %1$s DT</string>
+    <string name="cash_low">Sous le seuil de %1$s</string>
     <string name="cash_in">Entrées</string>
     <string name="cash_out">Sorties</string>
     <string name="cash_top_up">Recharger</string>
@@ -206,8 +207,8 @@
     <string name="movement_amount_fixed">%1$s DT. Pour corriger le montant, annulez le mouvement, puis ressaisissez-le.</string>
     <string name="movement_void_action">Annuler le mouvement</string>
     <string name="movement_void_title">Annuler ce mouvement ?</string>
-    <string name="movement_void_in">%1$s DT sortiront du solde. Le mouvement restera visible, barré, avec le motif. Ce choix est définitif.</string>
-    <string name="movement_void_out">%1$s DT reviendront dans le solde. Le mouvement restera visible, barré, avec le motif. Ce choix est définitif.</string>
+    <string name="movement_void_in">%1$s sortiront du solde. Le mouvement restera visible, barré, avec le motif. Ce choix est définitif.</string>
+    <string name="movement_void_out">%1$s reviendront dans le solde. Le mouvement restera visible, barré, avec le motif. Ce choix est définitif.</string>
     <string name="movement_void_keep">Garder le mouvement</string>
     <string name="entered_by">Saisie par</string>
 
@@ -225,7 +226,7 @@
     <string name="advances_none_open">Tout est remboursé.</string>
     <string name="advances_none_settled">Aucune avance soldée pour le moment.</string>
     <string name="advances_none_reimbursed">Aucun remboursement pour le moment.</string>
-    <string name="advance_meta">%1$s, avance de %2$s DT</string>
+    <string name="advance_meta">%1$s, avance de %2$s</string>
     <string name="advance_open">Ouverte</string>
     <string name="advance_partial">Partielle</string>
     <string name="advance_settled">Soldée</string>
@@ -251,7 +252,7 @@
     <string name="reimbursement_parts">Avances remboursées</string>
     <string name="reimbursement_void_action">Annuler le remboursement</string>
     <string name="reimbursement_void_title">Annuler ce remboursement ?</string>
-    <string name="reimbursement_void_cashbox">%1$s DT reviendront dans la caisse et les avances seront de nouveau dues. Le remboursement restera visible, barré, avec le motif. Ce choix est définitif.</string>
+    <string name="reimbursement_void_cashbox">%1$s reviendront dans la caisse et les avances seront de nouveau dues. Le remboursement restera visible, barré, avec le motif. Ce choix est définitif.</string>
     <string name="reimbursement_void_owner">Les avances seront de nouveau dues. Le remboursement restera visible, barré, avec le motif. Ce choix est définitif.</string>
     <string name="reimbursement_void_keep">Garder le remboursement</string>
     <plurals name="reimbursement_advances">
@@ -330,6 +331,19 @@
     <string name="error_file_too_large">Ce PDF dépasse 10 Mo.</string>
     <string name="error_unknown">Une erreur inattendue s\'est produite. Réessayez dans un instant.</string>
 
+    <!-- Devise -->
+    <string name="currency_euro">€</string>
+    <string name="currency_title">Devise d\'affichage</string>
+    <string name="currency_dinars">Dinar (DT)</string>
+    <string name="currency_euros">Euro (€)</string>
+    <string name="currency_rate">1 € = %1$s DT. Cours de la Banque centrale de Tunisie du %2$s.</string>
+    <string name="currency_no_rate">Aucun cours de change connu pour le moment. Les montants restent en dinars.</string>
+    <string name="currency_euros_text">Chaque opération garde le cours de sa date. La caisse et le reste dû suivent le dernier cours publié. La saisie se fait toujours en dinars.</string>
+    <string name="rate_original">%1$s DT, à 1 € = %2$s DT</string>
+    <string name="rate_balances">Soldes au cours du %1$s : 1 € = %2$s DT.</string>
+    <string name="rate_gap">Un léger écart entre les deux est normal.</string>
+    <string name="rate_operations">Chaque opération est convertie au cours de sa date.</string>
+
     <!-- Accueil -->
     <string name="home_month">Dépenses de %1$s</string>
     <plurals name="home_count">
@@ -337,11 +351,11 @@
         <item quantity="many">%1$d dépenses</item>
         <item quantity="other">%1$d dépenses</item>
     </plurals>
-    <string name="home_previous">%1$s : %2$s DT</string>
+    <string name="home_previous">%1$s : %2$s</string>
     <string name="home_share">%1$s %2$d\u00A0%%</string>
     <string name="percent">%1$d\u00A0%%</string>
     <string name="home_cash">Caisse</string>
-    <string name="home_cash_low">Sous %1$s DT</string>
+    <string name="home_cash_low">Sous %1$s</string>
     <string name="home_advances">Avances, reste dû</string>
     <string name="home_advanced">Avancé : %1$s</string>
     <string name="home_reimbursed">Remboursé : %1$s</string>
@@ -460,7 +474,7 @@
     <string name="report_spent">Dépenses de la période</string>
     <string name="report_change_month">%1$s par rapport à %2$s</string>
     <string name="report_change">%1$s par rapport à la période précédente</string>
-    <string name="report_month_amount">%1$s : %2$s DT</string>
+    <string name="report_month_amount">%1$s : %2$s</string>
     <string name="report_by_source">Par source</string>
     <string name="report_by_category">Par catégorie</string>
     <string name="report_cash_opening">Solde au début</string>
@@ -483,12 +497,12 @@
     <string name="export_type">Type</string>
     <string name="export_source">Source</string>
     <string name="export_movement">Mouvement</string>
-    <string name="export_expense_amount">Dépense (DT)</string>
-    <string name="export_reimbursement_amount">Remboursement (DT)</string>
-    <string name="export_voided_amount">Montant annulé (DT)</string>
-    <string name="export_cash_in">Entrée (DT)</string>
-    <string name="export_cash_out">Sortie (DT)</string>
-    <string name="export_balance">Solde (DT)</string>
+    <string name="export_expense_amount">Dépense (%1$s)</string>
+    <string name="export_reimbursement_amount">Remboursement (%1$s)</string>
+    <string name="export_voided_amount">Montant annulé (%1$s)</string>
+    <string name="export_cash_in">Entrée (%1$s)</string>
+    <string name="export_cash_out">Sortie (%1$s)</string>
+    <string name="export_balance">Solde (%1$s)</string>
     <string name="export_state">État</string>
     <string name="export_state_saved">Enregistrée</string>
     <string name="export_state_voided">Annulée</string>
@@ -497,8 +511,11 @@
     <string name="pdf_filters">Filtres : %1$s</string>
     <string name="pdf_written">Établi le %1$s</string>
     <string name="pdf_page">Page %1$d sur %2$d</string>
-    <string name="pdf_amount">Montant (DT)</string>
-    <string name="pdf_balance">Solde (DT)</string>
+    <string name="export_dinars">Montant réel (DT)</string>
+    <string name="export_rate">Cours (DT pour 1 €)</string>
+    <string name="pdf_rate">Montants convertis en euros au cours de la Banque centrale de Tunisie, à la date de chaque opération. Reste dû aujourd\'hui au cours du %1$s : 1 € = %2$s DT. Un léger écart entre les soldes et les opérations est normal.</string>
+    <string name="pdf_amount">Montant (%1$s)</string>
+    <string name="pdf_balance">Solde (%1$s)</string>
     <string name="pdf_share">Part</string>
     <string name="pdf_expenses">Détail des dépenses</string>
     <string name="pdf_operation">Opération</string>

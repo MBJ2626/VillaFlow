@@ -4,14 +4,14 @@ import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
-import java.math.BigDecimal
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.Direction
+import tn.villaflow.app.domain.Money
 import tn.villaflow.app.domain.MovementType
 import tn.villaflow.app.domain.OperationType
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.signed
 import tn.villaflow.app.ui.theme.Tones
 
 @Composable
@@ -59,9 +59,7 @@ val CashMovement.tone: Tones
             else -> Tones.GREEN
         }
 
-/** With its sign: the colour is never the only clue. */
+/** For a list. With its sign: the colour is never the only clue. */
 @Composable
-fun signedAmount(direction: Direction, amount: BigDecimal): String = stringResource(
-    if (direction == Direction.IN) R.string.cash_amount_in else R.string.cash_amount_out,
-    formatAmount(amount)
-)
+fun signedAmount(direction: Direction, amount: Money): String =
+    LocalResources.current.signed(direction, LocalMoney.current.short(amount))

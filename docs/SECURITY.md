@@ -57,6 +57,11 @@ Notifications et exports (phase 6) :
 - Un téléphone n'est rattaché qu'à la dernière personne connectée. À la déconnexion, son jeton est détruit.
 - Les CSV et PDF sont écrits dans le cache privé de l'app. Les fichiers de plus d'une heure partent à l'export suivant, et tous à la déconnexion. Une copie partagée échappe ensuite à l'app.
 
+Cours de change :
+
+- Le serveur interroge `api.frankfurter.dev` sans clé. La demande ne contient que les deux devises et une date, aucune donnée de la villa.
+- Le téléphone ne contacte pas ce service. Personne ne peut écrire un cours par l'API, `service_role` compris.
+
 ## Philosophie (règle produit qui a valeur de règle de sécurité)
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.

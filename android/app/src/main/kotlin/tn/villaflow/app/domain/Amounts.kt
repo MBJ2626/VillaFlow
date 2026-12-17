@@ -24,8 +24,8 @@ val ZERO_AMOUNT: BigDecimal = BigDecimal.ZERO.setScale(AMOUNT_DECIMALS)
 fun Iterable<BigDecimal>.total(): BigDecimal = fold(ZERO_AMOUNT, BigDecimal::add)
 
 /** `1 250,500`, without the currency. */
-fun formatAmount(amount: BigDecimal): String {
-    val plain = amount.setScale(AMOUNT_DECIMALS, RoundingMode.UNNECESSARY).abs().toPlainString()
+fun formatAmount(amount: BigDecimal, decimals: Int = AMOUNT_DECIMALS): String {
+    val plain = amount.setScale(decimals, RoundingMode.UNNECESSARY).abs().toPlainString()
     val grouped = plain.substringBefore('.').reversed().chunked(3).joinToString(GROUP_SEPARATOR).reversed()
     return (if (amount.signum() < 0) "-" else "") + grouped + "," + plain.substringAfter('.')
 }

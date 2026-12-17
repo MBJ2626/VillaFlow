@@ -8,7 +8,7 @@ import tn.villaflow.app.R
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ListedOperation
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.cash.icon
 import tn.villaflow.app.ui.cash.signedAmount
 import tn.villaflow.app.ui.cash.title
@@ -40,7 +40,7 @@ fun ListedOperationRow(
                 tone = visual.tone,
                 title = expense.content.title,
                 details = listOf(meta(expense.content.date, expense.authorName, today)),
-                amount = formatAmount(expense.content.amount),
+                amount = LocalMoney.current.short(expense.money),
                 onClick = onClick,
                 voided = expense.voiding != null
             ) {
@@ -58,7 +58,7 @@ fun ListedOperationRow(
                 tone = movement.tone,
                 title = movement.title(),
                 details = listOf(meta(movement.content.date, movement.authorName, today)),
-                amount = signedAmount(movement.content.direction, movement.content.amount),
+                amount = signedAmount(movement.content.direction, movement.money),
                 onClick = onClick,
                 voided = movement.isVoided
             ) { WaitingBadge(movement.local) }
@@ -70,7 +70,7 @@ fun ListedOperationRow(
                 tone = Tones.ORANGE,
                 title = stringResource(R.string.reimbursement_title),
                 details = listOf(meta(reimbursement.content.date, reimbursement.authorName, today)),
-                amount = formatAmount(reimbursement.content.amount),
+                amount = LocalMoney.current.short(reimbursement.money),
                 onClick = onClick,
                 voided = reimbursement.voidReason != null
             ) { WaitingBadge(reimbursement.local) }

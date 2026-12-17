@@ -80,6 +80,10 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 **device_tokens**
 - id, user_id, fcm_token (unique), platform (`android`), last_seen_at
 
+**exchange_rates** (ajout du 17/12/2026)
+- rate_date (clé), rate `numeric(12,6)` : dinars pour 1 €, created_at
+- Lecture pour tout compte connecté ; écriture réservée à la tâche planifiée
+
 ### Vues calculées
 
 - `v_cashbox_balance` : solde par villa
@@ -152,6 +156,15 @@ Migrations `20261219090000_notifications`, `20261219090100_push` et `20261219090
 - **Préférences :** une absence de ligne veut dire « activé ». L'app écrit directement dans `notification_preferences`, sous RLS.
 - **Rappel mensuel :** `pg_cron` appelle `private.send_monthly_reports()`, sans Edge Function. L'heure est celle de la villa.
 - **Envoi :** un trigger appelle la fonction `push` par `pg_net`, à l'adresse rangée dans `private.push_target`. Sans adresse, rien ne part et la notification reste lisible dans l'app. Un échec d'envoi n'annule jamais l'opération.
+
+### Affichage en euros
+
+Migration `20261220090000_exchange_rates`. Les règles sont dans [PRODUCT_SPEC](PRODUCT_SPEC.md), « Affichage en euros ».
+
+- **Cours figé :** colonne `eur_rate` sur `expenses`, `cashbox_transactions` et `reimbursements`, remplie par le trigger `freeze_rate`. L'app ne l'envoie jamais.
+- **Lecture du cours :** `pg_cron` appelle `private.request_exchange_rates()` à 5 h, 11 h et 17 h UTC, puis `private.store_exchange_rates()` cinq minutes après. L'adresse est dans `private.rate_source` ; sans ligne, rien n'est demandé. Source : Frankfurter, fournisseur `BCT`.
+- **Opérations sans cours :** celles d'avant la migration sont complétées au premier cours reçu. Cela ne change ni `version`, ni `updated_at`, ni l'historique.
+- **Panne ou réponse invalide :** le dernier cours connu reste en service et aucune opération n'est bloquée. Un cours hors de 1 à 20 est refusé.
 
 ### Codes d'erreur
 

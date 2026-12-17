@@ -149,7 +149,10 @@ private fun Entered(queued: QueuedOperation) {
             Explanation(LocalDate.parse(date).relativeTo(villaToday()))
         }
         Text(
-            parsePositiveAmount(amount)?.let { formatAmount(it) } ?: amount,
+            stringResource(
+                R.string.amount_with_currency,
+                parsePositiveAmount(amount)?.let { formatAmount(it) } ?: amount
+            ),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )

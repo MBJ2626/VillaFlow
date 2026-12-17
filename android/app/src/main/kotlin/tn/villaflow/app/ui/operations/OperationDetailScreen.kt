@@ -50,13 +50,14 @@ import tn.villaflow.app.domain.Comment
 import tn.villaflow.app.domain.FieldChange
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.LocalState
+import tn.villaflow.app.domain.Money
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.PaymentMethod
 import tn.villaflow.app.domain.PendingReceipt
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.UploadState
 import tn.villaflow.app.domain.Voiding
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.SubmitState
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
@@ -79,6 +80,8 @@ fun <T> OperationDetailScreen(
     isActive: (T) -> Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    /** Dinars for one euro. */
+    rate: (T) -> BigDecimal?,
     categories: (T) -> List<Category> = { emptyList() },
     summary: @Composable ColumnScope.(OperationDetails<T>) -> Unit
 ) {
@@ -129,7 +132,7 @@ fun <T> OperationDetailScreen(
                 },
                 onSend = model::comment
             )
-            History(details.history, categories(details.operation))
+            History(details.history, categories(details.operation), rate(details.operation))
             if (active) {
                 OutlinedButton(
                     onClick = {
@@ -338,14 +341,16 @@ private fun Comments(
 }
 
 @Composable
-private fun History(history: List<Change>, categories: List<Category>) {
+private fun History(history: List<Change>, categories: List<Category>, rate: BigDecimal?) {
     // Arrives with the first reading after the operation.
     if (history.isEmpty()) return
     SectionCard {
         SectionTitle(stringResource(R.string.history_title))
         history.forEach { change ->
             Column {
-                change.sentences(categories).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                change.sentences(categories, rate).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                }
                 Explanation(change.at.label())
             }
         }
@@ -354,8 +359,8 @@ private fun History(history: List<Change>, categories: List<Category>) {
 
 /** One sentence, or one line for each field when several changed together. */
 @Composable
-private fun Change.sentences(categories: List<Category>): List<String> {
-    val changes = fields.map { it.sentence(categories) }
+private fun Change.sentences(categories: List<Category>, rate: BigDecimal?): List<String> {
+    val changes = fields.map { it.sentence(categories, rate) }
     return when {
         action == ChangeAction.CREATE -> listOf(stringResource(R.string.history_created, actorName))
         action == ChangeAction.VOID -> listOf(stringResource(R.string.history_voided, actorName))
@@ -365,12 +370,13 @@ private fun Change.sentences(categories: List<Category>): List<String> {
 }
 
 @Composable
-internal fun FieldChange.sentence(categories: List<Category>): String {
+internal fun FieldChange.sentence(categories: List<Category>, rate: BigDecimal?): String {
     if (field == OperationField.AMOUNT && old != null && new != null) {
+        val money = LocalMoney.current
         return stringResource(
             R.string.history_amount,
-            formatAmount(BigDecimal(old)),
-            formatAmount(BigDecimal(new))
+            money.full(Money.of(BigDecimal(old), rate)),
+            money.full(Money.of(BigDecimal(new), rate))
         )
     }
     val label =

@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -37,8 +38,7 @@ import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.ChangeAction
 import tn.villaflow.app.domain.JournalEntry
 import tn.villaflow.app.domain.ListedOperation
-import tn.villaflow.app.domain.formatAmount
-import tn.villaflow.app.ui.cash.signedAmount
+import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.cash.title
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
@@ -50,6 +50,7 @@ import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
 import tn.villaflow.app.ui.operations.sentence
 import tn.villaflow.app.ui.relativeTo
+import tn.villaflow.app.ui.signed
 import tn.villaflow.app.ui.theme.Tones
 import tn.villaflow.app.ui.time
 
@@ -194,29 +195,30 @@ private fun JournalEntry.title(): String {
 
 @Composable
 private fun JournalEntry.details(categories: List<Category>): List<String> {
-    if (change.action == ChangeAction.UPDATE) return change.fields.map { it.sentence(categories) }
-    val dinars = stringResource(R.string.amount_with_currency, formatAmount(amount))
+    if (change.action ==
+        ChangeAction.UPDATE
+    ) {
+        return change.fields.map { it.sentence(categories, operation.rate) }
+    }
+    val amount = LocalMoney.current.full(money)
     val facts =
         when (val about = operation) {
             is ListedOperation.OfExpense -> {
                 val content = about.expense.content
                 listOfNotNull(
-                    dinars,
+                    amount,
                     stringResource(content.source.visual.label),
                     categories.firstOrNull { it.id == content.categoryId }?.name
                 )
             }
             is ListedOperation.OfMovement ->
                 listOf(
-                    stringResource(
-                        R.string.amount_with_currency,
-                        signedAmount(about.movement.content.direction, amount)
-                    )
+                    LocalResources.current.signed(about.movement.content.direction, amount)
                 )
             is ListedOperation.OfReimbursement -> {
                 val parts = about.reimbursement.parts.size
                 listOf(
-                    dinars,
+                    amount,
                     stringResource(about.reimbursement.content.source.visual.label),
                     pluralStringResource(R.plurals.journal_advances, parts, parts)
                 )

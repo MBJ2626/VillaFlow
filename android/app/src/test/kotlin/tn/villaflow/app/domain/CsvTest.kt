@@ -16,11 +16,11 @@ class CsvTest {
     @Test
     fun `amounts use a decimal comma and no thousands separator`() {
         assertEquals(
-            "1250,500;-3,000;",
+            "1250,500;-3,00;",
             line(
-                Cell.Dinars(BigDecimal("1250.5")),
-                Cell.Dinars(BigDecimal("-3")),
-                Cell.Dinars(null)
+                Cell.Amount(BigDecimal("1250.500")),
+                Cell.Amount(BigDecimal("-3.00")),
+                Cell.Amount(null)
             )
         )
     }

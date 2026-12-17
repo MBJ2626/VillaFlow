@@ -37,7 +37,8 @@ import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.CashTotals
 import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.MovementType
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionCard
@@ -74,6 +75,7 @@ fun CashScreen(
         item(key = "balance") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Balance(balance, state.lowThreshold.takeIf { state.isLow })
+                RateNote(Modifier.padding(horizontal = 4.dp))
                 Actions(onAdd)
             }
         }
@@ -111,6 +113,7 @@ fun CashScreen(
 
 @Composable
 private fun Balance(balance: BigDecimal, lowThreshold: BigDecimal?) {
+    val money = LocalMoney.current
     SectionCard {
         Column(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -119,7 +122,7 @@ private fun Balance(balance: BigDecimal, lowThreshold: BigDecimal?) {
         ) {
             Explanation(stringResource(R.string.cash_balance))
             Text(
-                stringResource(R.string.amount_with_currency, formatAmount(balance)),
+                money.full(money.today(balance)),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -135,7 +138,7 @@ private fun Balance(balance: BigDecimal, lowThreshold: BigDecimal?) {
                 ) {
                     Icon(painterResource(R.drawable.ic_warning), null, Modifier.size(18.dp), tone.content)
                     Text(
-                        stringResource(R.string.cash_low, formatAmount(lowThreshold)),
+                        stringResource(R.string.cash_low, money.full(money.today(lowThreshold))),
                         style = MaterialTheme.typography.labelLarge,
                         color = tone.content
                     )
@@ -229,7 +232,7 @@ fun MovementRow(line: CashLine, today: LocalDate, onClick: () -> Unit) {
         tone = movement.tone,
         title = movement.title(),
         details = listOfNotNull(meta, reason ?: content.note),
-        amount = signedAmount(content.direction, content.amount),
+        amount = signedAmount(content.direction, movement.money),
         onClick = onClick,
         voided = movement.isVoided,
         amountColor =
@@ -239,7 +242,11 @@ fun MovementRow(line: CashLine, today: LocalDate, onClick: () -> Unit) {
             MaterialTheme.colorScheme.onSurface
         }
     ) {
-        if (balance != null) Explanation(stringResource(R.string.cash_line_balance, formatAmount(balance)))
+        if (balance !=
+            null
+        ) {
+            Explanation(stringResource(R.string.cash_line_balance, LocalMoney.current.short(balance)))
+        }
         WaitingBadge(movement.local)
     }
 }

@@ -24,6 +24,10 @@ sealed interface ListedOperation {
     val local: LocalState?
     val words: List<String?>
 
+    /** Dinars for one euro. */
+    val rate: BigDecimal?
+    val money: Money get() = Money.of(amount, rate)
+
     data class OfExpense(val expense: Expense) : ListedOperation {
         override val id get() = expense.id
         override val createdAt get() = expense.createdAt
@@ -33,6 +37,7 @@ sealed interface ListedOperation {
         override val authorName get() = expense.authorName
         override val voidReason get() = expense.voiding?.reason
         override val local get() = expense.local
+        override val rate get() = expense.rate
         override val words
             get() = with(expense) { listOf(content.title, content.supplier, content.description) }
     }
@@ -46,6 +51,7 @@ sealed interface ListedOperation {
         override val authorName get() = movement.authorName
         override val voidReason get() = movement.voidReason
         override val local get() = movement.local
+        override val rate get() = movement.rate
         override val words get() = listOf(movement.content.note)
     }
 
@@ -58,22 +64,23 @@ sealed interface ListedOperation {
         override val authorName get() = reimbursement.authorName
         override val voidReason get() = reimbursement.voidReason
         override val local get() = reimbursement.local
+        override val rate get() = reimbursement.rate
         override val words
             get() = reimbursement.parts.map { it.title } + reimbursement.content.note
     }
 }
 
-data class SourceShare(val source: FundingSource, val amount: BigDecimal, val percent: Int)
+data class SourceShare(val source: FundingSource, val amount: Money, val percent: Int)
 
 /** A null [category] groups the smallest ones. */
-data class CategoryShare(val category: Category?, val amount: BigDecimal, val percent: Int)
+data class CategoryShare(val category: Category?, val amount: Money, val percent: Int)
 
 data class Dashboard(
     val month: YearMonth,
-    val spent: BigDecimal,
+    val spent: Money,
     val count: Int,
     /** The whole month before. */
-    val previous: BigDecimal,
+    val previous: Money,
     val sources: List<SourceShare>,
     val categories: List<CategoryShare>,
     val cashBalance: BigDecimal,
@@ -111,8 +118,8 @@ internal fun List<Expense>.bySource(): List<SourceShare> {
     val totals =
         FundingSource.entries
             .map { source -> source to filter { it.content.source == source }.total() }
-            .filter { (_, amount) -> amount.signum() > 0 }
-    return totals.zip(percentages(totals.map { it.second })) { (source, amount), percent ->
+            .filter { (_, amount) -> amount.dinars.signum() > 0 }
+    return totals.zip(percentages(totals.map { it.second.dinars })) { (source, amount), percent ->
         SourceShare(source, amount, percent)
     }
 }
@@ -126,15 +133,15 @@ internal fun List<Expense>.byCategory(
         groupBy { it.content.categoryId }
             .map { (id, expenses) -> categories.firstOrNull { it.id == id } to expenses.total() }
             .sortedWith(
-                compareByDescending<Pair<Category?, BigDecimal>> {
-                    it.second
+                compareByDescending<Pair<Category?, Money>> {
+                    it.second.dinars
                 }.thenBy { it.first?.sortOrder }
             )
     // A group of one would hide a name for nothing.
     val others = if (totals.size - 1 <= named) emptyList() else totals.drop(named)
     val shown =
-        if (others.isEmpty()) totals else totals.take(named) + (null to others.map { it.second }.total())
-    return shown.zip(percentages(shown.map { it.second })) { (category, amount), percent ->
+        if (others.isEmpty()) totals else totals.take(named) + (null to others.map { it.second }.sum())
+    return shown.zip(percentages(shown.map { it.second.dinars })) { (category, amount), percent ->
         CategoryShare(category, amount, percent)
     }
 }

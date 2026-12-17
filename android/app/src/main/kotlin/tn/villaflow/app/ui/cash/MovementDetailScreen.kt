@@ -12,13 +12,15 @@ import tn.villaflow.app.R
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.Voiding
-import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.voiding
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.Fact
 import tn.villaflow.app.ui.operations.OperationDetailScreen
 import tn.villaflow.app.ui.operations.VoidTexts
 import tn.villaflow.app.ui.operations.Voided
+import tn.villaflow.app.ui.signed
 
 @Composable
 fun MovementDetailScreen(
@@ -27,6 +29,7 @@ fun MovementDetailScreen(
     model: MovementDetailViewModel = hiltViewModel()
 ) {
     val resources = LocalResources.current
+    val money = LocalMoney.current
     OperationDetailScreen(
         title = stringResource(R.string.movement_detail),
         editLabel = stringResource(R.string.movement_edit),
@@ -41,20 +44,22 @@ fun MovementDetailScreen(
             VoidTexts(
                 R.string.movement_void_action,
                 R.string.movement_void_title,
-                resources.getString(text, formatAmount(movement.content.amount)),
+                resources.getString(text, money.full(movement.money)),
                 R.string.movement_void_keep
             )
         },
         // A generated movement only changes with its expense or reimbursement.
         isActive = { !it.isVoided && it.origin == null },
         onBack = onBack,
-        onEdit = onEdit
+        onEdit = onEdit,
+        rate = { it.rate }
     ) { details -> Summary(details.operation, details.history.voiding()) }
 }
 
 @Composable
 private fun Summary(movement: CashMovement, voiding: Voiding?) {
-    val (_, direction, amount, date, note) = movement.content
+    val (_, direction, _, date, note) = movement.content
+    val money = LocalMoney.current
     val decoration = if (movement.isVoided) TextDecoration.LineThrough else null
     Text(
         movement.title(),
@@ -63,11 +68,12 @@ private fun Summary(movement: CashMovement, voiding: Voiding?) {
         textDecoration = decoration
     )
     Text(
-        stringResource(R.string.amount_with_currency, signedAmount(direction, amount)),
+        LocalResources.current.signed(direction, money.full(movement.money)),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         textDecoration = decoration
     )
+    money.original(movement.money, movement.rate)?.let { Explanation(it) }
     if (voiding != null) Voided(voiding)
     Fact(R.string.date_label, date.label())
     Fact(R.string.note_label, note)

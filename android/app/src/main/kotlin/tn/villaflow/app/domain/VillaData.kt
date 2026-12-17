@@ -22,7 +22,9 @@ data class VillaSnapshot(
     val receipts: Map<String, List<Receipt>>,
     /** Of the signed-in person, latest first. */
     val notifications: List<Notification>,
-    val readAt: Instant
+    val readAt: Instant,
+    /** The last one published. Null until the server knows one. */
+    val rate: ExchangeRate? = null
 ) {
     val operationIds: Set<String>
         get() =
@@ -53,7 +55,9 @@ data class VillaData(
     val notifications: List<Notification>,
     /** Waiting or refused, in the order they were entered. */
     val queue: List<QueuedOperation>,
-    val readAt: Instant
+    val readAt: Instant,
+    /** The last one published, for what is true today: balances and what is due. */
+    val rate: ExchangeRate? = null
 ) {
     val waiting: List<QueuedOperation> get() = queue.filter { it.state == QueueState.PENDING }
     val refused: List<QueuedOperation> get() = queue.filter { it.state == QueueState.REFUSED }
@@ -88,12 +92,24 @@ fun VillaSnapshot.with(queue: List<QueuedOperation>): VillaData {
             receipts = receipts,
             notifications = notifications,
             queue = unknown.filter { it.state != QueueState.SYNCED },
-            readAt = readAt
+            readAt = readAt,
+            rate = rate
         )
     val data = unknown.filter { it.state != QueueState.REFUSED }.fold(start, VillaData::plus)
     return data.copy(
         expenses = data.expenses.latestFirst(),
         reimbursements = data.reimbursements.latestFirst()
+    ).withEveryRate()
+}
+
+/** Until the server freezes a rate, the last known one stands for it. */
+private fun VillaData.withEveryRate(): VillaData {
+    val last = rate?.dinars ?: return this
+    return copy(
+        expenses = expenses.map { if (it.rate == null) it.copy(rate = last) else it },
+        movements = movements.map { if (it.rate == null) it.copy(rate = last) else it },
+        advances = advances.map { if (it.rate == null) it.copy(rate = last) else it },
+        reimbursements = reimbursements.map { if (it.rate == null) it.copy(rate = last) else it }
     )
 }
 

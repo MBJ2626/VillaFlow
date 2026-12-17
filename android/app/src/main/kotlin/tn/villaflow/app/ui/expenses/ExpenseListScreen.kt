@@ -66,8 +66,9 @@ import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.ExpenseFilter
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.byDay
-import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.total
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.Reading
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.ErrorMessage
@@ -295,13 +296,14 @@ private fun Filters(state: ExpenseListState, model: ExpenseListViewModel) {
                 ) {
                     Explanation(stringResource(R.string.list_total))
                     Text(
-                        stringResource(R.string.amount_with_currency, formatAmount(state.visible.total())),
+                        LocalMoney.current.full(state.visible.total()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
+        RateNote(Modifier.padding(horizontal = 4.dp), balances = false)
     }
 }
 
@@ -369,7 +371,7 @@ private fun ExpenseRow(expense: Expense, categories: List<Category>, onClick: ()
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                formatAmount(content.amount),
+                LocalMoney.current.short(expense.money),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (voiding == null) MaterialTheme.colorScheme.onSurface else muted,

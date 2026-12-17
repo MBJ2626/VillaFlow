@@ -1,6 +1,7 @@
 package tn.villaflow.app.data
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -10,6 +11,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.jsonPrimitive
+import tn.villaflow.app.domain.ExchangeRate
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.ReceivedInvitation
 import tn.villaflow.app.domain.Role
@@ -28,6 +30,14 @@ internal object AmountSerializer : KSerializer<BigDecimal> {
 
 @Serializable
 internal data class NameRow(@SerialName("full_name") val fullName: String)
+
+@Serializable
+internal data class RateRow(
+    @SerialName("rate_date") val date: String,
+    @Serializable(with = AmountSerializer::class) val rate: BigDecimal
+) {
+    fun toDomain() = ExchangeRate(rate, LocalDate.parse(date))
+}
 
 @Serializable
 internal data class IdRow(val id: String)

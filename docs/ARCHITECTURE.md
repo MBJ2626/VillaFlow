@@ -58,7 +58,13 @@ Tous les écrans lisent `CurrentVilla` : la dernière lecture du serveur, gardé
 - **Rapports :** `VillaData.report()` calcule tout sur le téléphone, depuis la copie locale. L'écran, les CSV et le PDF partent du même objet `Report`.
 - **Filtres :** placés au-dessus des chiffres, contrairement à la maquette, car ils changent toute la page.
 
-### 8.5 Environnements et livraison
+### 8.5 Affichage en euros
+
+- `Money` porte le montant en dinars et sa valeur en euros. Les calculs du domaine restent en dinars.
+- `DisplayCurrency` garde le choix de chaque compte (`SharedPreferences`). `LocalMoney` donne aux écrans la manière d'écrire un montant.
+- Le dernier cours est lu avec la villa et gardé dans Room. Une opération en attente d'envoi l'utilise jusqu'à ce que le serveur fige le sien.
+
+### 8.6 Environnements et livraison
 
 - 2 projets Supabase : `dev` et `prod`.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.

@@ -54,8 +54,8 @@ class ExpensesTest {
 
     @Test
     fun `the total leaves voided expenses out`() {
-        assertEquals(BigDecimal("457.980"), all.total())
-        assertEquals("0,000", formatAmount(emptyList<Expense>().total()))
+        assertEquals(BigDecimal("457.980"), all.total().dinars)
+        assertEquals("0,000", formatAmount(emptyList<Expense>().total().dinars))
     }
 
     @Test

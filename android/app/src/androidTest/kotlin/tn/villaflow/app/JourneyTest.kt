@@ -1,6 +1,7 @@
 package tn.villaflow.app
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.content.edit
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Before
 import org.junit.Rule
@@ -31,6 +33,10 @@ abstract class JourneyTest {
     val allowed =
         object : ExternalResource() {
             override fun before() {
+                // A manual check may have left an account in euros.
+                InstrumentationRegistry.getInstrumentation().targetContext
+                    .getSharedPreferences("currency", Context.MODE_PRIVATE)
+                    .edit(commit = true) { clear() }
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
                 InstrumentationRegistry.getInstrumentation().uiAutomation
                     .grantRuntimePermission("tn.villaflow.app", Manifest.permission.POST_NOTIFICATIONS)
