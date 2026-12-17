@@ -23,6 +23,7 @@ data class CashMovement(
     val id: String,
     val content: MovementContent,
     val version: Int,
+    val authorId: String,
     val authorName: String,
     val createdAt: Instant,
     val voidReason: String?,

@@ -29,6 +29,7 @@ data class HomeState(
     val board: Dashboard? = data?.dashboard(YearMonth.from(today))
     val overview: VillaOverview? get() = data?.overview
     val categories: List<Category> get() = data?.categories.orEmpty()
+    val unread: Int get() = data?.notifications.orEmpty().count { !it.isRead }
     val isCashLow: Boolean
         get() = board != null && lowThreshold != null && board.cashBalance < lowThreshold
 }

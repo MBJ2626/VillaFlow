@@ -3,6 +3,7 @@ package tn.villaflow.app.domain
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 
 private const val NAMED_CATEGORIES = 4
@@ -14,12 +15,24 @@ sealed interface ListedOperation {
     val id: String
     val createdAt: Instant
     val amount: BigDecimal
+    val date: LocalDate
+    val authorId: String
+    val authorName: String
+
+    /** Null while the operation counts. */
+    val voidReason: String?
+    val local: LocalState?
     val words: List<String?>
 
     data class OfExpense(val expense: Expense) : ListedOperation {
         override val id get() = expense.id
         override val createdAt get() = expense.createdAt
         override val amount get() = expense.content.amount
+        override val date get() = expense.content.date
+        override val authorId get() = expense.authorId
+        override val authorName get() = expense.authorName
+        override val voidReason get() = expense.voiding?.reason
+        override val local get() = expense.local
         override val words
             get() = with(expense) { listOf(content.title, content.supplier, content.description) }
     }
@@ -28,6 +41,11 @@ sealed interface ListedOperation {
         override val id get() = movement.id
         override val createdAt get() = movement.createdAt
         override val amount get() = movement.content.amount
+        override val date get() = movement.content.date
+        override val authorId get() = movement.authorId
+        override val authorName get() = movement.authorName
+        override val voidReason get() = movement.voidReason
+        override val local get() = movement.local
         override val words get() = listOf(movement.content.note)
     }
 
@@ -35,6 +53,11 @@ sealed interface ListedOperation {
         override val id get() = reimbursement.id
         override val createdAt get() = reimbursement.createdAt
         override val amount get() = reimbursement.content.amount
+        override val date get() = reimbursement.content.date
+        override val authorId get() = reimbursement.authorId
+        override val authorName get() = reimbursement.authorName
+        override val voidReason get() = reimbursement.voidReason
+        override val local get() = reimbursement.local
         override val words
             get() = reimbursement.parts.map { it.title } + reimbursement.content.note
     }
@@ -84,7 +107,7 @@ fun VillaData.operations(): List<ListedOperation> = expenses.map(ListedOperation
     movements.filter { it.origin == null }.map(ListedOperation::OfMovement) +
     reimbursements.map(ListedOperation::OfReimbursement)
 
-private fun List<Expense>.bySource(): List<SourceShare> {
+internal fun List<Expense>.bySource(): List<SourceShare> {
     val totals =
         FundingSource.entries
             .map { source -> source to filter { it.content.source == source }.total() }
@@ -94,7 +117,11 @@ private fun List<Expense>.bySource(): List<SourceShare> {
     }
 }
 
-private fun List<Expense>.byCategory(categories: List<Category>): List<CategoryShare> {
+/** Beyond [named] categories, the smallest ones are grouped. */
+internal fun List<Expense>.byCategory(
+    categories: List<Category>,
+    named: Int = NAMED_CATEGORIES
+): List<CategoryShare> {
     val totals =
         groupBy { it.content.categoryId }
             .map { (id, expenses) -> categories.firstOrNull { it.id == id } to expenses.total() }
@@ -104,13 +131,9 @@ private fun List<Expense>.byCategory(categories: List<Category>): List<CategoryS
                 }.thenBy { it.first?.sortOrder }
             )
     // A group of one would hide a name for nothing.
-    val (named, others) =
-        if (totals.size <= NAMED_CATEGORIES + 1) {
-            totals to emptyList()
-        } else {
-            totals.take(NAMED_CATEGORIES) to totals.drop(NAMED_CATEGORIES)
-        }
-    val shown = if (others.isEmpty()) named else named + (null to others.map { it.second }.total())
+    val others = if (totals.size - 1 <= named) emptyList() else totals.drop(named)
+    val shown =
+        if (others.isEmpty()) totals else totals.take(named) + (null to others.map { it.second }.total())
     return shown.zip(percentages(shown.map { it.second })) { (category, amount), percent ->
         CategoryShare(category, amount, percent)
     }

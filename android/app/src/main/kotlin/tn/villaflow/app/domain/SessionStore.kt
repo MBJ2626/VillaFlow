@@ -73,6 +73,8 @@ class SessionStore @Inject constructor(
     /** The villa on screen, once there is one. */
     val villa: Villa? get() = (state.value as? SessionState.Ready)?.villa
 
+    val me: Member? get() = (state.value as? SessionState.Ready)?.me
+
     /** Reads the membership again: after an onboarding step, or when the app comes back to front. */
     fun refresh() = refreshes.update { it + 1 }
 

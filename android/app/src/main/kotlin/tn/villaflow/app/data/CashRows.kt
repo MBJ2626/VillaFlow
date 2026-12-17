@@ -36,7 +36,9 @@ internal data class MovementRow(
     // Absent from the answer of a write, which is the bare row.
     val author: NameRow? = null,
     val expenses: TitleRow? = null,
-    @SerialName("client_op_id") val operationId: String? = null
+    @SerialName("client_op_id") val operationId: String? = null,
+    // Absent from the rows an earlier version of the app kept, until the next reading.
+    @SerialName("created_by") val authorId: String = ""
 ) {
     fun toDomain() = CashMovement(
         id = id,
@@ -49,6 +51,7 @@ internal data class MovementRow(
             note = note
         ),
         version = version,
+        authorId = authorId,
         authorName = author?.fullName.orEmpty(),
         createdAt = createdAt.toInstant(),
         voidReason = voidReason,
@@ -63,7 +66,7 @@ internal data class MovementRow(
     companion object {
         const val COLUMNS =
             "id,type,direction,amount,transaction_date,note,expense_id,reimbursement_id,reverses_id," +
-                "void_reason,version,created_at,client_op_id," +
+                "void_reason,version,created_by,created_at,client_op_id," +
                 "author:profiles!cashbox_transactions_created_by_fkey(full_name),expenses(title)"
     }
 }
@@ -126,7 +129,9 @@ internal data class ReimbursementRow(
     @SerialName("created_at") val createdAt: String,
     val author: NameRow,
     @SerialName("reimbursement_allocations") val allocations: List<AllocationRow>,
-    @SerialName("client_op_id") val operationId: String? = null
+    @SerialName("client_op_id") val operationId: String? = null,
+    // Absent from the rows an earlier version of the app kept, until the next reading.
+    @SerialName("created_by") val authorId: String = ""
 ) {
     fun toDomain() = Reimbursement(
         id = id,
@@ -139,6 +144,7 @@ internal data class ReimbursementRow(
             note = note
         ),
         version = version,
+        authorId = authorId,
         authorName = author.fullName,
         createdAt = createdAt.toInstant(),
         voidReason = voidReason,
@@ -158,8 +164,8 @@ internal data class ReimbursementRow(
 
     companion object {
         const val COLUMNS =
-            "id,amount,payment_source,payment_date,payment_method,note,void_reason,version,created_at," +
-                "client_op_id,author:profiles(full_name)," +
+            "id,amount,payment_source,payment_date,payment_method,note,void_reason,version," +
+                "created_by,created_at,client_op_id,author:profiles(full_name)," +
                 "reimbursement_allocations(allocated_amount,personal_advances(id,expense_id,expenses(title)))"
     }
 }

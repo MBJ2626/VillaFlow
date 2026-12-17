@@ -453,6 +453,13 @@
     }
   },
 
+  "functions": {
+    "push": {
+      // Called by the database, which has no user session. See functions/push/index.ts.
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

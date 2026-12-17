@@ -4,12 +4,15 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.PostgrestFilterBuilder
+import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+private val NOTIFICATIONS_KEPT = Duration.ofDays(90)
 
 /** What the phone keeps of a villa. The names are stored with the rows. */
 internal enum class Kind(
@@ -26,7 +29,7 @@ internal enum class Kind(
     /** Those of cancelled expenses are left out. */
     ADVANCE("personal_advances", AdvanceRow.COLUMNS, { eq("status", "active") }),
     REIMBURSEMENT("reimbursements", ReimbursementRow.COLUMNS),
-    COMMENT("comments", "id,body,entity_id,created_at,profiles(full_name)"),
+    COMMENT("comments", "id,body,entity_id,author_id,created_at,edited_at,profiles(full_name)"),
     RECEIPT(
         "attachments",
         "id,file_name,mime_type,storage_path,created_at,expense_id,cashbox_transaction_id,reimbursement_id"
@@ -34,6 +37,13 @@ internal enum class Kind(
     CHANGE(
         "activity_logs",
         "id,entity_type,entity_id,action,old_values,new_values,reason,created_at,profiles(full_name)"
+    ),
+
+    /** Only those of the signed-in person: the server hides the others. */
+    NOTIFICATION(
+        "notifications",
+        NotificationRow.COLUMNS,
+        { gte("created_at", Instant.now().minus(NOTIFICATIONS_KEPT).toString()) }
     )
 }
 

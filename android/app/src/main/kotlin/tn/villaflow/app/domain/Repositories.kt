@@ -51,10 +51,13 @@ interface ExpenseRepository {
     suspend fun void(id: String, reason: String)
 }
 
-/** Throws [AppException] when it fails. */
+/** Every function throws [AppException] when it fails. */
 interface CommentRepository {
     /** With a [commentId] already known, the server adds nothing. */
     suspend fun addComment(villaId: String, operation: OperationRef, commentId: String, body: String)
+
+    /** Fails with COMMENT_LOCKED after a quarter of an hour. */
+    suspend fun editComment(commentId: String, body: String)
 }
 
 /** Every function throws [AppException] when it fails. */

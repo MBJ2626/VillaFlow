@@ -9,6 +9,11 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+// Not in the repository. Without it the app works, but nothing arrives while it is closed.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
 val localProperties =
     Properties().apply {
         val file = rootProject.file("local.properties")
@@ -29,8 +34,8 @@ android {
         applicationId = "tn.villaflow.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.4.0"
+        versionCode = 4
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${setting("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${setting("SUPABASE_ANON_KEY")}\"")
@@ -90,6 +95,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.coil.compose)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.work)
     implementation(libs.androidx.room)
     ksp(libs.androidx.room.compiler)

@@ -155,11 +155,17 @@ fun Explanation(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+    enabled: Boolean = true
+) {
     val busyLabel = stringResource(R.string.loading)
     Button(
         onClick = onClick,
-        enabled = !busy,
+        enabled = enabled && !busy,
         shape = MaterialTheme.shapes.medium,
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp)

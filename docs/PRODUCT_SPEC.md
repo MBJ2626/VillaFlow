@@ -236,11 +236,18 @@ Journal unique de toutes les créations, modifications et annulations : type, mo
 
 - Notification push (FCM) + centre de notifications dans l'app.
 - Préférences par type (activé / désactivé).
-- On ne notifie jamais l'auteur de sa propre action.
+- On ne notifie jamais l'auteur de sa propre action. Seule exception, voulue par le tableau : la caisse sous le seuil.
+
+Précisions de la phase 6 (les deux premières sont confirmées par Benja le 16/12/2026) :
+
+- Une dépense payée par le gérant de sa poche envoie **une seule** notification au propriétaire, « Nouvelle avance du gérant ». S'il a désactivé ce type, il reçoit « Nouvelle dépense » à la place.
+- « Caisse sous le seuil » part **une seule fois**, quand le solde passe sous le seuil. Elle repartira si la caisse est rechargée au-dessus, puis repasse dessous.
+- Le rapport du 1er du mois porte sur le mois écoulé. Un type désactivé n'arrive ni sur le téléphone ni dans l'app.
+- Le centre de notifications remonte à 90 jours.
 
 ### 5.10 Commentaires
 
-Fil de commentaires simple sur chaque opération (texte, auteur, date). Non modifiables après 15 min, jamais supprimés.
+Fil de commentaires simple sur chaque opération (texte, auteur, date). Non modifiables après 15 min, jamais supprimés. Seul l'auteur peut corriger son commentaire ; il porte alors la mention « modifié ».
 
 ### 5.11 Rapports et exports
 
@@ -256,6 +263,13 @@ Exports générés **sur le téléphone** :
 - **CSV** (séparateur `;`, UTF-8 avec BOM pour Excel, montants avec virgule décimale)
 - **PDF** du rapport mensuel (en-tête villa, période, totaux, tableau détaillé, liste des justificatifs)
 - Partage via le menu Android (WhatsApp, email, Drive…)
+
+Décisions de la phase 6 :
+
+- L'export CSV donne **deux fichiers** : les opérations (dépenses et remboursements) et la caisse avec son solde courant. Dépense, remboursement et montant annulé ont chacun leur colonne, pour que la somme d'une colonne reste juste.
+- Un filtre change la liste, les entrées et les sorties, jamais les soldes de la caisse.
+- L'export contient exactement ce que l'écran affiche. Les opérations en attente d'envoi y sont, avec leur état.
+- La comparaison avec la période précédente est donnée sans couleur ni jugement.
 
 ## 6. Écrans et navigation
 
@@ -285,9 +299,9 @@ Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse 
 - [ ] Modification encadrée et annulation avec historique
 - [ ] Tableau de bord
 - [ ] Temps réel, cache hors ligne, file de création, écran « À corriger »
-- [ ] Commentaires
-- [ ] Notifications push + centre de notifications + préférences
-- [ ] Rapports filtrés, exports CSV et PDF
+- [x] Commentaires
+- [x] Notifications push + centre de notifications + préférences
+- [x] Rapports filtrés, exports CSV et PDF
 - [ ] Tests des règles financières, des permissions et de la synchronisation
 
 ### Lot 2 (après pilote)

@@ -16,11 +16,14 @@ private val dayAndYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH
 private val dayAndTime = DateTimeFormatter.ofPattern("d MMM yyyy 'à' HH:mm", Locale.FRENCH)
 private val hour = DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH)
 private val monthAlone = DateTimeFormatter.ofPattern("MMMM", Locale.FRENCH)
+private val monthShort = DateTimeFormatter.ofPattern("MMM", Locale.FRENCH)
 private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
 
 fun YearMonth.label(): String = format(monthAndYear)
 
 fun YearMonth.monthName(): String = format(monthAlone)
+
+fun YearMonth.shortName(): String = format(monthShort)
 
 fun Instant.day(): LocalDate = atZone(villaZone).toLocalDate()
 

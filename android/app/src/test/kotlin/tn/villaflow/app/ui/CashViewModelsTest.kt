@@ -186,6 +186,7 @@ class CashViewModelsTest {
             receipts,
             app.sync,
             app.session,
+            clock,
             saved
         )
         advanceUntilIdle()

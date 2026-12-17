@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -42,12 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
 import tn.villaflow.app.R
-import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CategoryShare
 import tn.villaflow.app.domain.Dashboard
-import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.ListedOperation
 import tn.villaflow.app.domain.Role
@@ -56,9 +55,8 @@ import tn.villaflow.app.domain.SourceShare
 import tn.villaflow.app.domain.SyncState
 import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.push.AskForNotificationsOnce
 import tn.villaflow.app.ui.cash.icon
-import tn.villaflow.app.ui.cash.signedAmount
-import tn.villaflow.app.ui.cash.title
 import tn.villaflow.app.ui.cash.tone
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
@@ -66,21 +64,20 @@ import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.expenses.AddExpenseButton
-import tn.villaflow.app.ui.expenses.SourceBadge
 import tn.villaflow.app.ui.expenses.visual
 import tn.villaflow.app.ui.monthName
-import tn.villaflow.app.ui.operations.OperationRow
+import tn.villaflow.app.ui.operations.ListedOperationRow
 import tn.villaflow.app.ui.operations.OperationTile
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
-import tn.villaflow.app.ui.relativeTo
 import tn.villaflow.app.ui.sync.SyncPill
-import tn.villaflow.app.ui.sync.WaitingBadge
 import tn.villaflow.app.ui.theme.ChartColors
 import tn.villaflow.app.ui.theme.Tones
 
 /** Where the home screen leads. */
 data class HomeActions(
+    val onNotifications: () -> Unit,
+    val onReports: () -> Unit,
     val onSettings: () -> Unit,
     val onSync: () -> Unit,
     val onOpenCashbox: () -> Unit,
@@ -105,6 +102,7 @@ fun HomeScreen(
         model.onShown()
         onPauseOrDispose {}
     }
+    AskForNotificationsOnce()
     val pillBelow = isLargeText()
     RefreshableScreen(
         session.villa.name,
@@ -112,6 +110,7 @@ fun HomeScreen(
         model::refresh,
         actions = {
             if (!pillBelow) SyncPill(sync, actions.onSync)
+            Bell(state.unread, actions.onNotifications)
             IconButton(onClick = actions.onSettings) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
             }
@@ -126,7 +125,7 @@ fun HomeScreen(
                 if (session.me.role == Role.OWNER && overview != null) SetupCard(overview, actions)
                 Month(board)
                 Balances(board, state, actions)
-                Breakdown(board.categories)
+                Breakdown(board.categories, actions.onReports)
             }
         }
         item(key = "latest") {
@@ -143,7 +142,22 @@ fun HomeScreen(
             item(key = "empty") { EmptyState(R.drawable.ic_receipt, stringResource(R.string.home_empty)) }
         }
         cardRows(board.latest, key = { it.id }) { operation ->
-            LatestRow(operation, state) { actions.onOpen(operation) }
+            ListedOperationRow(operation, state.categories, state.today) { actions.onOpen(operation) }
+        }
+    }
+}
+
+@Composable
+private fun Bell(unread: Int, onClick: () -> Unit) {
+    val description =
+        if (unread == 0) {
+            stringResource(R.string.notifications_open)
+        } else {
+            pluralStringResource(R.plurals.notifications_open_unread, unread, unread)
+        }
+    IconButton(onClick = onClick) {
+        BadgedBox(badge = { if (unread > 0) Badge() }) {
+            Icon(painterResource(R.drawable.ic_bell), description)
         }
     }
 }
@@ -350,10 +364,16 @@ private fun LowCash(threshold: String) {
 }
 
 @Composable
-private fun Breakdown(shares: List<CategoryShare>) {
-    if (shares.isEmpty()) return
+private fun Breakdown(shares: List<CategoryShare>, onReports: () -> Unit) {
+    if (shares.isEmpty()) {
+        SectionCard { ActionRow(R.drawable.ic_chart, stringResource(R.string.reports_title), onReports) }
+        return
+    }
     SectionCard {
-        SectionTitle(stringResource(R.string.home_breakdown))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.home_breakdown)) }
+            TextButton(onReports) { Text(stringResource(R.string.reports_title)) }
+        }
         if (isLargeText()) {
             Ring(shares, Modifier.align(Alignment.CenterHorizontally))
             Legend(shares)
@@ -421,61 +441,3 @@ private fun Legend(shares: List<CategoryShare>, modifier: Modifier = Modifier) {
         }
     }
 }
-
-@Composable
-private fun LatestRow(operation: ListedOperation, state: HomeState, onClick: () -> Unit) {
-    when (operation) {
-        is ListedOperation.OfExpense -> {
-            val expense = operation.expense
-            val visual = expense.category(state.categories).visual
-            OperationRow(
-                icon = visual.icon,
-                tone = visual.tone,
-                title = expense.content.title,
-                details = listOf(meta(expense.content.date, expense.authorName, state)),
-                amount = formatAmount(expense.content.amount),
-                onClick = onClick,
-                voided = expense.voiding != null
-            ) {
-                if (expense.local ==
-                    null
-                ) {
-                    SourceBadge(expense.content.source)
-                } else {
-                    WaitingBadge(expense.local)
-                }
-            }
-        }
-        is ListedOperation.OfMovement -> {
-            val movement = operation.movement
-            OperationRow(
-                icon = movement.icon,
-                tone = movement.tone,
-                title = movement.title(),
-                details = listOf(meta(movement.content.date, movement.authorName, state)),
-                amount = signedAmount(movement.content.direction, movement.content.amount),
-                onClick = onClick,
-                voided = movement.isVoided
-            ) { WaitingBadge(movement.local) }
-        }
-        is ListedOperation.OfReimbursement -> {
-            val reimbursement = operation.reimbursement
-            OperationRow(
-                icon = R.drawable.ic_swap,
-                tone = Tones.ORANGE,
-                title = stringResource(R.string.reimbursement_title),
-                details = listOf(meta(reimbursement.content.date, reimbursement.authorName, state)),
-                amount = formatAmount(reimbursement.content.amount),
-                onClick = onClick,
-                voided = reimbursement.voidReason != null
-            ) { WaitingBadge(reimbursement.local) }
-        }
-    }
-}
-
-@Composable
-private fun meta(date: LocalDate, author: String, state: HomeState) =
-    stringResource(R.string.cash_line_meta, date.relativeTo(state.today), author)
-
-private fun Expense.category(categories: List<Category>) =
-    categories.firstOrNull { it.id == content.categoryId }

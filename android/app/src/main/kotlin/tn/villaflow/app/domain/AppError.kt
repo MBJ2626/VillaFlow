@@ -40,6 +40,7 @@ enum class AppError {
     FILE_UNREADABLE,
     FILE_TOO_LARGE,
     NO_CAMERA,
+    COMMENT_LOCKED,
     UNKNOWN
 }
 

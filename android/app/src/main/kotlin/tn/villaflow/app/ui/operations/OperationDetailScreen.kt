@@ -85,12 +85,18 @@ fun <T> OperationDetailScreen(
     val state by model.state.collectAsStateWithLifecycle()
     val submit by model.submit.collectAsStateWithLifecycle()
     var voiding by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var viewed by remember { mutableStateOf<Receipt?>(null) }
     val details = state.details
     val active = details != null && isActive(details.operation)
     // Both need the server, and an operation it already knows.
     val canChange = active && state.online && details.local == null
-    LaunchedEffect(submit.done) { if (submit.done) voiding = false }
+    LaunchedEffect(submit.done) {
+        if (submit.done) {
+            voiding = false
+            editing = null
+        }
+    }
     TitledScreen(
         title,
         onBack,
@@ -114,9 +120,14 @@ fun <T> OperationDetailScreen(
             Receipts(details.receipts, state.pending, !active, model, onOpen = { viewed = it })
             Comments(
                 details.comments,
-                submit.takeUnless { voiding } ?: SubmitState(),
+                submit.takeUnless { voiding || editing != null } ?: SubmitState(),
                 enabled = state.online && details.local == null,
-                model::comment
+                canEdit = model::canEdit,
+                onEdit = {
+                    model.clearError()
+                    editing = it.id
+                },
+                onSend = model::comment
             )
             History(details.history, categories(details.operation))
             if (active) {
@@ -134,6 +145,12 @@ fun <T> OperationDetailScreen(
     if (voiding && active) {
         VoidDialog(texts(details.operation), submit, model::void) {
             voiding = false
+            model.clearError()
+        }
+    }
+    details?.comments?.firstOrNull { it.id == editing }?.let { comment ->
+        EditCommentDialog(comment, submit, { model.editComment(comment.id, it) }) {
+            editing = null
             model.clearError()
         }
     }
@@ -276,17 +293,30 @@ private fun Comments(
     comments: List<Comment>,
     submit: SubmitState,
     enabled: Boolean,
+    canEdit: (Comment) -> Boolean,
+    onEdit: (Comment) -> Unit,
     onSend: (String, () -> Unit) -> Unit
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     SectionCard {
         SectionTitle(stringResource(R.string.comments_title))
         comments.forEach { comment ->
-            Column {
-                Text(comment.body, style = MaterialTheme.typography.bodyLarge)
-                Explanation(
-                    stringResource(R.string.comment_meta, comment.authorName, comment.createdAt.label())
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(comment.body, style = MaterialTheme.typography.bodyLarge)
+                    Explanation(
+                        stringResource(
+                            if (comment.isEdited) R.string.comment_meta_edited else R.string.comment_meta,
+                            comment.authorName,
+                            comment.createdAt.label()
+                        )
+                    )
+                }
+                if (enabled && canEdit(comment)) {
+                    TextButton(onClick = { onEdit(comment) }) {
+                        Text(stringResource(R.string.comment_edit))
+                    }
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -377,6 +407,36 @@ private fun FieldChange.shown(value: String?, categories: List<Category>): Strin
                 ?.let { stringResource(it.labelRes) }
         else -> value
     } ?: value
+}
+
+@Composable
+private fun EditCommentDialog(
+    comment: Comment,
+    submit: SubmitState,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var body by rememberSaveable(comment.id) { mutableStateOf(comment.body) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.comment_edit_title)) },
+        text = {
+            FormField(
+                body,
+                { body = it },
+                stringResource(R.string.comment_label),
+                capitalization = KeyboardCapitalization.Sentences,
+                singleLine = false,
+                error = submit.error
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(body) }, enabled = !submit.busy && body.isNotBlank()) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 @Composable

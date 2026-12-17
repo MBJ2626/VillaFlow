@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -61,12 +62,16 @@ fun RefreshableScreen(
     onRefresh: () -> Unit,
     /** Takes the place of the title. */
     search: (@Composable () -> Unit)? = null,
+    /** Null for a tab. */
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     floatingAction: (@Composable () -> Unit)? = null,
+    bottomBar: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
     Scaffold(
         floatingActionButton = { floatingAction?.invoke() },
+        bottomBar = bottomBar,
         topBar = {
             TopAppBar(
                 title = {
@@ -80,6 +85,13 @@ fun RefreshableScreen(
                         )
                     } else {
                         search()
+                    }
+                },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                        }
                     }
                 },
                 actions = actions

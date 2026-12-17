@@ -2,6 +2,7 @@ package tn.villaflow.app.ui.expenses
 
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import javax.inject.Inject
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CommentRepository
@@ -27,6 +28,7 @@ class ExpenseDetailViewModel @Inject constructor(
     queue: ReceiptQueue,
     sync: Synchronizer,
     session: SessionStore,
+    clock: Clock,
     saved: SavedStateHandle
 ) : OperationDetailViewModel<FiledExpense>(
     checkNotNull(saved[ExpenseFormViewModel.EXPENSE_ID]),
@@ -36,7 +38,8 @@ class ExpenseDetailViewModel @Inject constructor(
     files,
     queue,
     sync,
-    session
+    session,
+    clock
 ) {
     override fun detailsIn(data: VillaData, id: String) = data.expense(id)?.let {
         data.details(it.id, FiledExpense(it, data.categories), it.local)

@@ -61,9 +61,12 @@ class VillaReaderTest {
         reader().read("v", Instant.parse("2026-12-16T09:00:00Z"))
         assertEquals(Kind.entries.map { it.table }.toSet(), requests.map { it.table }.toSet())
         requests.forEach { assertEquals("eq.v", it.url.parameters["property_id"], it.table) }
-        val dated = requests.filter { it.url.parameters["created_at"] != null }
-        assertEquals(listOf("activity_logs"), dated.map { it.table })
-        assertTrue("2026-12-16T09:00:00Z" in dated.single().url.parameters["created_at"].orEmpty())
+        val dated = requests.associate { it.table to it.url.parameters["created_at"] }.filterValues {
+            it !=
+                null
+        }
+        assertEquals(setOf("activity_logs", "notifications"), dated.keys)
+        assertTrue("2026-12-16T09:00:00Z" in dated["activity_logs"].orEmpty())
     }
 
     @Test

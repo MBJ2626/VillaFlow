@@ -1,7 +1,9 @@
 package tn.villaflow.app.ui.cash
 
+import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import java.math.BigDecimal
 import tn.villaflow.app.R
@@ -13,18 +15,20 @@ import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.ui.theme.Tones
 
 @Composable
-fun CashMovement.title(): String = when (origin?.type) {
+fun CashMovement.title(): String = title(LocalResources.current)
+
+fun CashMovement.title(resources: Resources): String = when (origin?.type) {
     OperationType.EXPENSE ->
-        stringResource(
+        resources.getString(
             if (isReversal) R.string.movement_expense_reversal else R.string.movement_expense,
             originTitle.orEmpty()
         )
     OperationType.REIMBURSEMENT ->
-        stringResource(
+        resources.getString(
             if (isReversal) R.string.movement_reimbursement_reversal else R.string.movement_reimbursement
         )
     else ->
-        stringResource(
+        resources.getString(
             when (content.type) {
                 MovementType.OPENING_BALANCE -> R.string.movement_opening
                 MovementType.TOP_UP -> R.string.movement_top_up

@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,9 +46,12 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.ListedOperation
 import tn.villaflow.app.domain.MovementType
 import tn.villaflow.app.domain.NewOperation
+import tn.villaflow.app.domain.NotificationSubject
+import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
@@ -71,8 +75,11 @@ import tn.villaflow.app.ui.history.HistoryScreen
 import tn.villaflow.app.ui.home.HomeActions
 import tn.villaflow.app.ui.home.HomeScreen
 import tn.villaflow.app.ui.login.LoginScreen
+import tn.villaflow.app.ui.notifications.NotificationSettingsScreen
+import tn.villaflow.app.ui.notifications.NotificationsScreen
 import tn.villaflow.app.ui.onboarding.NameScreen
 import tn.villaflow.app.ui.onboarding.VillaChoiceScreen
+import tn.villaflow.app.ui.reports.ReportsScreen
 import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
@@ -83,14 +90,19 @@ import tn.villaflow.app.ui.sync.SyncViewModel
 
 /** The session alone decides which part of the app is visible. */
 @Composable
-fun Root(session: SessionStore, onSignOut: () -> Unit) {
+fun Root(
+    session: SessionStore,
+    tapped: NotificationSubject?,
+    onTappedOpened: () -> Unit,
+    onSignOut: () -> Unit
+) {
     val state by session.state.collectAsStateWithLifecycle()
     when (val current = state) {
         SessionState.Loading -> LoadingScreen()
         SessionState.SignedOut -> LoginScreen()
         SessionState.NeedsName -> NameScreen()
         is SessionState.NeedsVilla -> VillaChoiceScreen(current.invitations)
-        is SessionState.Ready -> VillaNavigation(current)
+        is SessionState.Ready -> VillaNavigation(current, tapped, onTappedOpened)
         is SessionState.Failed -> FailedScreen(current.error, session::refresh, onSignOut)
     }
 }
@@ -133,6 +145,13 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object Sync
 
+@Serializable private data object Notifications
+
+@Serializable private data object NotificationSettings
+
+/** Of this month without [month], written as 2026-11. */
+@Serializable private data class Reports(val month: String? = null)
+
 @Serializable private data class ExpenseDetail(val expenseId: String)
 
 /** A new expense without an id, an edit with one. [queuedId] is one the server refused. */
@@ -162,7 +181,12 @@ private enum class Tab(val route: Any, @param:StringRes val label: Int, @param:D
 }
 
 @Composable
-private fun VillaNavigation(session: SessionState.Ready, model: SyncViewModel = hiltViewModel()) {
+private fun VillaNavigation(
+    session: SessionState.Ready,
+    tapped: NotificationSubject?,
+    onTappedOpened: () -> Unit,
+    model: SyncViewModel = hiltViewModel()
+) {
     val sync by model.state.collectAsStateWithLifecycle()
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
@@ -183,6 +207,13 @@ private fun VillaNavigation(session: SessionState.Ready, model: SyncViewModel = 
         contentWindowInsets = WindowInsets(0)
     ) { insets ->
         VillaNavHost(navigation, session, sync.sync, insets, messages)
+    }
+    // Once the graph exists.
+    LaunchedEffect(tapped) {
+        if (tapped != null) {
+            navigation.open(tapped)
+            onTappedOpened()
+        }
     }
 }
 
@@ -223,6 +254,8 @@ private fun VillaNavHost(
                 session,
                 sync,
                 HomeActions(
+                    onNotifications = dropUnlessResumed { navigation.navigate(Notifications) },
+                    onReports = dropUnlessResumed { navigation.navigate(Reports()) },
                     onSettings = dropUnlessResumed { navigation.navigate(Settings) },
                     onSync = dropUnlessResumed { navigation.navigate(Sync) },
                     onOpenCashbox = dropUnlessResumed { navigation.navigate(OpeningBalance) },
@@ -256,6 +289,7 @@ private fun VillaNavHost(
         }
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         cashAndAdvances(navigation, close, saved)
+        notificationsAndReports(navigation, close)
         composable<History> { HistoryScreen(onOpen = { navigation.open(it.detail()) }) }
         composable<Sync> {
             SyncScreen(
@@ -269,7 +303,8 @@ private fun VillaNavHost(
                 onBack = dropUnlessResumed(block = close),
                 onEditVilla = dropUnlessResumed { navigation.navigate(EditVilla) },
                 onInvite = dropUnlessResumed { navigation.navigate(Invite) },
-                onCategories = dropUnlessResumed { navigation.navigate(Categories) }
+                onCategories = dropUnlessResumed { navigation.navigate(Categories) },
+                onNotifications = dropUnlessResumed { navigation.navigate(NotificationSettings) }
             )
         }
         if (isOwner) {
@@ -289,16 +324,7 @@ private fun NavGraphBuilder.cashAndAdvances(
     composable<Cash> {
         CashScreen(
             onAdd = { navigation.open(MovementEdit(type = it.name)) },
-            onOpen = { movement ->
-                val origin = movement.origin
-                navigation.open(
-                    when (origin?.type) {
-                        OperationType.EXPENSE -> ExpenseDetail(origin.id)
-                        OperationType.REIMBURSEMENT -> ReimbursementDetail(origin.id)
-                        else -> MovementDetail(movement.id)
-                    }
-                )
-            }
+            onOpen = { navigation.open(it.detail()) }
         )
     }
     composable<MovementDetail> { entry ->
@@ -336,6 +362,30 @@ private fun NavGraphBuilder.cashAndAdvances(
     }
 }
 
+private fun NavGraphBuilder.notificationsAndReports(navigation: NavHostController, close: () -> Unit) {
+    composable<Notifications> {
+        NotificationsScreen(
+            onBack = dropUnlessResumed(block = close),
+            onSettings = dropUnlessResumed { navigation.navigate(NotificationSettings) },
+            onOpen = { navigation.open(it) }
+        )
+    }
+    composable<NotificationSettings> { NotificationSettingsScreen(dropUnlessResumed(block = close)) }
+    composable<Reports> {
+        ReportsScreen(
+            onBack = dropUnlessResumed(block = close),
+            onOpen = { navigation.open(it.detail()) },
+            onOpenMovement = { navigation.open(it.detail()) }
+        )
+    }
+}
+
+private fun NavHostController.open(subject: NotificationSubject) = when (subject) {
+    NotificationSubject.OfCashbox -> openTab(Tab.CASH)
+    is NotificationSubject.OfMonth -> open(Reports(subject.month.toString()))
+    is NotificationSubject.OfOperation -> open(subject.operation.detail())
+}
+
 /** A second tap on the same row does not open it twice. */
 private fun NavHostController.open(route: Any) = navigate(route) { launchSingleTop = true }
 
@@ -344,6 +394,16 @@ private fun ListedOperation.detail(): Any = when (this) {
     is ListedOperation.OfMovement -> MovementDetail(id)
     is ListedOperation.OfReimbursement -> ReimbursementDetail(id)
 }
+
+private fun OperationRef.detail(): Any = when (type) {
+    OperationType.EXPENSE -> ExpenseDetail(id)
+    OperationType.CASHBOX_TRANSACTION -> MovementDetail(id)
+    OperationType.REIMBURSEMENT -> ReimbursementDetail(id)
+}
+
+/** A movement made by another operation opens that operation. */
+private fun CashMovement.detail(): Any =
+    (origin ?: OperationRef(OperationType.CASHBOX_TRANSACTION, id)).detail()
 
 /** The form of a refused operation, as it was filled in. */
 private fun NewOperation.correction(): Any = when (this) {
