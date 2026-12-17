@@ -37,7 +37,7 @@ Logins du seed : `proprietaire` et `gerant` (Villa Yasmine), `nouveau` et `invit
 
 ## Projets en ligne
 
-`dev` sert au développement. `prod` sera créé juste avant le pilote.
+`villaflow-dev` porte les données réelles depuis le 17/12/2026. Les essais et le seed restent sur la base locale.
 
 ```bash
 supabase login

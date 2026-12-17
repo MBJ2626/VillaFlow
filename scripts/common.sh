@@ -20,7 +20,13 @@ parse_target() {
   [[ -n $project ]] || fail "préciser --local ou --remote=<ref>"
 }
 
-sql() {
+# Only reads.
+sql() { query --read-only "$@"; }
+
+# To call once the person has said yes: online, the command asks for a confirmation of its own.
+sql_write() { query --yes "$@"; }
+
+query() {
   local answer errors
   errors=$(mktemp)
   # What the command says besides the answer (which project, which version) is only useful on failure.
@@ -36,7 +42,7 @@ sql() {
 storage() {
   local action=$1 answer
   shift
-  answer=$(supabase storage "$action" ${target[@]+"${target[@]}"} --experimental "$@" 2>&1 </dev/null) ||
+  answer=$(supabase storage "$action" ${target[@]+"${target[@]}"} --experimental --yes "$@" 2>&1 </dev/null) ||
     fail "$answer"
 }
 

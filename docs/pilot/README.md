@@ -13,10 +13,10 @@ Deux semaines d'usage réel par le propriétaire et le gérant, avec les vraies 
 
 Sur `villaflow-dev`, avec des données d'essai.
 
-- [ ] Accord de Benja, puis migration `20261221090000_app_releases` sur `villaflow-dev`.
+- [x] Accord de Benja, puis migration `20261221090000_app_releases` sur `villaflow-dev`.
 - [ ] Clé de signature copiée à deux endroits (voir `LISEZ-MOI.txt` dans `~/VillaFlow-signature`).
-- [ ] App 0.7.0 installée à la main sur les deux téléphones ([INSTALLER](INSTALLER.md)).
-- [ ] Une version 0.7.1 publiée, puis installée depuis l'app sur chaque téléphone.
+- [x] App 0.7.0 installée à la main sur les deux téléphones ([INSTALLER](INSTALLER.md)).
+- [ ] Version 0.7.1, publiée le 17/12/2026, installée depuis l'app sur chaque téléphone.
 
 ### À vérifier sur les deux téléphones
 
@@ -30,23 +30,19 @@ Un téléphone récent et un téléphone d'entrée de gamme. L'émulateur ne rem
 - [ ] CSV ouvert dans Excel en français, accents et montants corrects.
 - [ ] Grande taille de texte dans les réglages Android : les écrans restent lisibles.
 
-## 2. Création du projet de production
+## 2. Passage aux données réelles
 
-Décision de Benja : offre gratuite ou payante ([SAUVEGARDE](SAUVEGARDE.md), « Quelle offre »).
+Décision de Benja, le 17/12/2026 : `villaflow-dev` devient la base réelle. Pas de second projet, car l'offre gratuite en permet deux et ils sont déjà pris.
 
-1. Créer le projet `villaflow-prod` dans Supabase, en Europe. Garder le mot de passe de la base dans un gestionnaire.
-2. Envoyer les migrations : `supabase db push --remote=<ref> --dry-run`, lire la liste, puis la même commande sans `--dry-run`. **Ne pas envoyer le seed.**
-3. Fermer l'inscription et créer les deux comptes : [supabase/README](../../supabase/README.md), « Comptes ».
-4. Brancher les notifications et lire le premier cours de change : même document.
-5. Faire une sauvegarde, la restaurer dans un projet vide, puis supprimer ce dernier ([SAUVEGARDE](SAUVEGARDE.md)).
-6. Construire l'app pour ce projet : `scripts/publish-release.sh --remote=<ref> --apk-only`.
-7. Sur chaque téléphone, **désinstaller** l'app d'essai, puis installer celle-ci. Les deux projets n'ont ni les mêmes comptes ni les mêmes données.
+- [x] Sauvegarde complète, puis données d'essai effacées. Comptes, villa, membres, catégories et cours de change gardés.
+- [x] Version 0.7.1 publiée. Elle vide aussi la copie gardée sur chaque téléphone, mais garde ce qui attend le réseau.
+
+Depuis cette date, les essais se font sur la base locale. **Jamais de seed ni de test sur `villaflow-dev`.**
 
 ## 3. Premier jour
 
-1. Le propriétaire crée la villa et saisit le montant compté dans la caisse.
-2. Il invite le login du gérant.
-3. Chacun ajoute une vraie dépense et vérifie qu'elle apparaît chez l'autre.
+1. Les espèces sont comptées et saisies avec « Indiquer l'argent en caisse ».
+2. Chacun ajoute une vraie dépense et vérifie qu'elle apparaît chez l'autre.
 
 ## 4. Pendant deux semaines
 

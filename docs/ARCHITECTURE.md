@@ -66,7 +66,7 @@ Tous les écrans lisent `CurrentVilla` : la dernière lecture du serveur, gardé
 
 ### 8.6 Environnements et livraison
 
-- 2 projets Supabase : `dev` et `prod`. `prod` est créé juste avant le pilote.
+- `villaflow-dev` sert à la gestion réelle (décision de Benja, 17/12/2026) : l'offre gratuite de Supabase permet deux projets actifs, déjà pris. Les essais se font sur la base locale. Aucun projet `prod` séparé n'est créé.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.
 - CI GitHub Actions : lint (ktlint), tests unitaires JVM, tests pgTAP sur base locale, build d'un APK de développement. La version signée se construit sur le Mac de Benja : la clé de signature n'est pas copiée dans GitHub (décision du 17/12/2026).
 - Distribution : **APK signé, remis directement** au propriétaire et au gérant pour la première installation. Google Play est reporté (décision de Benja, 17/12/2026).

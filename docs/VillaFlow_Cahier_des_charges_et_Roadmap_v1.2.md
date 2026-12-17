@@ -420,7 +420,7 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 
 ### 8.3 Environnements et livraison
 
-- 2 projets Supabase : `dev` et `prod`. `prod` est créé juste avant le pilote.
+- `villaflow-dev` sert à la gestion réelle (décision de Benja, 17/12/2026) : l'offre gratuite de Supabase permet deux projets actifs, déjà pris. Les essais se font sur la base locale. Aucun projet `prod` séparé n'est créé.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.
 - CI GitHub Actions : lint (ktlint), tests unitaires JVM, tests pgTAP sur base locale, build d'un APK de développement. La version signée se construit sur le Mac de Benja : la clé de signature n'est pas copiée dans GitHub (décision du 17/12/2026).
 - Distribution : **APK signé, remis directement** au propriétaire et au gérant pour la première installation. Google Play est reporté (décision de Benja, 17/12/2026).
@@ -560,7 +560,7 @@ Estimations en **jours de développement effectif** pour un développeur assist�
 | Tests d'intégration | Parcours critiques automatisés (tests UI Compose) sur émulateur |
 | Tests réels | 2 téléphones Android (un récent, un d'entrée de gamme), réseau 3G / coupures |
 | Sécurité | Revue RLS, tentative d'accès inter-villas, membre retiré |
-| Sauvegarde | Sauvegarde + restauration testée sur `prod` |
+| Sauvegarde | Sauvegarde du projet en ligne, restauration testée dans un projet vide |
 | Publication | APK signé, remis directement au propriétaire et au gérant, puis mises à jour depuis l'app. Google Play reporté (décisions de Benja, 17/12/2026) |
 | Pilote | 2 semaines d'usage réel, journal des retours |
 

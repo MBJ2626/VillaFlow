@@ -93,5 +93,5 @@ La clé `anon` n'est pas un secret au sens strict (elle est dans l'APK), d'où l
 - [x] Les liens signés expirent après la durée demandée.
 - [x] Type et taille des fichiers limités par le serveur, 10 Mo au plus. Le serveur contrôle le type annoncé, pas le contenu du fichier.
 - [x] Sauvegarde et restauration testées en local ([SAUVEGARDE](pilot/SAUVEGARDE.md)).
-- [ ] Sauvegarde et restauration testées sur `prod`.
-- [ ] Inscription fermée vérifiée sur `prod`.
+- [ ] Sauvegarde de `villaflow-dev` faite (17/12/2026), restauration testée dans un projet vide en ligne.
+- [ ] Inscription fermée vérifiée sur `villaflow-dev`.
