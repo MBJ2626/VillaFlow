@@ -51,7 +51,8 @@ Décision de Benja : offre gratuite ou payante ([SAUVEGARDE](SAUVEGARDE.md), « 
 ## 4. Pendant deux semaines
 
 - Les retours vont dans le [JOURNAL](JOURNAL.md), même les petits.
-- Une fois par semaine : une sauvegarde, et le comptage de la caisse comparé au solde de l'app.
+- Chaque jour d'usage : une sauvegarde ([SAUVEGARDE](SAUVEGARDE.md)). Le cahier demande une sauvegarde quotidienne, et l'offre gratuite n'en fait aucune.
+- Une fois par semaine : la caisse comptée, comparée au solde de l'app.
 - Un bug qui fausse un montant ou empêche de saisir se corrige tout de suite. Le reste attend la fin.
 
 ## 5. Fin du pilote

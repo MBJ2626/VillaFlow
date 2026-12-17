@@ -243,15 +243,27 @@ const strangerCalls = async (who, token) => {
   });
   check(`${who} replaces a file`, !replace.ok, replace);
   await call(token, "DELETE", `/storage/v1/object/attachments/${receipt}`);
-  await call(token, "POST", "/storage/v1/object/move", {
-    bucketId: "attachments", sourceKey: receipt, destinationKey: `${otherVilla}/vol.jpg`,
-  });
-  await call(token, "POST", "/storage/v1/object/copy", {
-    bucketId: "attachments", sourceKey: receipt, destinationKey: `${otherVilla}/vol.jpg`,
-  });
+  for (const action of ["move", "copy"]) {
+    const taken = await call(token, "POST", `/storage/v1/object/${action}`, {
+      bucketId: "attachments", sourceKey: receipt, destinationKey: `${otherVilla}/vol.jpg`,
+    });
+    check(`${who} takes a file away (${action})`, !taken.ok, taken);
+  }
+  const invitations = await rpc(token, "my_invitations", {});
+  check(`${who} sees an invitation meant for someone else`, invitations.ok && invitations.json.length === 0, invitations);
 };
 await strangerCalls("the stranger", stranger.token);
 for (const [name, body] of Object.entries(attacks())) {
+  const answer = await rpc(env.ANON_KEY, name, body);
+  check(`anon calls ${name}`, !answer.ok && answer.json.code === "42501", answer);
+}
+for (const name of [...personal, "claim_push"]) {
+  const body = {
+    create_property: { p_name: "Intrusion", p_address: null, p_client_op_id: uuid() },
+    my_invitations: {},
+    register_device: { p_token: "intrus" },
+    claim_push: { p_notification_id: uuid() },
+  }[name];
   const answer = await rpc(env.ANON_KEY, name, body);
   check(`anon calls ${name}`, !answer.ok && answer.json.code === "42501", answer);
 }

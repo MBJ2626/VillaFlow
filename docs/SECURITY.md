@@ -64,7 +64,7 @@ Cours de change :
 
 Mise à jour depuis l'app :
 
-- Un compte volé ne peut pas proposer une fausse app : aucun rôle de l'API n'écrit dans `app_releases` ni dans le bucket `releases`.
+- Un compte volé ne peut pas proposer une fausse app : aucun compte connecté n'écrit dans `app_releases` ni dans le bucket `releases`. La clé `service_role`, absente de l'app, pourrait remplacer un fichier, mais pas son empreinte dans `app_releases` : le téléphone le refuserait.
 - Le téléphone vérifie l'empreinte du fichier, puis Android vérifie la signature. Un APK signé avec une autre clé est refusé.
 
 ## Philosophie (règle produit qui a valeur de règle de sécurité)
@@ -85,7 +85,7 @@ La clé `anon` n'est pas un secret au sens strict (elle est dans l'APK), d'où l
 
 ## Vérifications avant pilote (phase 7)
 
-`supabase/scripts/security.mjs` attaque l'API de la base locale comme le ferait un autre téléphone : sans compte, avec le compte d'une autre villa, avec un membre qui contourne les fonctions, et avec un membre retiré dont le jeton est encore valide. Il essaie chaque table, chaque vue et chaque fonction, et signale toute fonction qu'il ne connaît pas. 309 contrôles réussis le 17/12/2026.
+`supabase/scripts/security.mjs` attaque l'API de la base locale comme le ferait un autre téléphone : sans compte, avec le compte d'une autre villa, avec un membre qui contourne les fonctions, et avec un membre retiré dont le jeton est encore valide. Il essaie chaque table, chaque vue et chaque fonction, et signale toute fonction qu'il ne connaît pas. 319 contrôles réussis le 17/12/2026.
 
 - [x] Un utilisateur d'une autre villa ne voit aucune ligne, aucun fichier.
 - [x] Toute tentative d'`insert` direct dans une table financière est refusée.

@@ -38,9 +38,9 @@
 | 7 | Personne n'écrit dans `app_releases` par l'API. Une version se publie avec un script, depuis le Mac | Un compte volé ne peut pas pousser une app |
 | 8 | Sauvegarde par script : base, comptes et fichiers | Les sauvegardes Supabase ne contiennent pas les fichiers, et le plan gratuit n'en a aucune |
 
-## Points à risque couverts par un test
+## Points à risque vérifiés
 
-1. Mise à jour proposée ou installée alors que des saisies attendent l'envoi : rien ne se perd.
+1. Mise à jour installée alors que des saisies attendent l'envoi : rien ne se perd. Essayé à la main sur l'émulateur, la dépense arrive une seule fois.
 2. Téléchargement coupé ou fichier modifié : rien ne s'installe.
 3. Compte sans session, `anon`, membre : aucun ne peut publier ni remplacer un APK.
 4. Membre retiré dont le jeton d'accès est encore valable : lecture, écriture, fichiers et temps réel refusés.
@@ -55,6 +55,6 @@
 - [x] **5. Parcours manquants du §11** : 4, 13, 14, 15, 16, 18
 - [x] **6. Sécurité** : revue des droits, `security.mjs` par l'API réelle
 - [x] **7. Sauvegarde et restauration** : scripts, essai en local
-- [ ] **8. Pilote** : guide, journal, cahier à jour, PR
+- [x] **8. Pilote** : guide, journal, cahier à jour, PR
 
 À faire avec Benja, car cela touche un service en ligne : migration sur `villaflow-dev`, projet `prod`, premiers APK signés.

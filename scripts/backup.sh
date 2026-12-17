@@ -8,7 +8,7 @@
 # keep it on an encrypted disk. See docs/pilot/SAUVEGARDE.md, and scripts/restore.sh for the way back.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/backup-common.sh
+source scripts/common.sh
 
 parse_target "$@"
 folder=${rest:-$HOME/VillaFlow-sauvegardes/$project-$(date +%Y-%m-%d-%H%M%S)}
@@ -16,17 +16,18 @@ folder=${rest:-$HOME/VillaFlow-sauvegardes/$project-$(date +%Y-%m-%d-%H%M%S)}
 umask 077
 mkdir -p "$folder/receipts"
 
+# Before the dump: whatever is recorded from now on must be noticed at the end.
+summary >"$folder/summary.json"
+
 # Left out: what belongs to one project (address of the push function, source of the rates, versions of
 # the app) and the sessions. After a restore each person signs in again, with the same password.
+left_out=$(sql "select string_agg(format('%I.%I', schemaname, tablename), ',') as list from pg_tables
+  where schemaname = 'private' or (schemaname, tablename) = ('public', 'app_releases')
+     or (schemaname = 'auth' and tablename not in ('users', 'identities'))" | jq -er '.rows[0].list')
 supabase db dump ${target[@]+"${target[@]}"} --data-only --schema public,private,auth \
-  --exclude "$(sql "select string_agg(format('%I.%I', schemaname, tablename), ',') as list from pg_tables
-                    where schemaname = 'private' or (schemaname, tablename) = ('public', 'app_releases')
-                       or (schemaname = 'auth' and tablename not in ('users', 'identities'))" |
-    jq -r '.rows[0].list')" \
-  --file "$folder/data.sql" >"$folder/dump.log" 2>&1 || fail "$(cat "$folder/dump.log")"
+  --exclude "$left_out" --file "$folder/data.sql" >"$folder/dump.log" 2>&1 || fail "$(cat "$folder/dump.log")"
 rm "$folder/dump.log"
 
-summary >"$folder/summary.json"
 receipts >"$folder/receipts.tsv"
 while IFS=$'\t' read -r path _; do
   [[ -n $path ]] || continue

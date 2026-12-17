@@ -7,7 +7,7 @@
 # Refuses a project that has accounts: it never mixes nor overwrites data. See docs/pilot/SAUVEGARDE.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/backup-common.sh
+source scripts/common.sh
 
 parse_target "$@"
 folder=$rest

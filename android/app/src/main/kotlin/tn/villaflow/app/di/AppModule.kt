@@ -117,7 +117,7 @@ interface AppModule {
                 install(Auth) { retryDelay = 3.seconds }
                 // Without a session, the server would answer with empty lists instead of a refusal.
                 install(Postgrest) { requireValidSession = true }
-                // Enough for a whole update of the app on a slow 3G connection.
+                // Enough for an update of the app, or a large receipt, on a slow 3G connection.
                 install(Storage) { transferTimeout = 5.minutes }
                 install(Realtime) { reconnectDelay = 2.seconds }
             }

@@ -1,4 +1,4 @@
-# Shared by backup.sh and restore.sh.
+# Shared by the scripts of this folder. `target` holds the options that choose the project.
 
 fail() { echo "Erreur : $*" >&2; exit 1; }
 
@@ -7,6 +7,9 @@ parse_target() {
   target=() project='' rest=''
   local argument
   for argument in "$@"; do
+    if [[ $argument == --local || $argument == --remote=* ]] && [[ -n $project ]]; then
+      fail "choisir un seul projet, --local ou --remote=<ref>"
+    fi
     case $argument in
       --local) project=local ;;
       --remote=?*) project=${argument#*=} target=("$argument") ;;
@@ -18,11 +21,15 @@ parse_target() {
 }
 
 sql() {
-  local answer
+  local answer errors
+  errors=$(mktemp)
   # What the command says besides the answer (which project, which version) is only useful on failure.
-  if ! answer=$(supabase db query ${target[@]+"${target[@]}"} --output-format json "$@" 2>/dev/null); then
-    fail "${answer:-la commande supabase ne répond pas}"
+  if ! answer=$(supabase db query ${target[@]+"${target[@]}"} --output-format json "$@" 2>"$errors"); then
+    answer="$answer $(cat "$errors")"
+    rm -f "$errors"
+    fail "$answer"
   fi
+  rm -f "$errors"
   echo "$answer"
 }
 
@@ -53,7 +60,12 @@ summary() {
       select to_jsonb(t)::text from personal_advances t union all
       select to_jsonb(t)::text from attachments t union all
       select to_jsonb(t)::text from comments t union all
-      select to_jsonb(t)::text from activity_logs t) lines)) as summary" | jq -S '.rows[0].summary'
+      select to_jsonb(t)::text from activity_logs t union all
+      select to_jsonb(t)::text from properties t union all
+      select to_jsonb(t)::text from property_members t union all
+      select to_jsonb(t)::text from invitations t union all
+      select to_jsonb(t)::text from categories t union all
+      select to_jsonb(t)::text from profiles t) lines)) as summary" | jq -S '.rows[0].summary'
 }
 
 receipts() {

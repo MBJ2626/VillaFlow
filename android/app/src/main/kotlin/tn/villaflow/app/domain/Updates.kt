@@ -126,6 +126,8 @@ class Updates @Inject constructor(
 
     fun start() {
         val update = current.value?.update ?: return
+        // Its answer would put the question back over the download.
+        checking?.cancel()
         installing?.cancel()
         if (!installer.isAllowed) {
             change { UpdateState(update, UpdateStep.NOT_ALLOWED) }

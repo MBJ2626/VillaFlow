@@ -108,6 +108,10 @@ fun Root(
         is SessionState.Ready -> VillaNavigation(current, tapped, onTappedOpened)
         is SessionState.Failed -> FailedScreen(current.error, session::refresh, onSignOut)
     }
+    // A new version may be what repairs a villa that no longer opens.
+    if (state is SessionState.NeedsName || state is SessionState.NeedsVilla || state is SessionState.Failed) {
+        UpdateDialog(connected = true)
+    }
 }
 
 @Composable

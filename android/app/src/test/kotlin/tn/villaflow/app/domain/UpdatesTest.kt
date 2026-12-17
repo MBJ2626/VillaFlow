@@ -28,12 +28,16 @@ private class FakeReleases : Releases {
     var readings = 0
     var error: AppError? = null
 
+    /** The server answers at once, unless the test sets this. */
+    var answer: CompletableDeferred<Unit>? = null
+
     /** The download lasts until the test completes it. */
     var file = CompletableDeferred<File>()
     var fetched = 0
 
     override suspend fun newerThan(versionCode: Int): List<Release> {
         readings++
+        answer?.await()
         error?.let { throw AppException(it) }
         return published.filter { it.versionCode > versionCode }
     }
@@ -229,5 +233,17 @@ class UpdatesTest {
         assertEquals(UpdateStep.DOWNLOADING, updates.shown.value?.step)
         assertFalse(releases.file.isCancelled)
         assertEquals(1, releases.readings)
+    }
+
+    @Test
+    fun `a late answer does not bring back the question during a download`() = runTest {
+        val updates = launchApp()
+        updates.check()
+        val late = CompletableDeferred<Unit>()
+        releases.answer = late
+        updates.check(now = true)
+        updates.start()
+        late.complete(Unit)
+        assertEquals(UpdateStep.DOWNLOADING, updates.shown.value?.step)
     }
 }

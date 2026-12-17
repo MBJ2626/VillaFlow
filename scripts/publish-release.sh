@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 # SHA-256 of the certificate the phones expect. Public: it is in every APK.
 certificate=f80de89bdb3eff0ae52b011f154b80876f9be41449216aff58865b706eaecdaf
 
-fail() { echo "Erreur : $*" >&2; exit 1; }
+source scripts/common.sh
 
 ref='' local=false mandatory=false apk_only=false notes=''
 for argument in "$@"; do
@@ -55,11 +55,6 @@ sha=$(shasum -a 256 "$apk" | cut -d' ' -f1)
 echo "Version $name ($code), $size octets, signature vérifiée : $apk"
 $apk_only && exit 0
 
-sql() {
-  local answer
-  answer=$(supabase db query ${target[@]+"${target[@]}"} --output-format json "$1") || fail "$answer"
-  echo "$answer"
-}
 last=$(sql "select coalesce(max(version_code), 0) as last from app_releases" | jq -er '.rows[0].last')
 ((code > last)) || fail "la version $last est déjà publiée : augmenter versionCode et versionName"
 
@@ -73,9 +68,8 @@ fi
 # The file first: a phone must never be offered a version it cannot download.
 file=ss:///releases/villaflow-$code.apk
 # Left by an attempt that stopped half way: no phone knows it yet.
-supabase storage rm ${target[@]+"${target[@]}"} --experimental --yes "$file" >/dev/null 2>&1 || true
-supabase storage cp ${target[@]+"${target[@]}"} --experimental \
-  --content-type application/vnd.android.package-archive "$apk" "$file"
+(storage rm --yes "$file" 2>/dev/null) || true
+storage cp --content-type application/vnd.android.package-archive "$apk" "$file"
 quote="'"
 sql "insert into app_releases (version_code, version_name, notes, mandatory, file_size, sha256)
      values ($code, '$name', '${notes//$quote/$quote$quote}', $mandatory, $size, '$sha')" >/dev/null
