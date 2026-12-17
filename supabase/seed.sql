@@ -33,6 +33,14 @@ insert into auth.identities (provider_id, user_id, provider, identity_data, crea
 select id::text, id, 'email', jsonb_build_object('sub', id, 'email', email), now(), now()
 from auth.users where email like '%@villaflow.test';
 
+-- Fixed rates of the Central Bank of Tunisia, and none from the network: tests must not move with them.
+delete from private.rate_source;
+insert into public.exchange_rates (rate_date, rate) values
+  ('2026-11-02', 3.3683), ('2026-11-10', 3.3760), ('2026-11-16', 3.3624), ('2026-11-25', 3.3973),
+  ('2026-11-27', 3.4035), ('2026-11-30', 3.3526), ('2026-12-01', 3.3580), ('2026-12-04', 3.3544),
+  ('2026-12-07', 3.3557), ('2026-12-10', 3.3570), ('2026-12-11', 3.3584), ('2026-12-14', 3.3526),
+  ('2026-12-15', 3.3606);
+
 do $$
 declare
   v_owner constant text := '{"sub": "11111111-1111-4111-8111-111111111111", "role": "authenticated"}';
