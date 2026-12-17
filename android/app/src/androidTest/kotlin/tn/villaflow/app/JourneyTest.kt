@@ -3,6 +3,7 @@ package tn.villaflow.app
 import android.Manifest
 import android.content.Context
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -95,5 +96,11 @@ abstract class JourneyTest {
     protected fun openTab(name: String) {
         // The cards of the home screen have the same names.
         compose.onNode(hasText(name) and isSelectable()).performClick()
+    }
+
+    protected fun airplaneMode(on: Boolean) {
+        val command = "cmd connectivity airplane-mode ${if (on) "enable" else "disable"}"
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 }

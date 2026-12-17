@@ -2,7 +2,6 @@ package tn.villaflow.app
 
 import android.net.ConnectivityManager
 import android.net.Network
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,16 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.minimalConfig
-import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.realtime
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,17 +20,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import tn.villaflow.app.data.sync.RealtimeSignals
-import tn.villaflow.app.ui.villaToday
 
 private const val LIMIT = 5_000L
 
@@ -55,12 +40,7 @@ class OfflineJourneyTest : JourneyTest() {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val scope = CoroutineScope(Dispatchers.IO)
     private val title = "Hors ligne ${System.currentTimeMillis()}"
-    private val owner =
-        createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
-            install(Auth) { minimalConfig() }
-            install(Postgrest)
-            install(Realtime)
-        }
+    private val owner = OtherMember()
 
     @After
     fun backOnline() {
@@ -121,14 +101,11 @@ class OfflineJourneyTest : JourneyTest() {
         val listening = MutableStateFlow(0)
         val villaId =
             runBlocking {
-                owner.auth.signInWith(Email) {
-                    email = "proprietaire@villaflow.test"
-                    password = LOCAL_PASSWORD
-                }
-                owner.postgrest.from("properties").select().decodeList<JsonObject>().single().text("id")
+                owner.signIn("proprietaire")
+                owner.villaId()
             }
         scope.launch {
-            RealtimeSignals(owner.realtime).changes(villaId).collect {
+            RealtimeSignals(owner.client.realtime).changes(villaId).collect {
                 if (ownerExpenses().isNotEmpty()) {
                     seen.compareAndSet(null, SystemClock.elapsedRealtime())
                 }
@@ -138,38 +115,11 @@ class OfflineJourneyTest : JourneyTest() {
         runBlocking { withTimeout(20_000) { listening.first { it >= 2 } } }
     }
 
-    private suspend fun ownerExpenses(): List<JsonObject> = owner.postgrest.from("expenses").select {
-        filter { eq("title", title) }
-    }.decodeList()
+    private suspend fun ownerExpenses() = owner.expenses(title)
 
     private suspend fun createAsOwner(title: String): Long {
-        val model = ownerExpenses().single()
-        owner.postgrest.rpc(
-            "create_expense",
-            buildJsonObject {
-                put(
-                    "p_payload",
-                    buildJsonObject {
-                        put("property_id", model.text("property_id"))
-                        put("category_id", model.text("category_id"))
-                        put("title", title)
-                        put("amount", "3.500")
-                        put("expense_date", villaToday().toString())
-                        put("funding_source", "owner_direct")
-                    }
-                )
-                put("p_client_op_id", UUID.randomUUID().toString())
-            }
-        )
+        owner.addExpense(title, "3.500", "owner_direct")
         return SystemClock.elapsedRealtime()
-    }
-
-    private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
-
-    private fun airplaneMode(on: Boolean) {
-        val command = "cmd connectivity airplane-mode ${if (on) "enable" else "disable"}"
-        val output = instrumentation.uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
     private fun onNetwork(action: () -> Unit) = instrumentation.targetContext
