@@ -30,7 +30,9 @@ Application Android collaborative de suivi des dépenses d'une villa en location
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   ├── TEST_PLAN.md
-│   └── mockups/
+│   ├── mockups/
+│   └── pilot/
+├── scripts/      # Publier une version, sauvegarder, restaurer
 └── CLAUDE.md     # Règles pour les sessions Claude Code
 ```
 
@@ -45,7 +47,8 @@ Application Android collaborative de suivi des dépenses d'une villa en location
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Choix techniques Android et Supabase, environnements, CI |
 | [ROADMAP](docs/ROADMAP.md) | Phases 0 à 7 (34–41 j) et avancement |
 | [TEST_PLAN](docs/TEST_PLAN.md) | 18 scénarios, outils, traçabilité règles → tests |
+| [Pilote](docs/pilot/README.md) | Installer, publier, sauvegarder, journal des retours |
 
 ## État
 
-Phase 0 (cadrage) en cours. Voir [ROADMAP](docs/ROADMAP.md).
+Phase 7 (qualité et pilote) en cours. Voir [ROADMAP](docs/ROADMAP.md).

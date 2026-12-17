@@ -388,7 +388,7 @@ Chaque fonction : vérifie l'appartenance et le rôle, verrouille la ligne de la
 
 | Besoin | Choix |
 |---|---|
-| Langage / UI | Kotlin, Jetpack Compose, Material 3 ; minSdk 26 (Android 8.0), targetSdk = dernière version exigée par Google Play |
+| Langage / UI | Kotlin, Jetpack Compose, Material 3 ; minSdk 26 (Android 8.0), targetSdk = dernière version stable d'Android |
 | Architecture | MVVM + couches `ui` / `domain` / `data`, coroutines + Flow |
 | Injection | Hilt |
 | Navigation | Navigation Compose (routes typées) |
@@ -420,10 +420,11 @@ Couches : `ui` (écrans Compose, ViewModels) → `domain` (modèles, cas d'usage
 
 ### 8.3 Environnements et livraison
 
-- 2 projets Supabase : `dev` et `prod`.
+- 2 projets Supabase : `dev` et `prod`. `prod` est créé juste avant le pilote.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.
-- CI GitHub Actions : lint (ktlint/detekt), tests unitaires JVM, tests pgTAP sur base locale, build APK/AAB signé.
-- Distribution pilote : **piste de test interne Google Play** (ou APK signé en direct pour le pilote).
+- CI GitHub Actions : lint (ktlint), tests unitaires JVM, tests pgTAP sur base locale, build d'un APK de développement. La version signée se construit sur le Mac de Benja : la clé de signature n'est pas copiée dans GitHub (décision du 17/12/2026).
+- Distribution : **APK signé, remis directement** au propriétaire et au gérant pour la première installation. Google Play est reporté (décision de Benja, 17/12/2026).
+- Mises à jour : **l'app les propose et les installe elle-même** (décision de Benja, 17/12/2026). L'APK est dans un bucket privé de Supabase, lisible après connexion. Une version peut être obligatoire.
 
 ## 9. Périmètre
 
@@ -560,7 +561,7 @@ Estimations en **jours de développement effectif** pour un développeur assist�
 | Tests réels | 2 téléphones Android (un récent, un d'entrée de gamme), réseau 3G / coupures |
 | Sécurité | Revue RLS, tentative d'accès inter-villas, membre retiré |
 | Sauvegarde | Sauvegarde + restauration testée sur `prod` |
-| Publication | Signature, piste de test interne Google Play |
+| Publication | APK signé, remis directement au propriétaire et au gérant, puis mises à jour depuis l'app. Google Play reporté (décisions de Benja, 17/12/2026) |
 | Pilote | 2 semaines d'usage réel, journal des retours |
 
 **Critère de sortie :** les 18 scénarios du §11 passent, aucun bug bloquant, pilote lancé.

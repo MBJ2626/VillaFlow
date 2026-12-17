@@ -9,7 +9,7 @@
 | 1 | Propriétaire et gérant voient les mêmes opérations | pgTAP + intégration |
 | 2 | Les deux peuvent créer dépense, mouvement de caisse, remboursement | pgTAP |
 | 3 | Dépense `cashbox` : solde diminué du montant exact | pgTAP |
-| 4 | Dépense `cashbox` refusée si solde insuffisant | pgTAP |
+| 4 | Dépense `cashbox` refusée si solde insuffisant | pgTAP + intégration |
 | 5 | Dépense `manager_personal` : avance créée, caisse inchangée | pgTAP |
 | 6 | Dépense `owner_direct` : ni caisse ni avance modifiées | pgTAP |
 | 7 | Remboursement partiel : reste dû réduit, statut `partial` | pgTAP |
@@ -18,9 +18,9 @@
 | 10 | Changement de source refusé si avance déjà remboursée | pgTAP |
 | 11 | Annulation : contre-écritures correctes, opération exclue des totaux | pgTAP |
 | 12 | Même `client_op_id` envoyé deux fois : une seule écriture | pgTAP |
-| 13 | Modification avec version périmée refusée | pgTAP |
-| 14 | Justificatifs inaccessibles hors membres, liens expirés refusés | pgTAP + manuel |
-| 15 | Membre retiré : plus aucun accès, plus de notification | pgTAP + manuel |
+| 13 | Modification avec version périmée refusée | pgTAP + intégration |
+| 14 | Justificatifs inaccessibles hors membres, liens expirés refusés | pgTAP + intégration + `security.mjs` |
+| 15 | Membre retiré : plus aucun accès, plus de notification | pgTAP + intégration + `security.mjs` |
 | 16 | Totaux du tableau de bord = somme des opérations | JUnit + intégration |
 | 17 | Création hors ligne synchronisée sans perte ni doublon | Intégration + appareil |
 | 18 | Opération refusée à la synchro visible dans « À corriger » | Intégration |
@@ -59,17 +59,21 @@ Chaque règle du §4 a **au moins un test pgTAP** (règle du §14 du cahier).
 | §5.11 Rapports et exports | `ReportTest`, `CsvTest`, `ReportsViewModelTest`, `NotificationJourneyTest` |
 | §6 Affichage en euros | `12_exchange_rates`, `MoneyTest`, `DisplayCurrencyTest`, `ReportTest`, `CsvTest`, `CurrencyJourneyTest` |
 
-Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`, `09_fifty_operations` (critère de sortie de la phase 4, calcul manuel écrit en tête du fichier), `10_realtime` (tables annoncées), `11_notifications` (événements du §5.9), `12_exchange_rates` (cours figé, source en panne ou invalide, droits).
+Fichiers : `01_schema` (contraintes), `02_access` (scénarios 1, 14, 15), `03_members`, `04_cash` (2), `05_expenses` (2 à 6, 10 à 13), `06_reimbursements` (2, 7 à 9, 11, 12), `07_seed` (soldes calculés à la main), `08_my_invitations`, `09_fifty_operations` (critère de sortie de la phase 4, calcul manuel écrit en tête du fichier), `10_realtime` (tables annoncées), `11_notifications` (événements du §5.9), `12_exchange_rates` (cours figé, source en panne ou invalide, droits), `13_app_releases` (versions de l'app : lecture seule).
 
-Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `CashJourneyTest` (scénarios 2, 7, 8 et 11 à deux comptes, et soldes des 50 opérations), `OfflineJourneyTest` (scénario 17, critère de sortie de la phase 5 : saisie hors ligne, une seule ligne chez l'autre membre, délai mesuré dans les deux sens), `NotificationJourneyTest` (commentaire corrigé puis ouvert depuis le centre de notifications, rapport filtré), `CurrencyJourneyTest` (passage en euros pour un seul des deux comptes, puis retour), `RoomVillaStoreTest` (copie locale et file), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
+Côté app, sur émulateur : `OnboardingJourneyTest` (phase 2), `ExpenseJourneyTest` (scénario 1 : ajout, modification et annulation vus par les deux comptes), `CashJourneyTest` (scénarios 2, 7, 8 et 11 à deux comptes, et soldes des 50 opérations), `OfflineJourneyTest` (scénario 17, critère de sortie de la phase 5 : saisie hors ligne, une seule ligne chez l'autre membre, délai mesuré dans les deux sens), `NotificationJourneyTest` (commentaire corrigé puis ouvert depuis le centre de notifications, rapport filtré), `SharedVillaJourneyTest` (scénarios 4, 13 à 16 et 18, l'autre membre agissant au même moment), `CurrencyJourneyTest` (passage en euros pour un seul des deux comptes, puis retour), `UpdateDialogTest` (fenêtre de mise à jour), `RoomVillaStoreTest` (copie locale et file), `LocalReceiptFilesTest` (réduction et rotation des photos), `ReceiptViewerTest`.
 
 En JUnit : totaux de l'accueil (scénario 16), envoi ordonné, coupures et refus (scénarios 17 et 18).
 
-Deux écritures simultanées ne peuvent pas être testées avec pgTAP : `supabase/scripts/concurrency.sh` le fait sur la base locale.
+Trois scripts complètent pgTAP sur la base locale :
+
+- `supabase/scripts/concurrency.sh` : deux dépenses au même instant.
+- `supabase/scripts/security.mjs` : les droits, vus de l'extérieur, par HTTP, Storage et Realtime.
+- `supabase/scripts/backup.sh` : sauvegarde, base vidée, restauration.
 
 ## Jeux de données
 
 - `supabase/seed.sql` : 1 villa, 2 membres, catégories initiales, ~30 opérations (phase 1).
 - `supabase/seed_fifty_operations.sql` : 50 créations, corrections et annulations dans « Villa Contrôle », résultats calculés à la main dans `09_fifty_operations.test.sql` (phase 4).
 
-À vérifier à la main : ouverture des CSV dans Excel en français, arrivée d'une notification app fermée sur un vrai téléphone.
+À vérifier à la main sur deux vrais téléphones : la liste est dans [pilot/README](pilot/README.md).

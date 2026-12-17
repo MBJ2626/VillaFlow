@@ -60,6 +60,9 @@ Si l'un d'eux n'est pas disponible, le signaler au début de la session au lieu 
 | Tests base | `supabase test db` (après `supabase db reset`, le seed est testé) |
 | Test de concurrence | `supabase/scripts/concurrency.sh`, puis `supabase db reset` |
 | Trajet d'une notification | `supabase/scripts/push.sh` (faux serveur Google), puis `supabase db reset` |
+| Attaque de l'API | `node supabase/scripts/security.mjs`, entre deux `supabase db reset` |
+| Sauvegarde et restauration | `supabase/scripts/backup.sh`, entre deux `supabase db reset` |
+| Publier une version (accord de Benja) | `scripts/publish-release.sh`, voir `docs/pilot/PUBLIER.md` |
 | Tests Android | `cd android && ./gradlew testDebugUnitTest` |
 | Parcours Android (émulateur) | `adb reverse tcp:55321 tcp:55321`, `supabase db reset`, puis `cd android && ./gradlew connectedDebugAndroidTest` |
 | Lint Android | `cd android && ./gradlew ktlintCheck lintDebug` (`ktlintFormat` corrige) |

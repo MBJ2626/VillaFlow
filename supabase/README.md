@@ -6,7 +6,7 @@ Backend Supabase de VillaFlow. Modèle, fonctions et codes d'erreur : [DATABASE]
 |---|---|
 | `migrations/` | Schéma, vues, accès, historique, stockage, fonctions RPC |
 | `tests/` | Tests pgTAP ; `fixtures.psql` est chargé par chaque fichier |
-| `scripts/` | `concurrency.sh` : deux dépenses simultanées. `push.sh` : trajet complet d'une notification avec un faux serveur Google |
+| `scripts/` | `concurrency.sh` : deux dépenses simultanées. `push.sh` : trajet complet d'une notification avec un faux serveur Google. `security.mjs` : l'API attaquée de l'extérieur. `backup.sh` : sauvegarde puis restauration |
 | `templates/` | Email du code de connexion |
 | `functions/push` | Envoi des notifications par FCM |
 | `seed.sql` | 1 villa, 2 membres, 30 opérations |
@@ -69,6 +69,10 @@ La migration `exchange_rates` programme la lecture du cours. Pour ne pas attendr
 3. Vérifier : `select * from exchange_rates order by rate_date desc limit 3;`
 
 Appliquer la migration avant de remettre une app 0.6.0 ou plus récente : elle lit ces colonnes. L'app 0.5.0 marche avec ou sans.
+
+### Versions de l'app
+
+Appliquer la migration `app_releases` avant de remettre une app 0.7.0 ou plus récente. Sans elle, l'app marche mais ne trouve pas ses mises à jour. Publier : [PUBLIER](../docs/pilot/PUBLIER.md). Sauvegarder : [SAUVEGARDE](../docs/pilot/SAUVEGARDE.md).
 
 ### Comptes
 

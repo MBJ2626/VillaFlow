@@ -48,13 +48,13 @@
 
 ## Tâches
 
-- [ ] **1. Signature** : clé, lecture par Gradle, variante `release` réduite, essai de la variante `rehearsal`
-- [ ] **2. Base** : migration `app_releases`, pgTAP `13_app_releases`
-- [ ] **3. App** : domaine, téléchargement, installation, fenêtre, ligne dans Paramètres
-- [ ] **4. Publication** : `scripts/publish-release.sh`, essai complet sur l'émulateur
-- [ ] **5. Parcours manquants du §11** : 4, 13, 14, 15, 16, 18
-- [ ] **6. Sécurité** : revue des droits, `security.sh` par l'API réelle
-- [ ] **7. Sauvegarde et restauration** : scripts, essai en local
+- [x] **1. Signature** : clé, lecture par Gradle, variante `release` réduite, essai de la variante `rehearsal`
+- [x] **2. Base** : migration `app_releases`, pgTAP `13_app_releases`
+- [x] **3. App** : domaine, téléchargement, installation, fenêtre, ligne dans Paramètres
+- [x] **4. Publication** : `scripts/publish-release.sh`, essai complet sur l'émulateur
+- [x] **5. Parcours manquants du §11** : 4, 13, 14, 15, 16, 18
+- [x] **6. Sécurité** : revue des droits, `security.mjs` par l'API réelle
+- [x] **7. Sauvegarde et restauration** : scripts, essai en local
 - [ ] **8. Pilote** : guide, journal, cahier à jour, PR
 
 À faire avec Benja, car cela touche un service en ligne : migration sur `villaflow-dev`, projet `prod`, premiers APK signés.
