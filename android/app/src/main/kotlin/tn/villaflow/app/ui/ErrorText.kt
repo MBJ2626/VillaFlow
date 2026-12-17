@@ -46,5 +46,8 @@ val AppError.message: Int
             AppError.FILE_TOO_LARGE -> R.string.error_file_too_large
             AppError.NO_CAMERA -> R.string.error_no_camera
             AppError.COMMENT_LOCKED -> R.string.error_comment_locked
+            AppError.UPDATE_DAMAGED -> R.string.error_update_damaged
+            AppError.UPDATE_NO_SPACE -> R.string.error_update_no_space
+            AppError.UPDATE_REFUSED -> R.string.error_update_refused
             AppError.UNKNOWN -> R.string.error_unknown
         }

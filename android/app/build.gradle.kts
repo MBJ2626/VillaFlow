@@ -24,6 +24,17 @@ val localProperties =
 fun setting(name: String): String =
     providers.gradleProperty(name).orNull ?: localProperties.getProperty(name).orEmpty()
 
+// The key every phone expects, outside the repository: see "Signature" in android/README.md.
+val signature =
+    Properties().apply {
+        val home = providers.systemProperty("user.home").get()
+        val file = file(setting("SIGNATURE").ifEmpty { "$home/VillaFlow-signature/signature.properties" })
+        if (file.exists()) {
+            file.inputStream().use(::load)
+            setProperty("storeFile", file.resolveSibling(getProperty("storeFile")).path)
+        }
+    }
+
 android {
     namespace = "tn.villaflow.app"
     compileSdk {
@@ -34,11 +45,46 @@ android {
         applicationId = "tn.villaflow.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.6.0"
+        // Both go up at each version handed over. Overridden to try an update on the emulator.
+        versionCode = setting("VERSION_CODE").ifEmpty { "6" }.toInt()
+        versionName = setting("VERSION_NAME").ifEmpty { "0.7.0" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${setting("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${setting("SUPABASE_ANON_KEY")}\"")
+    }
+
+    signingConfigs {
+        if (signature.isNotEmpty()) {
+            create("release") {
+                storeFile = file(signature.getProperty("storeFile"))
+                storePassword = signature.getProperty("password")
+                keyAlias = signature.getProperty("keyAlias")
+                keyPassword = signature.getProperty("password")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // The release as the phones get it, but in front of the local backend: plain HTTP to localhost
+        // and the debug key.
+        create("rehearsal") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+    }
+
+    sourceSets {
+        getByName("rehearsal") {
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            res.directories += "src/debug/res"
+        }
     }
 
     buildFeatures {

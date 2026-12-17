@@ -3,10 +3,12 @@ package tn.villaflow.app.domain
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -20,6 +22,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val retryDelays = listOf(2, 5, 10, 30, 60).map { it.seconds }
+
+/** The server announces a change only to those who may read it, so never to the person just removed. */
+private val membershipCheck = 1.minutes
 
 /** The most important thing to say comes first. */
 enum class SyncStatus {
@@ -96,6 +101,12 @@ class Synchronizer @Inject constructor(
             }
         }
         launch { listen() }
+        launch {
+            while (true) {
+                delay(membershipCheck)
+                if (connectivity.online.value && session.villa != null) session.refresh()
+            }
+        }
         var failures = 0
         while (true) {
             if (failures == 0) {

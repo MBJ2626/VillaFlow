@@ -8,7 +8,7 @@
 
 | Besoin | Choix |
 |---|---|
-| Langage / UI | Kotlin, Jetpack Compose, Material 3 ; minSdk 26 (Android 8.0), targetSdk = dernière version exigée par Google Play |
+| Langage / UI | Kotlin, Jetpack Compose, Material 3 ; minSdk 26 (Android 8.0), targetSdk = dernière version stable d'Android |
 | Architecture | MVVM + couches `ui` / `domain` / `data`, coroutines + Flow |
 | Injection | Hilt |
 | Navigation | Navigation Compose (routes typées) |
@@ -66,7 +66,22 @@ Tous les écrans lisent `CurrentVilla` : la dernière lecture du serveur, gardé
 
 ### 8.6 Environnements et livraison
 
-- 2 projets Supabase : `dev` et `prod`.
+- 2 projets Supabase : `dev` et `prod`. `prod` est créé juste avant le pilote.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.
-- CI GitHub Actions : lint (ktlint/detekt), tests unitaires JVM, tests pgTAP sur base locale, build APK/AAB signé.
-- Distribution pilote : **APK signé, remis directement** au propriétaire et au gérant. Google Play est reporté (décision de Benja, 17/12/2026). Garder la même clé de signature : sinon Android refuse la mise à jour.
+- CI GitHub Actions : lint (ktlint), tests unitaires JVM, tests pgTAP sur base locale, build d'un APK de développement. La version signée se construit sur le Mac de Benja : la clé de signature n'est pas copiée dans GitHub (décision du 17/12/2026).
+- Distribution : **APK signé, remis directement** au propriétaire et au gérant pour la première installation. Google Play est reporté (décision de Benja, 17/12/2026).
+- Mises à jour : **l'app les propose et les installe elle-même** (décision de Benja, 17/12/2026). L'APK est dans un bucket privé de Supabase, lisible après connexion. Une version peut être obligatoire.
+
+### 8.7 Mise à jour de l'app (phase 7)
+
+`Updates` lit `app_releases` au démarrage, puis à chaque retour dans l'app si la dernière lecture date d'au moins six heures. Si une version plus récente existe, l'app la propose, la télécharge dans son cache et vérifie sa taille et son empreinte SHA-256. `PackageInstaller` fait le reste : Android compare la signature avec celle de l'app installée et refuse toute autre clé. Les données locales et la session restent.
+
+- « Plus tard » vaut jusqu'à la lecture suivante. La version reste dans Paramètres.
+- Une version obligatoire n'est imposée qu'avec le réseau. Hors ligne, la saisie continue.
+- Si l'une des versions manquées est obligatoire, la dernière le devient pour ce téléphone.
+
+Publier : [pilot/PUBLIER](pilot/PUBLIER.md).
+
+### 8.8 Membre retiré
+
+Realtime applique les politiques de lecture. La personne retirée ne reçoit donc pas l'annonce de son propre retrait. L'app relit l'appartenance chaque minute quand elle est à l'écran, et à chaque ouverture : la villa et la copie locale disparaissent alors. Côté serveur, l'accès est coupé tout de suite.

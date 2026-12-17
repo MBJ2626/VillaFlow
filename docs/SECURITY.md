@@ -62,6 +62,11 @@ Cours de change :
 - Le serveur interroge `api.frankfurter.dev` sans clé. La demande ne contient que les deux devises et une date, aucune donnée de la villa.
 - Le téléphone ne contacte pas ce service. Personne ne peut écrire un cours par l'API, `service_role` compris.
 
+Mise à jour depuis l'app :
+
+- Un compte volé ne peut pas proposer une fausse app : aucun compte connecté n'écrit dans `app_releases` ni dans le bucket `releases`. La clé `service_role`, absente de l'app, pourrait remplacer un fichier, mais pas son empreinte dans `app_releases` : le téléphone le refuserait.
+- Le téléphone vérifie l'empreinte du fichier, puis Android vérifie la signature. Un APK signé avec une autre clé est refusé.
+
 ## Philosophie (règle produit qui a valeur de règle de sécurité)
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
@@ -74,15 +79,19 @@ Les permissions ne différencient propriétaire et gérant **que sur l'administr
 | URL + clé `anon` Supabase | `android/local.properties` (non versionné) → `BuildConfig` | Code source en dur |
 | `google-services.json` (Firebase) | Poste du développeur + secret CI | Dépôt |
 | Clé privée du compte de service Firebase | Secret `FIREBASE_SERVICE_ACCOUNT` des Edge Functions, posé par le propriétaire | Dépôt, APK, messages |
-| Keystore de signature | Poste du propriétaire + secret CI (base64) | Dépôt |
+| Clé de signature de l'app | `~/VillaFlow-signature` sur le Mac de Benja, plus deux copies hors ligne | Dépôt, GitHub Actions, messages |
 
 La clé `anon` n'est pas un secret au sens strict (elle est dans l'APK), d'où l'exigence absolue de RLS sur **toutes** les tables.
 
 ## Vérifications avant pilote (phase 7)
 
-- [ ] Un utilisateur d'une autre villa ne voit aucune ligne, aucun fichier.
-- [ ] Toute tentative d'`insert` direct dans une table financière est refusée.
-- [ ] Un membre retiré n'a plus accès (lecture, Realtime, Storage) et ne reçoit plus de notification.
-- [ ] Les liens signés expirent après 1 h.
-- [ ] Types de fichiers vérifiés côté serveur ; PDF ≤ 10 Mo.
-- [ ] Sauvegarde + restauration testées sur `prod`.
+`supabase/scripts/security.mjs` attaque l'API de la base locale comme le ferait un autre téléphone : sans compte, avec le compte d'une autre villa, avec un membre qui contourne les fonctions, et avec un membre retiré dont le jeton est encore valide. Il essaie chaque table, chaque vue et chaque fonction, et signale toute fonction qu'il ne connaît pas. 319 contrôles réussis le 17/12/2026.
+
+- [x] Un utilisateur d'une autre villa ne voit aucune ligne, aucun fichier.
+- [x] Toute tentative d'`insert` direct dans une table financière est refusée.
+- [x] Un membre retiré n'a plus accès (lecture, Realtime, Storage) et ne reçoit plus de notification.
+- [x] Les liens signés expirent après la durée demandée.
+- [x] Type et taille des fichiers limités par le serveur, 10 Mo au plus. Le serveur contrôle le type annoncé, pas le contenu du fichier.
+- [x] Sauvegarde et restauration testées en local ([SAUVEGARDE](pilot/SAUVEGARDE.md)).
+- [ ] Sauvegarde et restauration testées sur `prod`.
+- [ ] Inscription fermée vérifiée sur `prod`.

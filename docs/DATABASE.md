@@ -166,6 +166,13 @@ Migration `20261220090000_exchange_rates`. Les règles sont dans [PRODUCT_SPEC](
 - **Opérations sans cours :** celles d'avant la migration sont complétées au premier cours reçu. Cela ne change ni `version`, ni `updated_at`, ni l'historique.
 - **Panne ou réponse invalide :** le dernier cours connu reste en service et aucune opération n'est bloquée. Un cours hors de 1 à 20 est refusé.
 
+### Versions de l'app
+
+Migration `20261221090000_app_releases`.
+
+- `app_releases` : une ligne par version publiée (numéro, nom, ce qui change, obligatoire ou non, taille, empreinte). Le fichier est dans le bucket privé `releases`.
+- Lecture pour tout compte connecté. Écriture pour personne par l'API, `service_role` compris : `scripts/publish-release.sh` passe par le compte Supabase de Benja.
+
 ### Codes d'erreur
 
 Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté app :

@@ -58,6 +58,7 @@ import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.SyncState
+import tn.villaflow.app.domain.SyncStatus
 import tn.villaflow.app.ui.advances.AdvancesScreen
 import tn.villaflow.app.ui.advances.ReimbursementDetailScreen
 import tn.villaflow.app.ui.advances.ReimbursementFormScreen
@@ -88,6 +89,7 @@ import tn.villaflow.app.ui.settings.SettingsScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
 import tn.villaflow.app.ui.sync.SyncViewModel
+import tn.villaflow.app.ui.update.UpdateDialog
 
 /** The session alone decides which part of the app is visible. */
 @Composable
@@ -105,6 +107,10 @@ fun Root(
         is SessionState.NeedsVilla -> VillaChoiceScreen(current.invitations)
         is SessionState.Ready -> VillaNavigation(current, tapped, onTappedOpened)
         is SessionState.Failed -> FailedScreen(current.error, session::refresh, onSignOut)
+    }
+    // A new version may be what repairs a villa that no longer opens.
+    if (state is SessionState.NeedsName || state is SessionState.NeedsVilla || state is SessionState.Failed) {
+        UpdateDialog(connected = true)
     }
 }
 
@@ -215,6 +221,7 @@ private fun VillaNavigation(
             VillaNavHost(navigation, session, sync.sync, insets, messages)
         }
     }
+    UpdateDialog(connected = sync.sync.status == SyncStatus.UP_TO_DATE)
     // Once the graph exists.
     LaunchedEffect(tapped) {
         if (tapped != null) {

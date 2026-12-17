@@ -13,8 +13,8 @@
 | 4 — Caisse, avances, remboursements | ✅ Terminée (PR 7) | Critère de sortie atteint : sur 50 opérations mixtes, solde 1 801,061 et reste dû 275,517 identiques dans l'app, en base et à la main. Essai validé par Benja avec `villaflow-dev` (16/12/2026) |
 | 5 — Dashboard, temps réel, hors ligne | ✅ Terminée (PR 8) | Critère de sortie atteint sur émulateur avec la base locale : une dépense saisie en mode avion arrive une seule fois chez l'autre membre, 0,2 à 0,5 s après le retour du réseau (16/12/2026). Migration appliquée sur `villaflow-dev`, essai sur deux téléphones validé par Benja |
 | 6 — Notifications, rapports | ✅ Terminée (PR 9) | Chaque événement du §5.9 notifie le bon membre (pgTAP). Migrations et fonction `push` sur `villaflow-dev`, essai validé par Benja (17/12/2026) |
-| Évolution : montants en dinars ou en euros | 🟡 À essayer par Benja (PR 10) | Demande de Benja du 17/12/2026, avant la phase 7. Migration appliquée sur `villaflow-dev` avec son accord le 17/12/2026, 250 cours reçus, aucune opération sans cours |
-| 7 — Qualité et pilote | ⚪ À faire | |
+| Évolution : montants en dinars ou en euros | ✅ Terminée (PR 10) | Validée par Benja le 17/12/2026. Demande de Benja du 17/12/2026, avant la phase 7. Migration appliquée sur `villaflow-dev` avec son accord le 17/12/2026, 250 cours reçus, aucune opération sans cours |
+| 7 — Qualité et pilote | 🟡 En cours (PR 11) | Fait : clé de signature, mise à jour depuis l'app, scénarios automatisés, attaque de l'API, sauvegarde et restauration en local, guides ([pilot](pilot/README.md)). Reste avec Benja : essai sur deux téléphones, projet `prod`, deux semaines de pilote |
 
 ### Phase 0 — check-list de sortie
 
@@ -129,7 +129,7 @@ Estimations en **jours de développement effectif** pour un développeur assist�
 | Tests réels | 2 téléphones Android (un récent, un d'entrée de gamme), réseau 3G / coupures |
 | Sécurité | Revue RLS, tentative d'accès inter-villas, membre retiré |
 | Sauvegarde | Sauvegarde + restauration testée sur `prod` |
-| Publication | APK signé, remis directement au propriétaire et au gérant. Google Play reporté (décision de Benja, 17/12/2026) |
+| Publication | APK signé, remis directement au propriétaire et au gérant, puis mises à jour depuis l'app. Google Play reporté (décision de Benja, 17/12/2026) |
 | Pilote | 2 semaines d'usage réel, journal des retours |
 
 **Critère de sortie :** les 18 scénarios du §11 passent, aucun bug bloquant, pilote lancé.

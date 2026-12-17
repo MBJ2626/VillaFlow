@@ -141,6 +141,24 @@ class SynchronizerTest {
     }
 
     @Test
+    fun `losing access to the villa is noticed within a minute, though the server announces nothing`() =
+        runTest {
+            started()
+            villas.mine = null
+            advanceTimeBy(60_001)
+            assertEquals(SessionState.NeedsVilla(emptyList()), session.state.value)
+        }
+
+    @Test
+    fun `the membership is not read again without network`() = runTest {
+        started()
+        connectivity.online.value = false
+        val before = villas.calls.size
+        advanceTimeBy(180_001)
+        assertEquals(before, villas.calls.size)
+    }
+
+    @Test
     fun `a change of the villa itself reads the membership again`() = runTest {
         started()
         val before = villas.calls.size
