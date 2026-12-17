@@ -11,6 +11,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** The villa the app opens on. There is at most one. */
 @Entity(tableName = SAVED_VILLA)
@@ -92,7 +94,19 @@ interface LocalDao {
 }
 
 /** [QueuedRow] is the only copy of what it holds: a new version of this database needs a migration. */
-@Database(entities = [SavedVilla::class, CachedRow::class, QueuedRow::class], version = 1)
+@Database(entities = [SavedVilla::class, CachedRow::class, QueuedRow::class], version = 2)
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun dao(): LocalDao
 }
+
+/**
+ * The trial data was erased on the server before the real use began. The history is only ever completed,
+ * so the phone would have kept the old one. What waits to be sent stays.
+ */
+val readEverythingAgain =
+    object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("delete from $CACHED_ROW")
+            db.execSQL("update $SAVED_VILLA set read_at = null")
+        }
+    }

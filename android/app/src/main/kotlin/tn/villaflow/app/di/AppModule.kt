@@ -42,6 +42,7 @@ import tn.villaflow.app.data.VillaReader
 import tn.villaflow.app.data.local.LocalDatabase
 import tn.villaflow.app.data.local.RoomVillaStore
 import tn.villaflow.app.data.local.SavedCurrencyChoices
+import tn.villaflow.app.data.local.readEverythingAgain
 import tn.villaflow.app.data.receipts.LocalReceiptFiles
 import tn.villaflow.app.data.receipts.WorkManagerReceiptQueue
 import tn.villaflow.app.data.sync.AndroidConnectivity
@@ -124,8 +125,10 @@ interface AppModule {
 
         @Provides
         @Singleton
-        fun database(@ApplicationContext context: Context): LocalDatabase =
-            Room.databaseBuilder(context, LocalDatabase::class.java, "villa.db").build()
+        fun database(@ApplicationContext context: Context): LocalDatabase = Room
+            .databaseBuilder(context, LocalDatabase::class.java, "villa.db")
+            .addMigrations(readEverythingAgain)
+            .build()
 
         @Provides
         fun villaReader(client: SupabaseClient): VillaReader = VillaReader(client.postgrest)
