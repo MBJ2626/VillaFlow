@@ -41,6 +41,9 @@ enum class AppError {
     FILE_TOO_LARGE,
     NO_CAMERA,
     COMMENT_LOCKED,
+    UPDATE_DAMAGED,
+    UPDATE_NO_SPACE,
+    UPDATE_REFUSED,
     UNKNOWN
 }
 

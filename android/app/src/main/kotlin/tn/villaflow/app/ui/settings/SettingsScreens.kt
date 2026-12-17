@@ -53,6 +53,7 @@ import tn.villaflow.app.ui.home.OverviewState
 import tn.villaflow.app.ui.home.PendingInvitationRow
 import tn.villaflow.app.ui.home.VillaViewModel
 import tn.villaflow.app.ui.label
+import tn.villaflow.app.ui.update.UpdateViewModel
 
 @Composable
 fun SettingsScreen(
@@ -77,6 +78,7 @@ fun SettingsScreen(
             ActionRow(R.drawable.ic_bell, stringResource(R.string.notifications_title), onNotifications)
         }
         CurrencyCard()
+        UpdateCard()
         SectionCard {
             ActionRow(R.drawable.ic_logout, stringResource(R.string.sign_out)) { signingOut = true }
         }
@@ -112,6 +114,21 @@ private fun VillaCard(villa: Villa, onEdit: (() -> Unit)?) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ActionRow(R.drawable.ic_home, stringResource(R.string.settings_edit_villa), onEdit)
         }
+    }
+}
+
+/** Nothing when the app is up to date. */
+@Composable
+private fun UpdateCard(model: UpdateViewModel = hiltViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { model.check(now = true) }
+    val release = state?.update?.release ?: return
+    SectionCard {
+        ActionRow(
+            R.drawable.ic_download,
+            stringResource(R.string.update_row, release.versionName),
+            model::open
+        )
     }
 }
 

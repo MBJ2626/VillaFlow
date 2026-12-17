@@ -69,6 +69,18 @@
     <string name="amount_with_currency">%1$s DT</string>
     <string name="amount_in_euros">%1$s\u00A0€</string>
     <string name="version">Version %1$s</string>
+    <string name="update_title">Mise à jour disponible</string>
+    <string name="update_mandatory_title">Mise à jour nécessaire</string>
+    <string name="update_version">Version %1$s, %2$s Mo</string>
+    <string name="update_closes">L\'app se ferme pendant l\'installation. Rouvrez-la ensuite : vos saisies sont gardées.</string>
+    <string name="update_permission">Android doit autoriser VillaFlow à installer ses mises à jour. Activez l\'autorisation dans l\'écran suivant, puis revenez ici. C\'est à faire une seule fois.</string>
+    <string name="update_open_settings">Ouvrir les réglages</string>
+    <string name="update_downloading">Téléchargement : %1$d %%</string>
+    <string name="update_confirm">Confirmez l\'installation dans la fenêtre d\'Android.</string>
+    <string name="update_start">Mettre à jour</string>
+    <string name="update_again">Recommencer</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_row">Installer la version %1$s</string>
 
     <string name="remove_manager">Retirer</string>
     <string name="remove_manager_description">Retirer %1$s de la villa</string>
@@ -329,6 +341,9 @@
     <string name="error_not_found">Cette opération est introuvable.</string>
     <string name="error_file_unreadable">Ce fichier ne peut pas être lu. Choisissez une photo ou un PDF.</string>
     <string name="error_file_too_large">Ce PDF dépasse 10 Mo.</string>
+    <string name="error_update_damaged">Le fichier reçu est incomplet. Réessayez.</string>
+    <string name="error_update_no_space">Il n\'y a plus assez de place sur ce téléphone. Libérez de l\'espace, puis réessayez.</string>
+    <string name="error_update_refused">Android a refusé cette mise à jour. Vos données sont intactes. Prévenez la personne qui vous a remis l\'app.</string>
     <string name="error_unknown">Une erreur inattendue s\'est produite. Réessayez dans un instant.</string>
 
     <!-- Devise -->

@@ -21,6 +21,7 @@ import io.github.jan.supabase.storage.storage
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ import tn.villaflow.app.data.SupabaseDeviceRepository
 import tn.villaflow.app.data.SupabaseExpenseRepository
 import tn.villaflow.app.data.SupabaseNotificationRepository
 import tn.villaflow.app.data.SupabaseReceiptStorage
+import tn.villaflow.app.data.SupabaseReleases
 import tn.villaflow.app.data.SupabaseVillaRepository
 import tn.villaflow.app.data.VillaReader
 import tn.villaflow.app.data.local.LocalDatabase
@@ -46,6 +48,7 @@ import tn.villaflow.app.data.sync.AndroidConnectivity
 import tn.villaflow.app.data.sync.RealtimeSignals
 import tn.villaflow.app.data.sync.WorkManagerSender
 import tn.villaflow.app.domain.AdvanceRepository
+import tn.villaflow.app.domain.AppInstaller
 import tn.villaflow.app.domain.AuthRepository
 import tn.villaflow.app.domain.BackgroundSender
 import tn.villaflow.app.domain.CashRepository
@@ -56,16 +59,19 @@ import tn.villaflow.app.domain.Connectivity
 import tn.villaflow.app.domain.CurrencyChoices
 import tn.villaflow.app.domain.DeviceRepository
 import tn.villaflow.app.domain.ExpenseRepository
+import tn.villaflow.app.domain.InstalledVersion
 import tn.villaflow.app.domain.NotificationRepository
 import tn.villaflow.app.domain.PushTokens
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.ReceiptStorage
+import tn.villaflow.app.domain.Releases
 import tn.villaflow.app.domain.ReportExports
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.VillaStore
 import tn.villaflow.app.export.ReportFiles
 import tn.villaflow.app.push.FirebasePushTokens
+import tn.villaflow.app.update.AndroidInstaller
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -97,6 +103,9 @@ interface AppModule {
     fun pushTokens(tokens: FirebasePushTokens): PushTokens
 
     @Binds
+    fun appInstaller(installer: AndroidInstaller): AppInstaller
+
+    @Binds
     fun backgroundSender(sender: WorkManagerSender): BackgroundSender
 
     companion object {
@@ -108,7 +117,8 @@ interface AppModule {
                 install(Auth) { retryDelay = 3.seconds }
                 // Without a session, the server would answer with empty lists instead of a refusal.
                 install(Postgrest) { requireValidSession = true }
-                install(Storage)
+                // Enough for a whole update of the app on a slow 3G connection.
+                install(Storage) { transferTimeout = 5.minutes }
                 install(Realtime) { reconnectDelay = 2.seconds }
             }
 
@@ -170,6 +180,14 @@ interface AppModule {
         @Singleton
         fun receiptStorage(client: SupabaseClient): ReceiptStorage =
             SupabaseReceiptStorage(client.storage, client.postgrest)
+
+        @Provides
+        @Singleton
+        fun releases(client: SupabaseClient, @ApplicationContext context: Context): Releases =
+            SupabaseReleases(client.postgrest, client.storage, context.cacheDir)
+
+        @Provides
+        fun installedVersion(): InstalledVersion = InstalledVersion(BuildConfig.VERSION_CODE)
 
         @Provides
         @Singleton
