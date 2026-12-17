@@ -63,4 +63,4 @@ Tous les écrans lisent `CurrentVilla` : la dernière lecture du serveur, gardé
 - 2 projets Supabase : `dev` et `prod`.
 - Dépôt GitHub unique : `/android` (projet Gradle), `/supabase` (migrations, fonctions, tests), `/docs`.
 - CI GitHub Actions : lint (ktlint/detekt), tests unitaires JVM, tests pgTAP sur base locale, build APK/AAB signé.
-- Distribution pilote : **piste de test interne Google Play** (ou APK signé en direct pour le pilote).
+- Distribution pilote : **APK signé, remis directement** au propriétaire et au gérant. Google Play est reporté (décision de Benja, 17/12/2026). Garder la même clé de signature : sinon Android refuse la mise à jour.

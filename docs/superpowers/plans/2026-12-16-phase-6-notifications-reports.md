@@ -58,4 +58,4 @@
 - [x] **5. Écrans** : cloche, centre, réglages par type, ouverture depuis une notification, correction d'un commentaire
 - [x] **6. Rapports** : écran, CSV, PDF, partage
 - [x] **7. Vérification** : parcours sur émulateur, clair, sombre, gros texte ; CSV ouvert dans un tableur
-- [ ] **8. Documentation, PR, APK**
+- [x] **8. Documentation, PR, APK**
