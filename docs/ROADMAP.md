@@ -14,7 +14,7 @@
 | 5 — Dashboard, temps réel, hors ligne | ✅ Terminée (PR 8) | Critère de sortie atteint sur émulateur avec la base locale : une dépense saisie en mode avion arrive une seule fois chez l'autre membre, 0,2 à 0,5 s après le retour du réseau (16/12/2026). Migration appliquée sur `villaflow-dev`, essai sur deux téléphones validé par Benja |
 | 6 — Notifications, rapports | ✅ Terminée (PR 9) | Chaque événement du §5.9 notifie le bon membre (pgTAP). Migrations et fonction `push` sur `villaflow-dev`, essai validé par Benja (17/12/2026) |
 | Évolution : montants en dinars ou en euros | ✅ Terminée (PR 10) | Validée par Benja le 17/12/2026. Demande de Benja du 17/12/2026, avant la phase 7. Migration appliquée sur `villaflow-dev` avec son accord le 17/12/2026, 250 cours reçus, aucune opération sans cours |
-| 7 — Qualité et pilote | 🟡 En cours | Fait : clé de signature, mise à jour depuis l'app, scénarios automatisés, attaque de l'API, sauvegarde et restauration en local, guides ([pilot](pilot/README.md)). Reste avec Benja : essai sur deux téléphones, projet `prod`, deux semaines de pilote |
+| 7 — Qualité et pilote | 🟡 En cours (PR 11) | Fait : clé de signature, mise à jour depuis l'app, scénarios automatisés, attaque de l'API, sauvegarde et restauration en local, guides ([pilot](pilot/README.md)). Reste avec Benja : essai sur deux téléphones, projet `prod`, deux semaines de pilote |
 
 ### Phase 0 — check-list de sortie
 
