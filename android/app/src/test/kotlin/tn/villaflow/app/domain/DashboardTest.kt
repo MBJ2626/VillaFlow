@@ -34,15 +34,15 @@ class DashboardTest {
                     expense("d", amount = "70").inMonth(11)
                 )
             ).dashboard()
-        assertEquals(BigDecimal("150.500"), board.spent)
+        assertEquals(BigDecimal("150.500"), board.spent.dinars)
         assertEquals(2, board.count)
-        assertEquals(BigDecimal("70.000"), board.previous)
+        assertEquals(BigDecimal("70.000"), board.previous.dinars)
     }
 
     @Test
     fun `January is compared with December of the year before`() {
         val data = snapshot(expenses = listOf(expense("a", amount = "40"))).with(emptyList())
-        assertEquals(BigDecimal("40.000"), data.dashboard(YearMonth.of(2027, 1)).previous)
+        assertEquals(BigDecimal("40.000"), data.dashboard(YearMonth.of(2027, 1)).previous.dinars)
     }
 
     @Test
@@ -67,7 +67,7 @@ class DashboardTest {
         val categories = (1..6).map { Category("c$it", "Catégorie $it", null, it, true) }
         val board = snapshot(expenses = expenses, categories = categories).dashboard()
         assertEquals(listOf("c6", "c5", "c4", "c3", null), board.categories.map { it.category?.id })
-        assertEquals(BigDecimal("30.000"), board.categories.last().amount)
+        assertEquals(BigDecimal("30.000"), board.categories.last().amount.dinars)
         assertEquals(100, board.categories.sumOf { it.percent })
     }
 
@@ -107,7 +107,7 @@ class DashboardTest {
     @Test
     fun `an empty villa has an empty board`() {
         val board = snapshot().dashboard()
-        assertEquals(ZERO_AMOUNT, board.spent)
+        assertEquals(ZERO_AMOUNT, board.spent.dinars)
         assertTrue(board.categories.isEmpty() && board.sources.isEmpty() && board.latest.isEmpty())
         assertNull(board.creditor)
     }

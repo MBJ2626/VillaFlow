@@ -8,7 +8,8 @@ import java.time.format.DateTimeFormatter
 sealed interface Cell {
     data class Words(val text: String?) : Cell
 
-    data class Dinars(val amount: BigDecimal?) : Cell
+    /** Written with the decimals it has. */
+    data class Amount(val value: BigDecimal?) : Cell
 
     data class Day(val date: LocalDate) : Cell
 }
@@ -30,7 +31,7 @@ fun csv(header: List<String>, rows: List<List<Cell>>): String =
 
 private fun Cell.written(): String = when (this) {
     is Cell.Words -> text.orEmpty().written()
-    is Cell.Dinars -> amount?.setScale(AMOUNT_DECIMALS)?.toPlainString()?.replace('.', ',').orEmpty()
+    is Cell.Amount -> value?.toPlainString()?.replace('.', ',').orEmpty()
     is Cell.Day -> date.format(day)
 }
 

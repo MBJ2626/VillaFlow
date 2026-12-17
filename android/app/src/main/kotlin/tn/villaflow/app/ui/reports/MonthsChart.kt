@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.MonthTotal
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.label
@@ -46,9 +46,10 @@ private const val MOST_LABELS_LARGE = 3
 fun MonthsChart(months: List<MonthTotal>) {
     var selected by remember(months) { mutableIntStateOf(months.lastIndex) }
     val resources = LocalResources.current
+    val money = LocalMoney.current
     val said =
         months.joinToString(". ") {
-            resources.getString(R.string.report_month_amount, it.month.label(), formatAmount(it.amount))
+            resources.getString(R.string.report_month_amount, it.month.label(), money.full(it.amount))
         }
     Column(
         Modifier.clearAndSetSemantics { contentDescription = said },
@@ -59,7 +60,7 @@ fun MonthsChart(months: List<MonthTotal>) {
             stringResource(
                 R.string.report_month_amount,
                 shown.month.label().replaceFirstChar(Char::uppercase),
-                formatAmount(shown.amount)
+                money.full(shown.amount)
             )
         )
         Line(months, selected) { selected = it }
@@ -100,11 +101,11 @@ private fun Line(months: List<MonthTotal>, selected: Int, onSelect: (Int) -> Uni
     ) {
         val edge = 8.dp.toPx()
         val bottom = size.height - edge
-        val highest = months.maxOf { it.amount.toFloat() }.coerceAtLeast(1f)
+        val highest = months.maxOf { it.amount.dinars.toFloat() }.coerceAtLeast(1f)
         // Positions, not amounts: the rounding of a Float does not matter here.
         val points =
             months.mapIndexed { index, month ->
-                val share = month.amount.toFloat() / highest
+                val share = month.amount.dinars.toFloat() / highest
                 Offset((index + 0.5f) * size.width / months.size, bottom - share * (bottom - edge))
             }
         listOf(edge, (edge + bottom) / 2, bottom).forEach { y ->

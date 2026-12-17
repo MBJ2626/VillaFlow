@@ -14,6 +14,7 @@ import io.ktor.http.headersOf
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -110,6 +111,20 @@ class RoomVillaStoreTest {
         assertEquals(2, data()?.expenses?.size)
         assertEquals(listOf("b"), store.waiting("me").map { it.id })
         assertEquals(BigDecimal("85.500"), data()?.expense("e")?.content?.amount)
+    }
+
+    @Test
+    fun aFrozenRateWinsOverTheLastOne() = runBlocking {
+        store.remember(villa, me)
+        answers["expenses"] = expenseRow("a")
+        answers["exchange_rates"] = """[{"id":"2026-12-15","rate_date":"2026-12-15","rate":3.420000}]"""
+        store.read("v")
+        // Kept by an earlier version of the app, or not converted yet.
+        assertEquals(BigDecimal("25.00"), data()?.expense("e")?.money?.euros)
+        answers["expenses"] = expenseRow("a").replace("\"version\":1", "\"version\":1,\"eur_rate\":3.000000")
+        store.read("v")
+        assertEquals(BigDecimal("28.50"), data()?.expense("e")?.money?.euros)
+        assertEquals(LocalDate.of(2026, 12, 15), data()?.rate?.date)
     }
 
     @Test

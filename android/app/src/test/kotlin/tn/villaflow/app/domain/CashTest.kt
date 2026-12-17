@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import tn.villaflow.app.movement
 
 class CashTest {
-    private fun List<CashLine>.shown() = map { it.movement.id to it.balance?.toPlainString() }
+    private fun List<CashLine>.shown() = map { it.movement.id to it.balance?.dinars?.toPlainString() }
 
     @Test
     fun `each line shows what the cashbox held after it, latest first`() {

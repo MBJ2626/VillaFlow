@@ -22,11 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.Money
 import tn.villaflow.app.domain.Reimbursement
 import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Voiding
-import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.voiding
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.expenses.SourceBadge
 import tn.villaflow.app.ui.expenses.label
@@ -44,6 +46,7 @@ fun ReimbursementDetailScreen(
     model: ReimbursementDetailViewModel = hiltViewModel()
 ) {
     val resources = LocalResources.current
+    val money = LocalMoney.current
     OperationDetailScreen(
         title = stringResource(R.string.reimbursement_title),
         editLabel = stringResource(R.string.reimbursement_edit),
@@ -56,7 +59,7 @@ fun ReimbursementDetailScreen(
                 if (content.source == FundingSource.CASHBOX) {
                     resources.getString(
                         R.string.reimbursement_void_cashbox,
-                        formatAmount(content.amount)
+                        money.full(reimbursement.money)
                     )
                 } else {
                     resources.getString(R.string.reimbursement_void_owner)
@@ -66,20 +69,23 @@ fun ReimbursementDetailScreen(
         },
         isActive = { it.voidReason == null },
         onBack = onBack,
-        onEdit = onEdit
+        onEdit = onEdit,
+        rate = { it.rate }
     ) { details -> Summary(details.operation, details.history.voiding(), onOpenExpense) }
 }
 
 @Composable
 private fun Summary(reimbursement: Reimbursement, voiding: Voiding?, onOpenExpense: (String) -> Unit) {
     val content = reimbursement.content
+    val money = LocalMoney.current
     val decoration = if (reimbursement.voidReason == null) null else TextDecoration.LineThrough
     Text(
-        stringResource(R.string.amount_with_currency, formatAmount(content.amount)),
+        money.full(reimbursement.money),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         textDecoration = decoration
     )
+    money.original(reimbursement.money, reimbursement.rate)?.let { Explanation(it) }
     SourceBadge(content.source)
     if (voiding != null) Voided(voiding)
     Fact(R.string.date_label, content.date.label())
@@ -88,11 +94,15 @@ private fun Summary(reimbursement: Reimbursement, voiding: Voiding?, onOpenExpen
     Fact(R.string.entered_by, reimbursement.authorName)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     SectionTitle(stringResource(R.string.reimbursement_parts))
-    reimbursement.parts.forEach { part -> Part(part, decoration) { onOpenExpense(part.expenseId) } }
+    reimbursement.parts.forEach { part ->
+        Part(part, money.short(Money.of(part.amount, reimbursement.rate)), decoration) {
+            onOpenExpense(part.expenseId)
+        }
+    }
 }
 
 @Composable
-private fun Part(part: ReimbursementPart, decoration: TextDecoration?, onClick: () -> Unit) {
+private fun Part(part: ReimbursementPart, amount: String, decoration: TextDecoration?, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -102,7 +112,7 @@ private fun Part(part: ReimbursementPart, decoration: TextDecoration?, onClick: 
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(part.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(formatAmount(part.amount), fontWeight = FontWeight.SemiBold, textDecoration = decoration)
+        Text(amount, fontWeight = FontWeight.SemiBold, textDecoration = decoration)
         Icon(
             painterResource(R.drawable.ic_chevron),
             contentDescription = null,

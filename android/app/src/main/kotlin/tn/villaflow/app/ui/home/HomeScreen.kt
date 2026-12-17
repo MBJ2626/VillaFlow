@@ -54,8 +54,9 @@ import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SourceShare
 import tn.villaflow.app.domain.SyncState
 import tn.villaflow.app.domain.VillaOverview
-import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.push.AskForNotificationsOnce
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.cash.icon
 import tn.villaflow.app.ui.cash.tone
 import tn.villaflow.app.ui.components.EmptyState
@@ -125,6 +126,7 @@ fun HomeScreen(
                 if (session.me.role == Role.OWNER && overview != null) SetupCard(overview, actions)
                 Month(board)
                 Balances(board, state, actions)
+                RateNote(Modifier.padding(horizontal = 4.dp))
                 Breakdown(board.categories, actions.onReports)
             }
         }
@@ -211,7 +213,7 @@ private fun Month(board: Dashboard) {
                 color = onNavyMuted
             )
             Text(
-                stringResource(R.string.amount_with_currency, formatAmount(board.spent)),
+                LocalMoney.current.full(board.spent),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -219,7 +221,7 @@ private fun Month(board: Dashboard) {
             val before = board.month.minusMonths(1).monthName().replaceFirstChar(Char::uppercase)
             Text(
                 pluralStringResource(R.plurals.home_count, board.count, board.count) + " · " +
-                    stringResource(R.string.home_previous, before, formatAmount(board.previous)),
+                    stringResource(R.string.home_previous, before, LocalMoney.current.full(board.previous)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = onNavyMuted
             )
@@ -272,17 +274,18 @@ private fun Sources(sources: List<SourceShare>) {
 
 @Composable
 private fun Balances(board: Dashboard, state: HomeState, actions: HomeActions) {
+    val money = LocalMoney.current
     val cash: @Composable (Modifier) -> Unit = { modifier ->
         BalanceCard(
             R.drawable.ic_wallet,
             Tones.GREEN,
             stringResource(R.string.home_cash),
-            formatAmount(board.cashBalance),
+            money.full(money.today(board.cashBalance)),
             modifier,
             actions.onCash
         ) {
             val threshold = state.lowThreshold
-            if (state.isCashLow && threshold != null) LowCash(formatAmount(threshold))
+            if (state.isCashLow && threshold != null) LowCash(money.full(money.today(threshold)))
         }
     }
     val advances: @Composable (Modifier) -> Unit = { modifier ->
@@ -292,12 +295,12 @@ private fun Balances(board: Dashboard, state: HomeState, actions: HomeActions) {
             Tones.ORANGE,
             board.creditor?.let { stringResource(R.string.advances_due_to, it) }
                 ?: stringResource(R.string.home_advances),
-            formatAmount(totals.remaining),
+            money.full(money.today(totals.remaining)),
             modifier,
             actions.onAdvances
         ) {
-            Explanation(stringResource(R.string.home_advanced, formatAmount(totals.advanced)))
-            Explanation(stringResource(R.string.home_reimbursed, formatAmount(totals.reimbursed)))
+            Explanation(stringResource(R.string.home_advanced, money.short(money.today(totals.advanced))))
+            Explanation(stringResource(R.string.home_reimbursed, money.short(money.today(totals.reimbursed))))
         }
     }
     if (isLargeText()) {
@@ -334,7 +337,7 @@ private fun BalanceCard(
             OperationTile(icon, tone)
             Explanation(label, Modifier.padding(top = 4.dp))
             Text(
-                stringResource(R.string.amount_with_currency, amount),
+                amount,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -396,13 +399,13 @@ private fun Ring(shares: List<CategoryShare>, modifier: Modifier = Modifier) {
     Canvas(modifier.size(112.dp).clearAndSetSemantics {}) {
         val thickness = 24.dp.toPx()
         val radius = (size.minDimension - thickness) / 2
-        val total = shares.sumOf { it.amount }
+        val total = shares.sumOf { it.amount.dinars }
         // Two pixels of card between neighbours, unless there is only one.
         val gap = if (shares.size > 1) Math.toDegrees(2.dp.toPx() / radius.toDouble()).toFloat() else 0f
         var start = -90f
         shares.forEachIndexed { index, share ->
             // An angle, not an amount: the rounding of a Float does not matter here.
-            val sweep = share.amount.toFloat() / total.toFloat() * 360f
+            val sweep = share.amount.dinars.toFloat() / total.toFloat() * 360f
             drawArc(
                 color = colors[index],
                 startAngle = start + gap / 2,

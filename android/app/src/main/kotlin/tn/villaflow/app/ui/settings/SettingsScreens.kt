@@ -1,7 +1,12 @@
 package tn.villaflow.app.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,16 +23,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.villaflow.app.BuildConfig
 import tn.villaflow.app.R
+import tn.villaflow.app.domain.Currency
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.loginOf
+import tn.villaflow.app.ui.MoneyViewModel
 import tn.villaflow.app.ui.SubmitState
 import tn.villaflow.app.ui.components.ConfirmDialog
 import tn.villaflow.app.ui.components.ErrorMessage
@@ -38,11 +46,13 @@ import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.formatRate
 import tn.villaflow.app.ui.home.ActionRow
 import tn.villaflow.app.ui.home.MemberRow
 import tn.villaflow.app.ui.home.OverviewState
 import tn.villaflow.app.ui.home.PendingInvitationRow
 import tn.villaflow.app.ui.home.VillaViewModel
+import tn.villaflow.app.ui.label
 
 @Composable
 fun SettingsScreen(
@@ -66,6 +76,7 @@ fun SettingsScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ActionRow(R.drawable.ic_bell, stringResource(R.string.notifications_title), onNotifications)
         }
+        CurrencyCard()
         SectionCard {
             ActionRow(R.drawable.ic_logout, stringResource(R.string.sign_out)) { signingOut = true }
         }
@@ -100,6 +111,46 @@ private fun VillaCard(villa: Villa, onEdit: (() -> Unit)?) {
         if (onEdit != null) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ActionRow(R.drawable.ic_home, stringResource(R.string.settings_edit_villa), onEdit)
+        }
+    }
+}
+
+/** Only for the person who chooses, on this phone. */
+@Composable
+private fun CurrencyCard(model: MoneyViewModel = hiltViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val rate = state.rate
+    SectionCard {
+        SectionTitle(stringResource(R.string.currency_title))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            Currency.entries.forEach { currency ->
+                SegmentedButton(
+                    selected = currency == state.currency,
+                    onClick = { model.choose(currency) },
+                    shape = SegmentedButtonDefaults.itemShape(currency.ordinal, Currency.entries.size),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = {
+                        Text(
+                            stringResource(
+                                when (currency) {
+                                    Currency.TND -> R.string.currency_dinars
+                                    Currency.EUR -> R.string.currency_euros
+                                }
+                            )
+                        )
+                    }
+                )
+            }
+        }
+        Explanation(
+            if (rate == null) {
+                stringResource(R.string.currency_no_rate)
+            } else {
+                stringResource(R.string.currency_rate, formatRate(rate.dinars), rate.date.label())
+            }
+        )
+        if (rate != null && state.currency == Currency.EUR) {
+            Explanation(stringResource(R.string.currency_euros_text))
         }
     }
 }

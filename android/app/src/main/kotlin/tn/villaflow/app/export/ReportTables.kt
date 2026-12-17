@@ -1,14 +1,17 @@
 package tn.villaflow.app.export
 
 import android.content.res.Resources
+import java.math.BigDecimal
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.Cell
 import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.ListedOperation
 import tn.villaflow.app.domain.LocalState
+import tn.villaflow.app.domain.Money
 import tn.villaflow.app.domain.ReportSource
 import tn.villaflow.app.domain.csv
+import tn.villaflow.app.ui.MoneyText
 import tn.villaflow.app.ui.cash.title
 import tn.villaflow.app.ui.expenses.label
 import tn.villaflow.app.ui.expenses.visual
@@ -19,6 +22,7 @@ import tn.villaflow.app.ui.expenses.visual
  */
 class ReportTables(private val resources: Resources, private val source: ReportSource) {
     private val report = source.report
+    private val money = MoneyText(resources, source.currency, source.data.rate)
     private val categories = source.data.categories.associate { it.id to it.name }
 
     /** Cash movements entered by hand are in [cash]. */
@@ -41,7 +45,7 @@ class ReportTables(private val resources: Resources, private val source: ReportS
                 R.string.description_label,
                 R.string.detail_receipts
             )
-        return csv(header.map(resources::getString), report.operations.reversed().mapNotNull { row(it) })
+        return csv(titles(header), report.operations.reversed().mapNotNull { row(it) })
     }
 
     fun cash(): String {
@@ -61,7 +65,7 @@ class ReportTables(private val resources: Resources, private val source: ReportS
         val rows =
             report.cash.lines.reversed().map { (movement, balance) ->
                 val content = movement.content
-                fun amountIf(shown: Boolean) = Cell.Dinars(content.amount.takeIf { shown })
+                fun amountIf(shown: Boolean) = cell(movement.money.takeIf { shown })
                 listOf(
                     Cell.Day(content.date),
                     Cell.Words(movement.title(resources)),
@@ -69,13 +73,13 @@ class ReportTables(private val resources: Resources, private val source: ReportS
                     amountIf(!movement.isVoided && content.direction == Direction.IN),
                     amountIf(!movement.isVoided && content.direction == Direction.OUT),
                     amountIf(movement.isVoided),
-                    Cell.Dinars(balance),
+                    cell(balance),
                     Cell.Words(movement.authorName),
                     state(movement.isVoided, movement.local),
                     Cell.Words(movement.voidReason)
-                )
+                ) + original(content.amount, movement.rate)
             }
-        return csv(header.map(resources::getString), rows)
+        return csv(titles(header), rows)
     }
 
     private fun row(operation: ListedOperation): List<Cell>? {
@@ -113,7 +117,7 @@ class ReportTables(private val resources: Resources, private val source: ReportS
                     )
                 }
             }
-        fun amountIf(shown: Boolean) = Cell.Dinars(operation.amount.takeIf { shown })
+        fun amountIf(shown: Boolean) = cell(operation.money.takeIf { shown })
         return listOf(Cell.Day(operation.date), Cell.Words(resources.getString(type))) +
             details.map(Cell::Words) +
             listOf(
@@ -125,8 +129,23 @@ class ReportTables(private val resources: Resources, private val source: ReportS
                 Cell.Words(operation.voidReason),
                 Cell.Words(after),
                 Cell.Words(source.receiptNames(operation.id))
-            )
+            ) +
+            original(operation.amount, operation.rate)
     }
+
+    /** The titles of amounts name the currency. In euros, the last two columns let anyone check. */
+    private fun titles(header: List<Int>): List<String> =
+        header.map { resources.getString(it, money.symbol) } +
+            if (money.isEuro) {
+                listOf(resources.getString(R.string.export_dinars), resources.getString(R.string.export_rate))
+            } else {
+                emptyList()
+            }
+
+    private fun original(dinars: BigDecimal, rate: BigDecimal?): List<Cell> =
+        if (money.isEuro) listOf(Cell.Amount(dinars), Cell.Amount(rate)) else emptyList()
+
+    private fun cell(amount: Money?) = Cell.Amount(amount?.let(money::value))
 
     private fun state(isVoided: Boolean, local: LocalState?) = Cell.Words(
         resources.getString(

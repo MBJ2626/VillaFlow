@@ -56,15 +56,15 @@ class ReportTest {
             ).with(emptyList())
         val report = data.report(december, ReportFilter(), today)
         assertEquals(listOf("b", "a"), report.operations.map { it.id })
-        assertEquals(dinars("112"), report.spent)
+        assertEquals(dinars("112"), report.spent.dinars)
         assertEquals(12, report.change)
         assertEquals(
             listOf(FundingSource.CASHBOX to dinars("100"), FundingSource.OWNER_DIRECT to dinars("12")),
-            report.sources.map { it.source to it.amount }
+            report.sources.map { it.source to it.amount.dinars }
         )
         val withVoided = data.report(december, ReportFilter(includeVoided = true), today)
         assertEquals(setOf("a", "b", "c"), withVoided.operations.map { it.id }.toSet())
-        assertEquals(dinars("112"), withVoided.spent)
+        assertEquals(dinars("112"), withVoided.spent.dinars)
         assertEquals(2, withVoided.expenses.count { it.voiding == null })
     }
 
@@ -76,7 +76,7 @@ class ReportTest {
             ).with(emptyList())
         val month = data.report(december, ReportFilter(), today).trend
         assertEquals((8..12).map { YearMonth.of(2026, it) }, month.map { it.month })
-        assertEquals(listOf("7", "0", "0", "0", "5").map(::dinars), month.map { it.amount })
+        assertEquals(listOf("7", "0", "0", "0", "5").map(::dinars), month.map { it.amount.dinars })
         val year = Period.of(YearMonth.of(2026, 1), YearMonth.of(2026, 12))
         assertEquals(
             YearMonth.of(2026, 10),
@@ -109,11 +109,17 @@ class ReportTest {
             ).with(emptyList())
         val all = data.report(december, ReportFilter(), today).cash
         assertEquals(listOf("out-b", "out-a"), all.lines.map { it.movement.id })
-        assertEquals(dinars("100") to dinars("50"), all.opening to all.closing)
-        assertEquals(dinars("50"), all.totals.moneyOut)
+        assertEquals(dinars("100") to dinars("50"), all.opening.dinars to all.closing.dinars)
+        assertEquals(dinars("50"), all.totals.moneyOut.dinars)
         val pool = data.report(december, ReportFilter(categoryId = "pool"), today)
-        assertEquals(listOf("out-a" to dinars("70")), pool.cash.lines.map { it.movement.id to it.balance })
-        assertEquals(dinars("30"), pool.spent)
+        assertEquals(
+            listOf("out-a" to dinars("70")),
+            pool.cash.lines.map {
+                it.movement.id to
+                    it.balance?.dinars
+            }
+        )
+        assertEquals(dinars("30"), pool.spent.dinars)
         assertEquals(
             listOf("wrong", "out-b", "out-a"),
             data.report(december, ReportFilter(includeVoided = true), today).cash.lines.map { it.movement.id }
@@ -151,8 +157,8 @@ class ReportTest {
 
         val report = data.report(december, ReportFilter(), today)
         assertEquals(listOf("x"), report.advances.map { it.id })
-        assertEquals(dinars("40") to dinars("20"), report.reimbursed to report.remaining)
-        assertEquals(dinars("110"), report.spent, "a reimbursement is never an expense")
+        assertEquals(dinars("40") to dinars("20"), report.reimbursed.dinars to report.remaining.dinars)
+        assertEquals(dinars("110"), report.spent.dinars, "a reimbursement is never an expense")
         assertTrue(data.report(Period.of(YearMonth.of(2025, 1)), ReportFilter(), today).isEmpty)
     }
 }

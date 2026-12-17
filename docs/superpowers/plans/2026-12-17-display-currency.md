@@ -34,7 +34,7 @@
 | 2 | Une opération plus ancienne que le premier cours connu prend ce premier cours | Mieux qu'un montant vide |
 | 3 | Un mouvement de caisse prend le cours de sa dépense ou de son remboursement ; une contre-écriture, celui du mouvement qu'elle annule | Les deux s'annulent aussi en euros |
 | 4 | Un total de période additionne les montants convertis, arrondis au centime | Le total égale la somme des lignes affichées |
-| 5 | Caisse, reste dû, avancé et remboursé de l'écran Avances : cours du jour. Solde après un mouvement, début et fin d'un rapport : cours du dernier mouvement compté | Un solde passé ne bouge plus non plus |
+| 5 | Caisse, reste dû, avancé et remboursé de l'écran Avances : cours du jour. Solde après un mouvement, début et fin d'un rapport : cours du dernier mouvement compté, sauf si le rapport va jusqu'à aujourd'hui (cours du jour) | Un solde passé ne bouge plus non plus |
 | 6 | Les pourcentages restent calculés en dinars | Ils décrivent la comptabilité |
 | 7 | Les formulaires et le seuil de caisse restent en dinars | Pas de saisie en euros |
 | 8 | Les notifications restent en dinars | Écrites par la base, pour les deux membres |
@@ -51,10 +51,10 @@
 
 ## Tâches
 
-- [ ] **1. Base** : migration `exchange_rates`, pgTAP `12_exchange_rates`, cours du seed
-- [ ] **2. Domaine** : `Money`, `ExchangeRate`, totaux du tableau de bord, de la caisse et des rapports ; JUnit
-- [ ] **3. Données** : lecture du dernier cours et des cours figés, choix gardé par compte
-- [ ] **4. Écrans** : réglage, affichage, mention du cours
-- [ ] **5. Exports** : CSV et PDF dans la devise choisie
-- [ ] **6. Vérification** : parcours sur émulateur, clair, sombre, gros texte
+- [x] **1. Base** : migration `exchange_rates`, pgTAP `12_exchange_rates`, cours du seed
+- [x] **2. Domaine** : `Money`, `ExchangeRate`, totaux du tableau de bord, de la caisse et des rapports ; JUnit
+- [x] **3. Données** : lecture du dernier cours et des cours figés, choix gardé par compte
+- [x] **4. Écrans** : réglage, affichage, mention du cours
+- [x] **5. Exports** : CSV et PDF dans la devise choisie
+- [x] **6. Vérification** : parcours sur émulateur, clair, sombre, gros texte
 - [ ] **7. Documentation, PR**, puis migration en ligne avec l'accord de Benja

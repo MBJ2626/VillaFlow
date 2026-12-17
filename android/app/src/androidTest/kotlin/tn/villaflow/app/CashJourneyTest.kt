@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -75,6 +76,8 @@ class CashJourneyTest : JourneyTest() {
         type("Motif", "Comptage")
         tap("Enregistrer")
         waitFor("Il reste ${amount("2006.850")} DT en caisse. La sortie ne peut pas dépasser ce montant.")
+        // Already there while typing. The form does not close before the server has refused.
+        compose.waitUntilAtLeastOneExists(hasText("Enregistrer") and hasClickAction() and isEnabled(), 15_000)
         tapIcon("Fermer")
         waitFor("Quitter")
         compose.onNodeWithText("Quitter").performClick()

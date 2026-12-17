@@ -60,6 +60,16 @@ Une fois par projet en ligne, après `supabase db push --remote` :
 
 Pour couper l'envoi, supprimer cette ligne. Les notifications restent visibles dans l'app.
 
+### Cours de change
+
+La migration `exchange_rates` programme la lecture du cours. Pour ne pas attendre la première heure prévue, dans l'éditeur SQL :
+
+1. `select private.request_exchange_rates();`
+2. Une minute après : `select private.store_exchange_rates();`
+3. Vérifier : `select * from exchange_rates order by rate_date desc limit 3;`
+
+Appliquer la migration avant de remettre une app 0.6.0 ou plus récente : elle lit ces colonnes. L'app 0.5.0 marche avec ou sans.
+
 ### Comptes
 
 L'app n'a pas d'inscription. Sur chaque projet, dans le tableau de bord Supabase :

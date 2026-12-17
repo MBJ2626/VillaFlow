@@ -66,14 +66,14 @@ class CashViewModelsTest {
         assertEquals(BigDecimal("190.000"), december.balance)
         assertTrue(december.isLow)
         assertEquals(listOf("out", "in"), december.lines.map { it.movement.id })
-        assertEquals(BigDecimal("350.000"), december.lines.last().balance)
-        assertEquals(BigDecimal("50.000"), december.totals.moneyIn)
+        assertEquals(BigDecimal("350.000"), december.lines.last().balance?.dinars)
+        assertEquals(BigDecimal("50.000"), december.totals.moneyIn.dinars)
 
         model.show(YearMonth.of(2026, 11))
         val before = model.state.value
         assertEquals(BigDecimal("190.000"), before.balance)
         assertEquals(listOf("old"), before.lines.map { it.movement.id })
-        assertEquals(BigDecimal("300.000"), before.totals.moneyIn)
+        assertEquals(BigDecimal("300.000"), before.totals.moneyIn.dinars)
     }
 
     @Test

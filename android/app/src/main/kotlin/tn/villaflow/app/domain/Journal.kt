@@ -1,10 +1,8 @@
 package tn.villaflow.app.domain
 
-import java.math.BigDecimal
-
 /** A change and the operation it is about, as it is now. */
 data class JournalEntry(val id: String, val change: Change, val operation: ListedOperation) {
-    val amount: BigDecimal get() = change.amount ?: operation.amount
+    val money: Money get() = Money.of(change.amount ?: operation.amount, operation.rate)
 }
 
 /** Latest first. There is no search by person: the journal says what happened, it does not watch anyone. */

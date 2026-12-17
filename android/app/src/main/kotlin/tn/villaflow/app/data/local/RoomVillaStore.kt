@@ -24,6 +24,7 @@ import tn.villaflow.app.data.MovementRow
 import tn.villaflow.app.data.NameRow
 import tn.villaflow.app.data.NotificationRow
 import tn.villaflow.app.data.OperationIdRow
+import tn.villaflow.app.data.RateRow
 import tn.villaflow.app.data.ReceiptRow
 import tn.villaflow.app.data.ReimbursementRow
 import tn.villaflow.app.data.SentInvitationRow
@@ -181,7 +182,8 @@ class RoomVillaStore @Inject constructor(
             notifications =
             of(Kind.NOTIFICATION).map { it.read<NotificationRow>().toDomain() }
                 .sortedByDescending { it.createdAt },
-            readAt = readAt
+            readAt = readAt,
+            rate = of(Kind.RATE).firstOrNull()?.read<RateRow>()?.toDomain()
         )
     }
 }

@@ -17,8 +17,11 @@ data class Advance(
     val amount: BigDecimal,
     val reimbursed: BigDecimal,
     /** Not null while the server does not know the expense: nothing can be reimbursed yet. */
-    val local: LocalState? = null
+    val local: LocalState? = null,
+    /** Dinars for one euro, that of the expense. */
+    val rate: BigDecimal? = null
 ) {
+    val money: Money get() = Money.of(amount, rate)
     val remaining: BigDecimal get() = amount - reimbursed
 
     val status: AdvanceStatus
@@ -79,8 +82,12 @@ data class Reimbursement(
     val voidReason: String?,
     val parts: List<ReimbursementPart>,
     val operationId: String? = null,
-    val local: LocalState? = null
-)
+    val local: LocalState? = null,
+    /** Dinars for one euro, frozen by the server at the date of the operation. */
+    val rate: BigDecimal? = null
+) {
+    val money: Money get() = Money.of(content.amount, rate)
+}
 
 fun List<Reimbursement>.latestFirst(): List<Reimbursement> =
     sortedWith(compareBy<Reimbursement>({ it.content.date }, { it.createdAt }, { it.id }).reversed())

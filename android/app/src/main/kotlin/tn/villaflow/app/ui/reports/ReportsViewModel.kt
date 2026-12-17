@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tn.villaflow.app.domain.CurrentVilla
+import tn.villaflow.app.domain.DisplayCurrency
 import tn.villaflow.app.domain.Period
 import tn.villaflow.app.domain.Report
 import tn.villaflow.app.domain.ReportExports
@@ -67,6 +68,7 @@ class ReportsViewModel @Inject constructor(
     sync: Synchronizer,
     private val session: SessionStore,
     private val exports: ReportExports,
+    private val currency: DisplayCurrency,
     private val clock: Clock,
     saved: SavedStateHandle
 ) : VillaListViewModel(villa, sync) {
@@ -95,7 +97,7 @@ class ReportsViewModel @Inject constructor(
     fun export(format: ExportFormat) {
         val shown = state.value
         val villa = session.villa ?: return
-        val source = ReportSource(villa, shown.data ?: return, shown.report ?: return)
+        val source = ReportSource(villa, shown.data ?: return, shown.report ?: return, currency.chosen.value)
         if (shown.exporting != null) return
         mutableState.update { it.copy(exporting = format, exportFailed = false) }
         viewModelScope.launch {

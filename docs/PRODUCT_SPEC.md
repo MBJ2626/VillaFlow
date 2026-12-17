@@ -275,17 +275,29 @@ Décisions de la phase 6 :
 
 Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Historique**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses.
 
-Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, notifications, langue, membres).
+Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, devise d'affichage, notifications, langue, membres).
 
 ### Principes UX/UI
 
 - Conçu pour Android, une main, téléphone 6".
 - Material 3, interface sobre et professionnelle.
 - Source de financement toujours visible par une couleur + une icône + un libellé (jamais la couleur seule).
-- Devise TND, format `1 250,500 DT`.
+- Devise TND, format `1 250,500 DT`. Chacun peut choisir un affichage en euros, format `372,24 €` (décision de Benja, 17/12/2026, voir « Affichage en euros »).
 - Français au lancement ; textes externalisés et mises en page compatibles **arabe / RTL** dès le départ.
 - Mode sombre suivant le système.
 - Aucun bouton d'approbation, aucun indicateur de « suspicion ».
+
+### Affichage en euros (ajout du 17/12/2026, demande de Benja)
+
+- La comptabilité reste en dinars : saisie, base, contrôles de caisse et notifications. L'euro n'est qu'un affichage.
+- Chacun choisit sa devise dans Paramètres, pour son compte et sur son téléphone. L'autre membre n'est pas concerné.
+- Cours : Banque centrale de Tunisie, lu par le serveur trois fois par jour, le même pour tous. La banque publie les jours ouvrés, avec un à deux jours de retard.
+- **Le cours d'une opération est figé** : c'est le dernier connu à sa date. Il ne change que si la date de l'opération change. Une contre-écriture reprend le cours de ce qu'elle annule.
+- Caisse, reste dû et totaux de l'écran Avances suivent le dernier cours publié. Dans un rapport, le solde d'une date passée garde le cours de son dernier mouvement. Un léger écart entre les soldes et les opérations est donc normal ; l'écran le dit.
+- Un total en euros est la somme des lignes affichées, au centime. Les pourcentages sont calculés en dinars.
+- Le détail d'une opération montre le montant réel en dinars et le cours utilisé.
+- Rapports, PDF et CSV suivent la devise choisie et indiquent le cours. Le CSV ajoute le montant réel en dinars et le cours de chaque ligne.
+- Sans réseau, l'app garde le dernier cours connu. Sans aucun cours connu, elle affiche des dinars.
 
 ## 9. Périmètre
 
@@ -344,7 +356,7 @@ Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse 
 | Suppression | Jamais ; annulation avec motif |
 | Validation obligatoire | Aucune |
 | Hors ligne | Lecture + création en file d'attente |
-| Devise | TND, 3 décimales |
+| Devise | Comptabilité en TND, 3 décimales ; affichage en TND ou en EUR au choix |
 | Langue | Français, prêt pour l'arabe |
 | Budgets | Lot 2 |
 | Paiement bancaire, revenus locatifs | Hors périmètre |

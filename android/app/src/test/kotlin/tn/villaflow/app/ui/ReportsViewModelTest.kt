@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import tn.villaflow.app.Phone
 import tn.villaflow.app.clockAt
+import tn.villaflow.app.domain.Currency
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.Period
 import tn.villaflow.app.domain.ReportExports
@@ -46,12 +47,13 @@ class ReportsViewModelTest {
             }
         }
 
-    private fun TestScope.model(month: String? = null): ReportsViewModel {
+    private fun TestScope.model(month: String? = null, currency: Currency = Currency.TND): ReportsViewModel {
         phone.store.holds(snapshot(expenses = listOf(expense("e"))))
         val app = with(phone) { open() }
+        app.currency.choose(currency)
         val saved = SavedStateHandle(mapOf(ReportsViewModel.MONTH to month))
         val clock = clockAt("2026-12-16T09:00:00Z")
-        return ReportsViewModel(app.villa, app.sync, app.session, exports, clock, saved)
+        return ReportsViewModel(app.villa, app.sync, app.session, exports, app.currency, clock, saved)
             .also { advanceUntilIdle() }
     }
 
@@ -86,6 +88,13 @@ class ReportsViewModelTest {
         assertEquals(2, model.state.value.export?.files?.size)
         model.onShared()
         assertNull(model.state.value.export)
+    }
+
+    @Test
+    fun `an export is in the currency of the screen`() = runTest {
+        model(currency = Currency.EUR).export(ExportFormat.PDF)
+        advanceUntilIdle()
+        assertEquals(Currency.EUR, written?.currency)
     }
 
     @Test

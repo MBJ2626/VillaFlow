@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -185,9 +186,13 @@ private fun VillaNavigation(
     session: SessionState.Ready,
     tapped: NotificationSubject?,
     onTappedOpened: () -> Unit,
-    model: SyncViewModel = hiltViewModel()
+    model: SyncViewModel = hiltViewModel(),
+    moneyModel: MoneyViewModel = hiltViewModel()
 ) {
     val sync by model.state.collectAsStateWithLifecycle()
+    val shown by moneyModel.state.collectAsStateWithLifecycle()
+    val resources = LocalResources.current
+    val money = remember(resources, shown) { MoneyText(resources, shown.currency, shown.rate) }
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
     val selected = Tab.entries.firstOrNull { entry?.destination?.hasRoute(it.route::class) == true }
@@ -206,7 +211,9 @@ private fun VillaNavigation(
         },
         contentWindowInsets = WindowInsets(0)
     ) { insets ->
-        VillaNavHost(navigation, session, sync.sync, insets, messages)
+        CompositionLocalProvider(LocalMoney provides money) {
+            VillaNavHost(navigation, session, sync.sync, insets, messages)
+        }
     }
     // Once the graph exists.
     LaunchedEffect(tapped) {

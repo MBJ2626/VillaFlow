@@ -38,7 +38,8 @@ internal data class MovementRow(
     val expenses: TitleRow? = null,
     @SerialName("client_op_id") val operationId: String? = null,
     // Absent from the rows an earlier version of the app kept, until the next reading.
-    @SerialName("created_by") val authorId: String = ""
+    @SerialName("created_by") val authorId: String = "",
+    @SerialName("eur_rate") @Serializable(with = AmountSerializer::class) val rate: BigDecimal? = null
 ) {
     fun toDomain() = CashMovement(
         id = id,
@@ -60,19 +61,24 @@ internal data class MovementRow(
             ?: reimbursementId?.let { OperationRef(OperationType.REIMBURSEMENT, it) },
         originTitle = expenses?.title,
         isReversal = reversesId != null,
-        operationId = operationId
+        operationId = operationId,
+        rate = rate
     )
 
     companion object {
         const val COLUMNS =
             "id,type,direction,amount,transaction_date,note,expense_id,reimbursement_id,reverses_id," +
-                "void_reason,version,created_by,created_at,client_op_id," +
+                "void_reason,version,created_by,created_at,client_op_id,eur_rate," +
                 "author:profiles!cashbox_transactions_created_by_fkey(full_name),expenses(title)"
     }
 }
 
 @Serializable
-internal data class TitleRow(val title: String, @SerialName("expense_date") val date: String? = null)
+internal data class TitleRow(
+    val title: String,
+    @SerialName("expense_date") val date: String? = null,
+    @SerialName("eur_rate") @Serializable(with = AmountSerializer::class) val rate: BigDecimal? = null
+)
 
 @Serializable
 internal data class AdvanceRow(
@@ -92,12 +98,14 @@ internal data class AdvanceRow(
         createdAt = createdAt.toInstant(),
         managerName = manager.fullName,
         amount = amount.setScale(AMOUNT_DECIMALS),
-        reimbursed = allocations.filter { it.isActive }.map { it.amount }.total()
+        reimbursed = allocations.filter { it.isActive }.map { it.amount }.total(),
+        rate = expenses.rate
     )
 
     companion object {
         const val COLUMNS =
-            "id,expense_id,amount,created_at,manager:profiles(full_name),expenses(title,expense_date)," +
+            "id,expense_id,amount,created_at,manager:profiles(full_name)," +
+                "expenses(title,expense_date,eur_rate)," +
                 "reimbursement_allocations(allocated_amount,is_active)"
     }
 }
@@ -131,7 +139,8 @@ internal data class ReimbursementRow(
     @SerialName("reimbursement_allocations") val allocations: List<AllocationRow>,
     @SerialName("client_op_id") val operationId: String? = null,
     // Absent from the rows an earlier version of the app kept, until the next reading.
-    @SerialName("created_by") val authorId: String = ""
+    @SerialName("created_by") val authorId: String = "",
+    @SerialName("eur_rate") @Serializable(with = AmountSerializer::class) val rate: BigDecimal? = null
 ) {
     fun toDomain() = Reimbursement(
         id = id,
@@ -159,13 +168,14 @@ internal data class ReimbursementRow(
                 )
             }
         },
-        operationId = operationId
+        operationId = operationId,
+        rate = rate
     )
 
     companion object {
         const val COLUMNS =
             "id,amount,payment_source,payment_date,payment_method,note,void_reason,version," +
-                "created_by,created_at,client_op_id,author:profiles(full_name)," +
+                "created_by,created_at,client_op_id,eur_rate,author:profiles(full_name)," +
                 "reimbursement_allocations(allocated_amount,personal_advances(id,expense_id,expenses(title)))"
     }
 }

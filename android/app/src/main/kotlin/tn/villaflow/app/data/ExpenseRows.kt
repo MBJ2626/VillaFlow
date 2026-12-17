@@ -40,7 +40,8 @@ internal data class ExpenseRow(
     val author: NameRow? = null,
     val voider: NameRow? = null,
     val attachments: List<IdRow> = emptyList(),
-    @SerialName("client_op_id") val operationId: String? = null
+    @SerialName("client_op_id") val operationId: String? = null,
+    @SerialName("eur_rate") @Serializable(with = AmountSerializer::class) val rate: BigDecimal? = null
 ) {
     fun toSaved() = SavedExpense(id, content(), version)
 
@@ -53,7 +54,8 @@ internal data class ExpenseRow(
         createdAt = createdAt.toInstant(),
         voiding = voidedAt?.let { Voiding(voidReason.orEmpty(), voider?.fullName.orEmpty(), it.toInstant()) },
         receiptCount = attachments.size,
-        operationId = operationId
+        operationId = operationId,
+        rate = rate
     )
 
     private fun content() = ExpenseContent(
@@ -70,7 +72,7 @@ internal data class ExpenseRow(
     companion object {
         const val COLUMNS =
             "id,category_id,title,description,amount,expense_date,funding_source,supplier,payment_method," +
-                "version,created_by,created_at,void_reason,voided_at,client_op_id,attachments(id)," +
+                "version,created_by,created_at,void_reason,voided_at,client_op_id,eur_rate,attachments(id)," +
                 "author:profiles!expenses_created_by_fkey(full_name)," +
                 "voider:profiles!expenses_voided_by_fkey(full_name)"
     }

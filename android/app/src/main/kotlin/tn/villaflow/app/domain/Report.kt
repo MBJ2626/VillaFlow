@@ -48,14 +48,14 @@ data class ReportFilter(
         get() = categoryId != null || source != null || authorId != null || type != null
 }
 
-data class MonthTotal(val month: YearMonth, val amount: BigDecimal)
+data class MonthTotal(val month: YearMonth, val amount: Money)
 
 data class CashReport(
     /** Latest first. The balance is that of the whole cashbox, whatever the filter. */
     val lines: List<CashLine>,
     val totals: CashTotals,
-    val opening: BigDecimal,
-    val closing: BigDecimal
+    val opening: Money,
+    val closing: Money
 )
 
 data class Report(
@@ -63,7 +63,7 @@ data class Report(
     val filter: ReportFilter,
     /** Latest first. */
     val operations: List<ListedOperation>,
-    val spent: BigDecimal,
+    val spent: Money,
     val expenseCount: Int,
     /** Against [Period.previous], in whole percent. Null when nothing was spent then. */
     val change: Int?,
@@ -75,13 +75,13 @@ data class Report(
     /** Of the period, with what was given back since. */
     val advances: List<Advance>,
     /** Paid back during the period, whatever the date of the advance. */
-    val reimbursed: BigDecimal,
+    val reimbursed: Money,
     /** Still due today, on every advance. */
-    val remaining: BigDecimal
+    val remaining: Money
 ) {
     val expenses: List<Expense>
         get() = operations.filterIsInstance<ListedOperation.OfExpense>().map { it.expense }
-    val advanced: BigDecimal get() = advances.map { it.amount }.total()
+    val advanced: Money get() = advances.map { it.money }.sum()
     val isEmpty: Boolean get() = operations.isEmpty() && cash.lines.isEmpty() && advances.isEmpty()
 }
 
@@ -106,14 +106,14 @@ fun VillaData.report(period: Period, filter: ReportFilter, today: LocalDate): Re
         operations = shown,
         spent = spent,
         expenseCount = counted.size,
-        change = spent.changeFrom(before),
+        change = spent.dinars.changeFrom(before.dinars),
         trend =
         (maxOf(months, TREND_MONTHS.toLong()) - 1 downTo 0).map { ago ->
             lastMonth.minusMonths(ago).let { MonthTotal(it, spentIn(Period.of(it))) }
         },
         sources = counted.bySource(),
         categories = counted.byCategory(categories, named = Int.MAX_VALUE),
-        cash = cashReport(period, filter, all.associateBy { it.id }),
+        cash = cashReport(period, filter, all.associateBy { it.id }, today),
         advances =
         advances.filter { advance ->
             advance.date in period &&
@@ -121,9 +121,9 @@ fun VillaData.report(period: Period, filter: ReportFilter, today: LocalDate): Re
         }.oldestFirst(),
         reimbursed =
         shown.filter { it is ListedOperation.OfReimbursement && it.voidReason == null }
-            .map { it.amount }
-            .total(),
-        remaining = advances.totals().remaining
+            .map { it.money }
+            .sum(),
+        remaining = Money.of(advances.totals().remaining, rate?.dinars)
     )
 }
 
@@ -152,7 +152,8 @@ private fun ListedOperation.matches(filter: ReportFilter): Boolean {
 private fun VillaData.cashReport(
     period: Period,
     filter: ReportFilter,
-    operations: Map<String, ListedOperation>
+    operations: Map<String, ListedOperation>,
+    today: LocalDate
 ): CashReport {
     val lines =
         movements.withBalances().filter { (movement) ->
@@ -160,7 +161,12 @@ private fun VillaData.cashReport(
                 (filter.includeVoided || !movement.isVoided) &&
                 operations[movement.origin?.id ?: movement.id]?.matches(filter) == true
         }
-    fun balanceAt(day: LocalDate) = movements.filter { it.content.date <= day }.totals().balance
+    // A balance of the past has the rate of its last movement: it never moves again.
+    val history = movements.withBalances().filter { it.balance != null }
+    fun balanceAt(day: LocalDate): Money {
+        val last = history.firstOrNull { it.movement.content.date <= day }?.balance ?: Money.ZERO
+        return if (day < today) last else Money.of(last.dinars, rate?.dinars)
+    }
     return CashReport(
         lines = lines,
         totals = lines.map { it.movement }.totals(),

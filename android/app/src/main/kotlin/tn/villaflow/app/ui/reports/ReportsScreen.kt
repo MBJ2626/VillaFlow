@@ -59,7 +59,6 @@ import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -68,10 +67,12 @@ import tn.villaflow.app.R
 import tn.villaflow.app.domain.CashMovement
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.ListedOperation
+import tn.villaflow.app.domain.Money
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Period
 import tn.villaflow.app.domain.Report
-import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.LocalMoney
+import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.cash.MovementRow
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
@@ -140,6 +141,7 @@ fun ReportsScreen(
                 ByCategory(report)
                 Cash(report)
                 Advances(report)
+                RateNote(Modifier.padding(horizontal = 4.dp))
             }
         }
         if (report.operations.isNotEmpty()) {
@@ -340,7 +342,7 @@ private fun Spent(report: Report) {
         ) {
             Explanation(stringResource(R.string.report_spent))
             Text(
-                stringResource(R.string.amount_with_currency, formatAmount(report.spent)),
+                LocalMoney.current.full(report.spent),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -407,7 +409,7 @@ private fun ByCategory(report: Report) {
 }
 
 @Composable
-private fun AmountRow(amount: BigDecimal, percent: Int, name: @Composable () -> Unit) {
+private fun AmountRow(amount: Money, percent: Int, name: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -416,7 +418,7 @@ private fun AmountRow(amount: BigDecimal, percent: Int, name: @Composable () -> 
         Box(Modifier.weight(1f)) { name() }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                formatAmount(amount),
+                LocalMoney.current.short(amount),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -449,14 +451,14 @@ private fun Advances(report: Report) {
 }
 
 @Composable
-private fun Figure(name: String, amount: BigDecimal) {
+private fun Figure(name: String, amount: Money) {
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Explanation(name, Modifier.weight(1f))
         Text(
-            formatAmount(amount),
+            LocalMoney.current.short(amount),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold
         )

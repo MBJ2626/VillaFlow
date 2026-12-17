@@ -44,7 +44,10 @@ internal enum class Kind(
         "notifications",
         NotificationRow.COLUMNS,
         { gte("created_at", Instant.now().minus(NOTIFICATIONS_KEPT).toString()) }
-    )
+    ),
+
+    /** The last one only, and the same for every villa. */
+    RATE("exchange_rates", "id:rate_date,rate_date,rate")
 }
 
 /** Reads the whole villa. The rows are kept as received, so that the phone stores what the server said. */
@@ -54,10 +57,24 @@ class VillaReader(private val postgrest: Postgrest) {
         serverCall {
             coroutineScope {
                 Kind.entries.map { kind ->
-                    async { kind to rows(kind, villaId, changesSince.takeIf { kind == Kind.CHANGE }) }
+                    async {
+                        kind to
+                            if (kind == Kind.RATE) {
+                                lastRate()
+                            } else {
+                                rows(kind, villaId, changesSince.takeIf { kind == Kind.CHANGE })
+                            }
+                    }
                 }.awaitAll().toMap()
             }
         }
+
+    private suspend fun lastRate(): List<JsonObject> = postgrest
+        .from(Kind.RATE.table)
+        .select(Columns.raw(Kind.RATE.columns)) {
+            order("rate_date", Order.DESCENDING)
+            limit(1)
+        }.decodeList<JsonObject>()
 
     private suspend fun rows(kind: Kind, villaId: String, since: Instant?): List<JsonObject> =
         readAll { range ->
