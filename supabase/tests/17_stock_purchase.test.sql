@@ -108,7 +108,7 @@ select is(t.count('select count(*) from public.expenses')
   || '/' || t.count('select count(*) from public.cashbox_transactions')
   || '/' || t.count('select count(*) from public.personal_advances'), current_setting('t.money'),
           'no new expense, cash outflow or advance');
-select throws_ok($$ select t.receive(t.id('earlier'), t.lines(t.id('paper')::text, '1'), p_date => current_date + 1) $$,
+select throws_ok($$ select t.receive(t.id('earlier'), t.lines(t.id('paper')::text, '1'), p_date => (now() at time zone 'Africa/Tunis')::date + 1) $$,
                  'P0001', 'DATE_IN_FUTURE', 'never received ahead');
 select throws_ok(format($$ select t.receive(%L, t.lines(t.id('soap')::text, '1'), %L) $$, t.id('ticket'), t.id('late_op')),
                  'P0001', 'CLIENT_OP_ID_CONFLICT', 'a key belongs to one expense');
