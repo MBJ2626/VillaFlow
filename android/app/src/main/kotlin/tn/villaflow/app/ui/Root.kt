@@ -86,6 +86,7 @@ import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
+import tn.villaflow.app.ui.stocks.StockCatalogScreen
 import tn.villaflow.app.ui.stocks.StockItemDetailScreen
 import tn.villaflow.app.ui.stocks.StockItemFormScreen
 import tn.villaflow.app.ui.stocks.StocksScreen
@@ -148,7 +149,9 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 @Serializable private data class StockItemDetail(val itemId: String)
 
 /** A new product without an id, an edit with one. */
-@Serializable private data class StockItemEdit(val itemId: String? = null)
+@Serializable private data class StockItemEdit(val itemId: String? = null, val preset: String? = null)
+
+@Serializable private data object StockCatalog
 
 @Serializable private data object Settings
 
@@ -316,7 +319,7 @@ private fun VillaNavHost(
         notificationsAndReports(navigation, close)
         composable<Stocks> {
             StocksScreen(
-                onAdd = dropUnlessResumed { navigation.navigate(StockItemEdit()) },
+                onAdd = dropUnlessResumed { navigation.navigate(StockCatalog) },
                 onOpen = { navigation.open(StockItemDetail(it)) }
             )
         }
@@ -325,6 +328,13 @@ private fun VillaNavHost(
             StockItemDetailScreen(
                 onBack = dropUnlessResumed(block = close),
                 onEdit = dropUnlessResumed { navigation.navigate(StockItemEdit(id)) }
+            )
+        }
+        composable<StockCatalog> {
+            StockCatalogScreen(
+                onBack = dropUnlessResumed(block = close),
+                onPick = { navigation.navigate(StockItemEdit(preset = it)) },
+                onManual = dropUnlessResumed { navigation.navigate(StockItemEdit()) }
             )
         }
         composable<StockItemEdit> {

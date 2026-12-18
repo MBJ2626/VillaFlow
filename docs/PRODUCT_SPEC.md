@@ -335,6 +335,7 @@ Spécification « Module Stocks v1.0 », audit du 18/12/2026. Décisions validé
 - Un achat depuis Stocks propose les trois sources de financement du §4.1.
 - Un mouvement de stock ne porte jamais de montant : l'argent reste dans la dépense, à laquelle le mouvement se rattache. Pas de double comptabilisation.
 - « Préparer la villa » est la prochaine étape, hors de ce module.
+- Ajout d'un produit (demande du 18/12/2026, remplace la saisie libre de la spécification §5) : l'app propose une liste prête, rangée par catégorie (hygiène, nettoyage, consommables, cuisine, piscine, entretien, linge). On choisit un produit et on saisit seulement la quantité et le seuil ; nom, unité, cible et emplacement restent modifiables en option. Un produit absent de la liste s'ajoute à la main. La liste vit dans l'app (`domain/StockCatalog.kt`) ; un produit déjà suivi n'y apparaît plus.
 
 ### Hors périmètre
 

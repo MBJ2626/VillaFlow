@@ -106,6 +106,13 @@
     <string name="stock_reason_entry_error">Erreur de saisie</string>
     <string name="stock_reason_difference">Différence constatée</string>
     <string name="stock_reason_reversal">Annulation d\'un mouvement</string>
+    <string name="stock_catalog_title">Ajouter un produit</string>
+    <string name="stock_catalog_intro">Choisissez un produit dans la liste : il ne reste qu\'à indiquer la quantité et le seuil.</string>
+    <string name="stock_catalog_manual">Produit absent de la liste</string>
+    <string name="stock_catalog_manual_detail">L\'ajouter à la main</string>
+    <string name="stock_catalog_all_added">Tous les produits de la liste sont déjà suivis. Ajoutez les autres à la main.</string>
+    <string name="stock_catalog_no_match">Aucun produit de la liste ne correspond. Ajoutez-le à la main.</string>
+    <string name="stock_more_details">Plus de détails : nom, unité, cible, emplacement</string>
     <string name="stock_new">Nouveau produit</string>
     <string name="stock_edit">Modifier le produit</string>
     <string name="stock_not_found">Ce produit n\'existe plus sur ce téléphone. Tirez la liste vers le bas pour la relire.</string>

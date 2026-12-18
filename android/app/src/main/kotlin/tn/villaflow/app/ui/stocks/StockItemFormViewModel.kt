@@ -22,6 +22,7 @@ import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemForm
 import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.catalogProduct
 import tn.villaflow.app.ui.SubmitViewModel
 
 data class StockItemFormState(
@@ -34,7 +35,9 @@ data class StockItemFormState(
     val unitLocked: Boolean = false,
     /** Errors show once the person tried to save. */
     val touched: Boolean = false,
-    val loaded: Boolean = false
+    val loaded: Boolean = false,
+    /** Picked from the list: name, category and unit are already filled in. */
+    val fromCatalog: Boolean = false
 ) {
     val fieldErrors: Map<StockField, AppError> get() = if (touched) form.errors(isNew) else emptyMap()
 }
@@ -49,12 +52,14 @@ class StockItemFormViewModel @Inject constructor(
     private val saved: SavedStateHandle
 ) : SubmitViewModel() {
     private val itemId: String? = saved[ITEM_ID]
+    private val preset = saved.get<String>(PRESET)?.let(::catalogProduct)
     private val restored = saved.get<String>(FORM)?.let { Json.decodeFromString<StockItemForm>(it) }
     private val mutableState =
         MutableStateFlow(
             StockItemFormState(
                 form = restored ?: StockItemForm(operationId = UUID.randomUUID().toString()),
-                isNew = itemId == null
+                isNew = itemId == null,
+                fromCatalog = preset != null
             )
         )
     val state: StateFlow<StockItemFormState> = mutableState.asStateFlow()
@@ -68,6 +73,17 @@ class StockItemFormViewModel @Inject constructor(
                 val form =
                     restored ?: when {
                         original != null -> StockItemForm.of(original, current.form.operationId)
+                        preset != null ->
+                            current.form.copy(
+                                name = preset.name,
+                                categoryId =
+                                categories.firstOrNull { it.name == preset.categoryName }?.id
+                                    ?: categories.firstOrNull()?.id,
+                                unit = preset.unit,
+                                // Both are asked for, not assumed.
+                                quantity = "",
+                                minimum = ""
+                            )
                         else -> current.form.copy(categoryId = categories.firstOrNull()?.id)
                     }
                 current.copy(
@@ -114,6 +130,7 @@ class StockItemFormViewModel @Inject constructor(
 
     companion object {
         const val ITEM_ID = "itemId"
+        const val PRESET = "preset"
         private const val FORM = "form"
     }
 }

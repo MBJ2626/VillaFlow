@@ -50,6 +50,10 @@ private val StockUnit.words: UnitWords
 @get:StringRes
 val StockUnit.label: Int get() = words.name
 
+/** "kg" or "L" next to a quantity field; counted units need none. */
+@Composable
+fun StockUnit.symbolOrNull(): String? = words.symbol?.let { stringResource(it) }
+
 /** 1 234,5 in French, at most three decimals. */
 fun BigDecimal.quantityNumber(): String = NumberFormat.getNumberInstance(Locale.FRANCE)
     .apply { maximumFractionDigits = 3 }
