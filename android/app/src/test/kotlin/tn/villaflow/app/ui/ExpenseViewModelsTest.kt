@@ -1,6 +1,8 @@
 package tn.villaflow.app.ui
 
 import androidx.lifecycle.SavedStateHandle
+import java.math.BigDecimal
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -21,6 +23,10 @@ import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.QueueState
+import tn.villaflow.app.domain.StockData
+import tn.villaflow.app.domain.StockItem
+import tn.villaflow.app.domain.StockItemContent
+import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.expense
 import tn.villaflow.app.manager
 import tn.villaflow.app.movement
@@ -99,6 +105,27 @@ class ExpenseViewModelsTest {
         form.useTitle("Jardinier")
         assertEquals("Jardinier", form.state.value.form.title)
         assertEquals("garden", form.state.value.form.categoryId)
+    }
+
+    @Test
+    fun `a product picked from the title menu names the purchase and comes into stock once`() = runTest {
+        val chlorine =
+            StockItem(
+                "chl",
+                StockItemContent("Chlore", "pool", StockUnit.KG, BigDecimal.ZERO, null, null, null, null),
+                false,
+                1,
+                Instant.parse("2026-12-18T09:00:00Z")
+            )
+        store.holds(villaWith(recent, "185.5").copy(stock = StockData(items = listOf(chlorine))))
+        val form = form()
+        form.edit { copy(categoryId = "garden") }
+        form.useProduct("chl")
+        form.useProduct("chl")
+        val typed = form.state.value.form
+        assertEquals("Chlore", typed.title)
+        assertEquals("pool", typed.categoryId)
+        assertEquals(listOf("chl" to StockUnit.KG), typed.stock.map { it.itemId to it.unit })
     }
 
     @Test

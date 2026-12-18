@@ -201,6 +201,29 @@ class ExpenseFormViewModel @Inject constructor(
         edit { copy(title = title, categoryId = category ?: categoryId) }
     }
 
+    /**
+     * A product picked from the title menu names the expense; a new one also receives it in stock,
+     * with its quantity left to fill (the line can be removed).
+     */
+    fun useProduct(itemId: String) {
+        val choices = state.value.choices ?: return
+        val item = choices.stock.item(itemId)?.takeIf { !it.isArchived } ?: return
+        val category = choices.titles[item.name]?.takeIf { id -> choices.categories.any { it.id == id } }
+        val receives = state.value.isNew
+        edit {
+            copy(
+                title = item.name,
+                categoryId = category ?: categoryId,
+                stock =
+                if (!receives || stock.any { it.itemId == itemId }) {
+                    stock
+                } else {
+                    stock + PurchaseLine(item.id, item.name, item.content.unit)
+                }
+            )
+        }
+    }
+
     fun submit() {
         val villaId = session.villa?.id ?: return
         val (form, _, _, _, original) = state.value

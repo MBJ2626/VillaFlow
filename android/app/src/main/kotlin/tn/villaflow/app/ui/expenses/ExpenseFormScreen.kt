@@ -32,13 +32,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.math.BigDecimal
 import java.time.LocalDate
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
@@ -48,7 +51,9 @@ import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.PurchaseLine
 import tn.villaflow.app.domain.StockData
+import tn.villaflow.app.domain.TitleSuggestion
 import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.domain.titleSuggestions
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.message
@@ -60,6 +65,7 @@ import tn.villaflow.app.ui.operations.PaymentField
 import tn.villaflow.app.ui.operations.ReceiptPicker
 import tn.villaflow.app.ui.operations.SourceCard
 import tn.villaflow.app.ui.stocks.PurchaseLinesEditor
+import tn.villaflow.app.ui.stocks.quantityText
 
 private const val SUGGESTIONS = 4
 
@@ -108,12 +114,13 @@ private fun Fields(state: ExpenseFormState, model: ExpenseFormViewModel) {
             stringResource(R.string.cash_short_switch).takeIf { choices.hasManager }
         ) { model.edit { copy(source = FundingSource.MANAGER_PERSONAL) } }
     }
-    SuggestedField(
+    TitleField(
         value = form.title,
-        label = stringResource(R.string.title_label),
-        suggestions = choices?.titles?.keys?.toList().orEmpty(),
+        titles = choices?.titles?.keys?.toList().orEmpty(),
+        stock = choices?.stock,
         error = state.fieldErrors[OperationField.TITLE],
-        onSuggestion = model::useTitle
+        onTitle = model::useTitle,
+        onProduct = model::useProduct
     ) { model.edit { copy(title = it) } }
     CategoryField(
         choices?.categories.orEmpty(),
@@ -183,6 +190,107 @@ private fun SuggestedField(
             ) {
                 offered.forEach {
                     SuggestionChip(onClick = { (onSuggestion ?: onChange)(it) }, label = { Text(it) })
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The title, with a menu that completes it as soon as a letter is typed: stock products first, then
+ * earlier titles. Before the first letter, recent titles stay one tap away below the field.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TitleField(
+    value: String,
+    titles: List<String>,
+    stock: StockData?,
+    error: AppError?,
+    onTitle: (String) -> Unit,
+    onProduct: (String) -> Unit,
+    onChange: (String) -> Unit
+) {
+    // One field whatever is typed, so the keyboard stays open at the first letter.
+    val offered = remember(value, titles, stock) { titleSuggestions(value, stock?.items.orEmpty(), titles) }
+    var focused by remember { mutableStateOf(false) }
+    var dismissed by remember { mutableStateOf(false) }
+    val expanded = focused && !dismissed && offered.isNotEmpty()
+    Column {
+        ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { dismissed = !it }) {
+            FormField(
+                value,
+                {
+                    dismissed = false
+                    onChange(it)
+                },
+                stringResource(R.string.title_label),
+                modifier =
+                Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .onFocusChanged { focused = it.isFocused },
+                capitalization = KeyboardCapitalization.Sentences,
+                error = error
+            )
+            // Not focusable: the keyboard stays open while the menu shows.
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { dismissed = true },
+                properties = PopupProperties(focusable = false),
+                modifier = Modifier.exposedDropdownSize()
+            ) {
+                offered.forEach { suggestion ->
+                    when (suggestion) {
+                        is TitleSuggestion.Product -> {
+                            val item = suggestion.item
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(item.name)
+                                        Text(
+                                            stringResource(
+                                                R.string.stock_in_stock_now,
+                                                quantityText(
+                                                    stock?.quantity(item.id) ?: BigDecimal.ZERO,
+                                                    item.content.unit
+                                                )
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.ic_cart), contentDescription = null)
+                                },
+                                onClick = {
+                                    dismissed = true
+                                    onProduct(item.id)
+                                }
+                            )
+                        }
+                        is TitleSuggestion.Past ->
+                            DropdownMenuItem(
+                                text = { Text(suggestion.title) },
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.ic_history), contentDescription = null)
+                                },
+                                onClick = {
+                                    dismissed = true
+                                    onTitle(suggestion.title)
+                                }
+                            )
+                    }
+                }
+            }
+        }
+        if (value.isBlank() && titles.isNotEmpty()) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                titles.take(SUGGESTIONS).forEach {
+                    SuggestionChip(onClick = { onTitle(it) }, label = { Text(it) })
                 }
             }
         }
