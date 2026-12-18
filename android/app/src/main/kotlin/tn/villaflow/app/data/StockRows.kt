@@ -1,0 +1,174 @@
+package tn.villaflow.app.data
+
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.rpc
+import java.math.BigDecimal
+import java.time.LocalDate
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import tn.villaflow.app.domain.Direction
+import tn.villaflow.app.domain.StockCategory
+import tn.villaflow.app.domain.StockItem
+import tn.villaflow.app.domain.StockItemContent
+import tn.villaflow.app.domain.StockMovement
+import tn.villaflow.app.domain.StockMovementKind
+import tn.villaflow.app.domain.StockReason
+import tn.villaflow.app.domain.StockRepository
+import tn.villaflow.app.domain.StockUnit
+import tn.villaflow.app.domain.plain
+
+private const val QUANTITY_DECIMALS = 3
+
+@Serializable
+internal data class StockCategoryRow(
+    val id: String,
+    val name: String,
+    @SerialName("sort_order") val sortOrder: Int,
+    @SerialName("is_active") val isActive: Boolean
+) {
+    fun toDomain() = StockCategory(id, name, sortOrder, isActive)
+
+    companion object {
+        const val COLUMNS = "id,name,sort_order,is_active"
+    }
+}
+
+@Serializable
+internal data class StockItemRow(
+    val id: String,
+    @SerialName("category_id") val categoryId: String,
+    val name: String,
+    val unit: String,
+    @SerialName("minimum_quantity") @Serializable(with = AmountSerializer::class) val minimum: BigDecimal,
+    @SerialName(
+        "target_quantity"
+    ) @Serializable(with = AmountSerializer::class) val target: BigDecimal? = null,
+    val location: String? = null,
+    val brand: String? = null,
+    val notes: String? = null,
+    val status: String,
+    val version: Int,
+    @SerialName("created_at") val createdAt: String
+) {
+    fun toDomain() = StockItem(
+        id = id,
+        content =
+        StockItemContent(
+            name = name,
+            categoryId = categoryId,
+            unit = StockUnit.entries.first { it.code == unit },
+            minimum = minimum.setScale(QUANTITY_DECIMALS),
+            target = target?.setScale(QUANTITY_DECIMALS),
+            location = location,
+            brand = brand,
+            notes = notes
+        ),
+        isArchived = status == "archived",
+        version = version,
+        createdAt = createdAt.toInstant()
+    )
+
+    companion object {
+        const val COLUMNS =
+            "id,category_id,name,unit,minimum_quantity,target_quantity,location,brand,notes,status,version,created_at"
+    }
+}
+
+@Serializable
+internal data class StockMovementRow(
+    val id: String,
+    @SerialName("stock_item_id") val itemId: String,
+    val kind: String,
+    val reason: String,
+    val direction: String,
+    @Serializable(with = AmountSerializer::class) val quantity: BigDecimal,
+    @SerialName("quantity_before") @Serializable(with = AmountSerializer::class) val before: BigDecimal,
+    @SerialName("quantity_after") @Serializable(with = AmountSerializer::class) val after: BigDecimal,
+    @SerialName("movement_date") val date: String,
+    val comment: String? = null,
+    @SerialName("created_at") val createdAt: String,
+    val author: NameRow? = null
+) {
+    /** Null for a kind or a reason that a newer server knows and this version does not. */
+    fun toDomain(): StockMovement? = StockMovement(
+        id = id,
+        itemId = itemId,
+        kind = StockMovementKind.entries.firstOrNull { it.code == kind } ?: return null,
+        reason = StockReason.entries.firstOrNull { it.code == reason } ?: return null,
+        direction = Direction.entries.first { it.code == direction },
+        quantity = quantity.setScale(QUANTITY_DECIMALS),
+        before = before.setScale(QUANTITY_DECIMALS),
+        after = after.setScale(QUANTITY_DECIMALS),
+        date = LocalDate.parse(date),
+        comment = comment,
+        author = author?.fullName.orEmpty(),
+        createdAt = createdAt.toInstant()
+    )
+
+    companion object {
+        const val COLUMNS =
+            "id,stock_item_id,kind,reason,direction,quantity,quantity_before,quantity_after,movement_date," +
+                "comment,created_at,author:profiles!stock_movements_created_by_fkey(full_name)"
+    }
+}
+
+/** Quantities go as text, like amounts: no binary floating point on the way. */
+private fun StockItemContent.toJson(): Map<String, JsonPrimitive> = mapOf(
+    "name" to JsonPrimitive(name),
+    "category_id" to JsonPrimitive(categoryId),
+    "unit" to JsonPrimitive(unit.code),
+    "minimum_quantity" to JsonPrimitive(minimum.plain()),
+    "target_quantity" to JsonPrimitive(target?.plain()),
+    "location" to JsonPrimitive(location),
+    "brand" to JsonPrimitive(brand),
+    "notes" to JsonPrimitive(notes)
+)
+
+internal fun StockItemContent.changesFrom(saved: StockItemContent): JsonObject {
+    val before = saved.toJson()
+    return JsonObject(toJson().filter { (key, value) -> before[key] != value })
+}
+
+class SupabaseStockRepository(private val postgrest: Postgrest) : StockRepository {
+    override suspend fun create(
+        villaId: String,
+        content: StockItemContent,
+        quantity: BigDecimal,
+        operationId: String
+    ): StockItem = write("create_stock_item") {
+        put(
+            "p_payload",
+            JsonObject(
+                content.toJson() +
+                    ("property_id" to JsonPrimitive(villaId)) +
+                    ("quantity" to JsonPrimitive(quantity.plain()))
+            )
+        )
+        put("p_client_op_id", operationId)
+    }
+
+    override suspend fun update(saved: StockItem, content: StockItemContent): StockItem {
+        val changes = content.changesFrom(saved.content)
+        if (changes.isEmpty()) return saved
+        return write("update_stock_item") {
+            put("p_id", saved.id)
+            put("p_changes", changes)
+            put("p_expected_version", saved.version)
+        }
+    }
+
+    override suspend fun archive(saved: StockItem): StockItem = write("archive_stock_item") {
+        put("p_id", saved.id)
+        put("p_expected_version", saved.version)
+    }
+
+    private suspend fun write(function: String, parameters: JsonObjectBuilder.() -> Unit): StockItem =
+        serverCall {
+            postgrest.rpc(function, buildJsonObject(parameters)).decodeAs<StockItemRow>().toDomain()
+        }
+}

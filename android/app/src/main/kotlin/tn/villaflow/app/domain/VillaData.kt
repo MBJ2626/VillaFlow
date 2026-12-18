@@ -24,7 +24,8 @@ data class VillaSnapshot(
     val notifications: List<Notification>,
     val readAt: Instant,
     /** The last one published. Null until the server knows one. */
-    val rate: ExchangeRate? = null
+    val rate: ExchangeRate? = null,
+    val stock: StockData = StockData()
 ) {
     val operationIds: Set<String>
         get() =
@@ -57,7 +58,8 @@ data class VillaData(
     val queue: List<QueuedOperation>,
     val readAt: Instant,
     /** The last one published, for what is true today: balances and what is due. */
-    val rate: ExchangeRate? = null
+    val rate: ExchangeRate? = null,
+    val stock: StockData = StockData()
 ) {
     val waiting: List<QueuedOperation> get() = queue.filter { it.state == QueueState.PENDING }
     val refused: List<QueuedOperation> get() = queue.filter { it.state == QueueState.REFUSED }
@@ -93,7 +95,8 @@ fun VillaSnapshot.with(queue: List<QueuedOperation>): VillaData {
             notifications = notifications,
             queue = unknown.filter { it.state != QueueState.SYNCED },
             readAt = readAt,
-            rate = rate
+            rate = rate,
+            stock = stock
         )
     val data = unknown.filter { it.state != QueueState.REFUSED }.fold(start, VillaData::plus)
     return data.copy(

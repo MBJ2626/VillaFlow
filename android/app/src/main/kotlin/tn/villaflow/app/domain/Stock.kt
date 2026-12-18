@@ -1,0 +1,246 @@
+package tn.villaflow.app.domain
+
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.serialization.Serializable
+
+/** Fixed for the life of a product: packs are never turned into units. */
+enum class StockUnit(val allowsDecimals: Boolean = false) {
+    UNIT,
+    ROLL,
+    PACK,
+    BOTTLE,
+    LITER(allowsDecimals = true),
+    KG(allowsDecimals = true),
+    BOX,
+    BAG
+}
+
+/** Spec Stocks section 7. With a threshold of zero, nothing is low before it runs out. */
+enum class StockLevel { AVAILABLE, LOW, OUT }
+
+fun stockLevel(quantity: BigDecimal, minimum: BigDecimal): StockLevel = when {
+    quantity.signum() == 0 -> StockLevel.OUT
+    quantity <= minimum -> StockLevel.LOW
+    else -> StockLevel.AVAILABLE
+}
+
+data class StockCategory(val id: String, val name: String, val sortOrder: Int, val isActive: Boolean)
+
+/** What a person sets on a product. The quantity is not part of it: only movements change it. */
+data class StockItemContent(
+    val name: String,
+    val categoryId: String,
+    val unit: StockUnit,
+    val minimum: BigDecimal,
+    val target: BigDecimal?,
+    val location: String?,
+    val brand: String?,
+    val notes: String?
+)
+
+data class StockItem(
+    val id: String,
+    val content: StockItemContent,
+    val isArchived: Boolean,
+    val version: Int,
+    val createdAt: Instant
+) {
+    val name: String get() = content.name
+}
+
+enum class StockMovementKind { IN, OUT, ADJUSTMENT }
+
+enum class StockReason {
+    INITIAL,
+    PURCHASE,
+    RESTOCK,
+    RETURN,
+    CONSUMPTION,
+    DAMAGED,
+    OTHER,
+    COUNT,
+    ENTRY_ERROR,
+    DIFFERENCE,
+    REVERSAL
+}
+
+data class StockMovement(
+    val id: String,
+    val itemId: String,
+    val kind: StockMovementKind,
+    val reason: StockReason,
+    val direction: Direction,
+    val quantity: BigDecimal,
+    val before: BigDecimal,
+    val after: BigDecimal,
+    val date: LocalDate,
+    val comment: String?,
+    val author: String,
+    val createdAt: Instant
+) {
+    /** Signed: what it adds to the stock. */
+    val change: BigDecimal get() = if (direction == Direction.IN) quantity else quantity.negate()
+}
+
+/** Stock as last read. Movements are oldest first. */
+data class StockData(
+    val categories: List<StockCategory> = emptyList(),
+    val items: List<StockItem> = emptyList(),
+    val movements: List<StockMovement> = emptyList()
+) {
+    private val quantities: Map<String, BigDecimal> by lazy {
+        movements.groupBy { it.itemId }.mapValues { (_, all) ->
+            all.fold(BigDecimal.ZERO) { sum, m ->
+                sum +
+                    m.change
+            }
+        }
+    }
+
+    fun quantity(itemId: String): BigDecimal = quantities[itemId] ?: BigDecimal.ZERO
+
+    fun item(id: String): StockItem? = items.firstOrNull { it.id == id }
+
+    fun category(id: String): StockCategory? = categories.firstOrNull { it.id == id }
+
+    /** Latest first. */
+    fun movementsOf(itemId: String): List<StockMovement> =
+        movements.filter { it.itemId == itemId }.sortedByDescending { it.createdAt }
+
+    /** The products still followed, with their quantity and level, by name. */
+    fun tracked(): List<TrackedItem> = items.filterNot { it.isArchived }
+        .map { item ->
+            val quantity = quantity(item.id)
+            TrackedItem(item, quantity, stockLevel(quantity, item.content.minimum))
+        }
+        .sortedBy { it.item.name.searchable() }
+}
+
+data class TrackedItem(val item: StockItem, val quantity: BigDecimal, val level: StockLevel) {
+    /** max(0, target − quantity); null without a target (spec Stocks section 8). */
+    val suggested: BigDecimal?
+        get() = item.content.target?.let { (it - quantity).max(BigDecimal.ZERO.setScale(QUANTITY_DECIMALS)) }
+}
+
+/** The four counts at the top of the screen, which also filter the list. */
+data class StockSummary(val tracked: Int, val available: Int, val low: Int, val out: Int)
+
+fun List<TrackedItem>.summary() = StockSummary(
+    tracked = size,
+    available = count { it.level == StockLevel.AVAILABLE },
+    low = count { it.level == StockLevel.LOW },
+    out = count { it.level == StockLevel.OUT }
+)
+
+/** [level] null shows every product. */
+data class StockFilter(
+    val query: String = "",
+    val level: StockLevel? = null,
+    val categoryId: String? = null
+) {
+    val isActive: Boolean get() = query.isNotBlank() || level != null || categoryId != null
+}
+
+fun List<TrackedItem>.matching(filter: StockFilter, categories: List<StockCategory>): List<TrackedItem> {
+    val words = filter.query.trim().searchable()
+    val names = categories.associate { it.id to it.name }
+    return filter { tracked ->
+        val content = tracked.item.content
+        (filter.level == null || tracked.level == filter.level) &&
+            (filter.categoryId == null || content.categoryId == filter.categoryId) &&
+            (
+                words.isEmpty() ||
+                    listOf(content.name, content.location, content.brand, names[content.categoryId])
+                        .any { it.orEmpty().searchable().contains(words) }
+                )
+    }
+}
+
+/** A product as typed in its form. Quantities stay text until they are valid. */
+@Serializable
+data class StockItemForm(
+    val operationId: String,
+    val name: String = "",
+    val categoryId: String? = null,
+    val unit: StockUnit = StockUnit.UNIT,
+    val quantity: String = "0",
+    val minimum: String = "0",
+    val target: String = "",
+    val location: String = "",
+    val brand: String = "",
+    val notes: String = ""
+) {
+    /** By field, what keeps the form from being sent. [isNew] adds the starting quantity. */
+    fun errors(isNew: Boolean): Map<StockField, AppError> = buildMap {
+        if (name.isBlank()) put(StockField.NAME, AppError.NAME_REQUIRED)
+        if (categoryId == null) put(StockField.CATEGORY, AppError.CATEGORY_REQUIRED)
+        if (isNew && parseQuantity(quantity, unit, zeroAllowed = true) == null) {
+            put(StockField.QUANTITY, AppError.QUANTITY_INVALID)
+        }
+        if (parseQuantity(minimum.ifBlank { "0" }, unit, zeroAllowed = true) == null) {
+            put(StockField.MINIMUM, AppError.QUANTITY_INVALID)
+        }
+        if (target.isNotBlank() && parseQuantity(target, unit, zeroAllowed = false) == null) {
+            put(StockField.TARGET, AppError.QUANTITY_INVALID)
+        }
+    }
+
+    fun content(): StockItemContent? {
+        if (errors(isNew = false).isNotEmpty()) return null
+        return StockItemContent(
+            name = name.trim(),
+            categoryId = categoryId ?: return null,
+            unit = unit,
+            minimum = parseQuantity(minimum.ifBlank { "0" }, unit, zeroAllowed = true) ?: return null,
+            target = target.takeIf { it.isNotBlank() }?.let { parseQuantity(it, unit, zeroAllowed = false) },
+            location = location.trim().ifEmpty { null },
+            brand = brand.trim().ifEmpty { null },
+            notes = notes.trim().ifEmpty { null }
+        )
+    }
+
+    /** Null when the form is not valid for a new product. */
+    fun startingQuantity(): BigDecimal? = parseQuantity(quantity, unit, zeroAllowed = true)
+
+    companion object {
+        fun of(item: StockItem, operationId: String) = StockItemForm(
+            operationId = operationId,
+            name = item.content.name,
+            categoryId = item.content.categoryId,
+            unit = item.content.unit,
+            quantity = "0",
+            minimum = item.content.minimum.plain(),
+            target = item.content.target?.plain().orEmpty(),
+            location = item.content.location.orEmpty(),
+            brand = item.content.brand.orEmpty(),
+            notes = item.content.notes.orEmpty()
+        )
+    }
+}
+
+enum class StockField { NAME, CATEGORY, QUANTITY, MINIMUM, TARGET }
+
+private const val QUANTITY_DECIMALS = 3
+private val QUANTITY_LIMIT = BigDecimal("1000000000")
+
+/**
+ * The rules of the server (private.parse_quantity): never negative, at most three decimals, and whole
+ * for anything but litres and kilograms. A comma is read as a decimal point.
+ */
+fun parseQuantity(text: String, unit: StockUnit, zeroAllowed: Boolean): BigDecimal? {
+    val value = text.trim().replace(',', '.').toBigDecimalOrNull() ?: return null
+    val stripped = value.stripTrailingZeros()
+    return when {
+        value.signum() < 0 -> null
+        value.signum() == 0 && !zeroAllowed -> null
+        value >= QUANTITY_LIMIT -> null
+        stripped.scale() > QUANTITY_DECIMALS -> null
+        !unit.allowsDecimals && stripped.scale() > 0 -> null
+        else -> value.setScale(QUANTITY_DECIMALS)
+    }
+}
+
+/** 12.500 as 12.5, 6.000 as 6: what a person would type. */
+fun BigDecimal.plain(): String = stripTrailingZeros().toPlainString()

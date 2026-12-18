@@ -183,7 +183,8 @@ Migrations `20261222090000_stock_schema`, `20261222090100_stock_access`, `202612
 - `stock_receptions` : un achat reçu en stock, avec son `expense_id`. **Aucune table de stock n'a de colonne de montant** : l'argent reste dans la dépense.
 - `shopping_items` : liste d'achats partagée, produit ou libellé libre ; « reçu » exige le lien vers la réception.
 - `v_stock_levels` : quantité calculée depuis les mouvements, statut (`out`, `low`, `available`) et quantité suggérée `max(0, cible − quantité)`.
-- Lecture par les membres de la villa ; aucune écriture directe, `service_role` compris. Les RPC arrivent avec les lots 2 à 5.
+- Lecture par les membres de la villa ; aucune écriture directe, `service_role` compris.
+- Lot 2 (`20261222090300_rpc_stock_items`) : `create_stock_item(p_payload, p_client_op_id)`, `update_stock_item(p_id, p_changes, p_expected_version)`, `archive_stock_item(p_id, p_expected_version)`, ouvertes au propriétaire et au gérant. La quantité de départ devient un mouvement `in` de motif `initial` (absent de l'historique, la création du produit le raconte). La quantité ne se modifie pas par `update_stock_item` (`FIELD_NOT_EDITABLE`) ; l'unité se fige au premier mouvement (`UNIT_LOCKED`).
 - Historique : `activity_logs` accepte `stock_item`, `stock_movement`, `stock_reception`, `shopping_item` et l'action `archive`. Les mouvements d'une réception sont racontés par la réception.
 - **Ordre de mise en ligne :** l'app 0.7.1 s'arrête sur un type d'historique inconnu. La version qui les ignore (à partir du lot 1) doit être installée sur les deux téléphones avant que quelqu'un enregistre du stock.
 
@@ -198,6 +199,7 @@ Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté
 | Caisse | `INSUFFICIENT_CASH`, `OPENING_BALANCE_EXISTS`, `GENERATED_MOVEMENT` |
 | Avances | `NO_ACTIVE_MANAGER`, `ADVANCE_ALREADY_REIMBURSED`, `AMOUNT_BELOW_REIMBURSED`, `ADVANCE_INVALID`, `ADVANCE_DUPLICATED`, `ALLOCATIONS_REQUIRED`, `ALLOCATIONS_MISMATCH`, `ALLOCATION_EXCEEDS_REMAINING` |
 | Notifications | `TOKEN_REQUIRED` |
+| Stocks | `QUANTITY_INVALID`, `UNIT_INVALID`, `UNIT_LOCKED`, `NAME_TAKEN`, `ALREADY_ARCHIVED` |
 | Concurrence | `VERSION_CONFLICT`, `ALREADY_VOIDED`, `CLIENT_OP_ID_REQUIRED`, `CLIENT_OP_ID_CONFLICT` |
 | Membres | `ALREADY_A_MEMBER`, `MANAGER_ALREADY_ACTIVE`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `INVITATION_NOT_PENDING`, `INVITATION_EXPIRED` |
 

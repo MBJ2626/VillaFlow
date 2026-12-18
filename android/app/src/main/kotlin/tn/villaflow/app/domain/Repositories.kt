@@ -51,6 +51,22 @@ interface ExpenseRepository {
     suspend fun void(id: String, reason: String)
 }
 
+/** Every function throws [AppException] when it fails. Online only, like every change. */
+interface StockRepository {
+    /** With an [operationId] already known, the server returns what it holds and creates nothing. */
+    suspend fun create(
+        villaId: String,
+        content: StockItemContent,
+        quantity: BigDecimal,
+        operationId: String
+    ): StockItem
+
+    /** Sends only what differs from [saved]. Fails with VERSION_CONFLICT if someone else was faster. */
+    suspend fun update(saved: StockItem, content: StockItemContent): StockItem
+
+    suspend fun archive(saved: StockItem): StockItem
+}
+
 /** Every function throws [AppException] when it fails. */
 interface CommentRepository {
     /** With a [commentId] already known, the server adds nothing. */

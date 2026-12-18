@@ -86,6 +86,8 @@ import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
+import tn.villaflow.app.ui.stocks.StockItemDetailScreen
+import tn.villaflow.app.ui.stocks.StockItemFormScreen
 import tn.villaflow.app.ui.stocks.StocksScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
@@ -142,6 +144,11 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 @Serializable private data object Stocks
 
 @Serializable private data object History
+
+@Serializable private data class StockItemDetail(val itemId: String)
+
+/** A new product without an id, an edit with one. */
+@Serializable private data class StockItemEdit(val itemId: String? = null)
 
 @Serializable private data object Settings
 
@@ -307,7 +314,25 @@ private fun VillaNavHost(
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         cashAndAdvances(navigation, close, saved)
         notificationsAndReports(navigation, close)
-        composable<Stocks> { StocksScreen() }
+        composable<Stocks> {
+            StocksScreen(
+                onAdd = dropUnlessResumed { navigation.navigate(StockItemEdit()) },
+                onOpen = { navigation.open(StockItemDetail(it)) }
+            )
+        }
+        composable<StockItemDetail> { entry ->
+            val id = entry.toRoute<StockItemDetail>().itemId
+            StockItemDetailScreen(
+                onBack = dropUnlessResumed(block = close),
+                onEdit = dropUnlessResumed { navigation.navigate(StockItemEdit(id)) }
+            )
+        }
+        composable<StockItemEdit> {
+            StockItemFormScreen(onClose = close, onSaved = { isNew ->
+                close()
+                if (isNew) scope.launch { messages.showSnackbar(resources.getString(R.string.stocks_added)) }
+            })
+        }
         composable<History> {
             HistoryScreen(onBack = dropUnlessResumed(block = close), onOpen = {
                 navigation.open(it.detail())

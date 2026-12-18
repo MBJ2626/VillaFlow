@@ -28,6 +28,9 @@ import tn.villaflow.app.data.RateRow
 import tn.villaflow.app.data.ReceiptRow
 import tn.villaflow.app.data.ReimbursementRow
 import tn.villaflow.app.data.SentInvitationRow
+import tn.villaflow.app.data.StockCategoryRow
+import tn.villaflow.app.data.StockItemRow
+import tn.villaflow.app.data.StockMovementRow
 import tn.villaflow.app.data.VillaReader
 import tn.villaflow.app.data.VillaRow
 import tn.villaflow.app.data.code
@@ -39,6 +42,7 @@ import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.domain.QueuedOperation
+import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.domain.VillaSnapshot
@@ -182,6 +186,16 @@ class RoomVillaStore @Inject constructor(
             notifications =
             of(Kind.NOTIFICATION).map { it.read<NotificationRow>().toDomain() }
                 .sortedByDescending { it.createdAt },
+            stock =
+            StockData(
+                categories =
+                of(Kind.STOCK_CATEGORY).map { it.read<StockCategoryRow>().toDomain() }
+                    .sortedWith(compareBy({ it.sortOrder }, { it.name })),
+                items = of(Kind.STOCK_ITEM).map { it.read<StockItemRow>().toDomain() },
+                movements =
+                of(Kind.STOCK_MOVEMENT).mapNotNull { it.read<StockMovementRow>().toDomain() }
+                    .sortedBy { it.createdAt }
+            ),
             readAt = readAt,
             rate = of(Kind.RATE).firstOrNull()?.read<RateRow>()?.toDomain()
         )
