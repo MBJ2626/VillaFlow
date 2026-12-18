@@ -194,7 +194,7 @@ Migrations `20261222090000_stock_schema`, `20261222090100_stock_access`, `202612
 
 ### Module Préparer la villa
 
-Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261223090000_prep_schema` à `20261223090500_rpc_prep_sessions`, en local seulement.
+Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261223090000_prep_schema` à `20261223090600_prep_realtime`, en local seulement.
 
 - `prep_checklist_items` : la liste de la villa (modèle), par zone (`zone`, `zone_order`, `sort_order`), titre, aide, `is_required`, lien facultatif vers un produit du stock (`stock_item_id`), `is_active`, `version`. La liste par défaut (29 tâches) est créée par un trigger à la création de la villa et par la migration pour les villas existantes (`private.add_prep_checklist`).
 - `prep_sessions` : une préparation. `checkin_date` obligatoire, `checkin_time` facultative, `state` (`in_progress`, `ready`), `closed_by`/`closed_at` remplis seulement quand elle est prête. Index unique partiel : une seule préparation `in_progress` par villa.
@@ -206,7 +206,7 @@ Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, mig
   - Les créations sont idempotentes par `client_op_id`. Aucune RPC de ce module ne passe par la file hors ligne.
 - Historique : `activity_logs` accepte `prep_session`, `prep_task` et les actions `close`, `reopen`. Les tâches copiées au démarrage n'y figurent pas une par une. L'app 0.8.0 ignore ces lignes (type inconnu) sans s'arrêter.
 - Notifications : types `prep_ready` (clôture, au propriétaire) et `prep_flagged` (nouvelle tâche « à traiter »), aussi dans `notification_preferences`. L'app 0.8.0 affiche un type inconnu avec son titre et son texte.
-- Temps réel : les tables ne sont pas ajoutées à la publication. Chaque écriture du module inscrit une ligne dans `activity_logs`, déjà publiée, comme pour les tables financières et le stock (test `10_realtime`).
+- Temps réel (`20261223090600_prep_realtime`, décision de Benja du 18/12/2026) : les trois tables sont dans la publication `supabase_realtime`, pour qu'une tâche cochée apparaisse aussitôt sur l'autre téléphone. Les politiques `members_read` filtrent les événements par villa (tests `10_realtime` et `20_preparation`).
 
 ### Codes d'erreur
 

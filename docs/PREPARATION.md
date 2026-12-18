@@ -27,6 +27,7 @@ Avant l'arrivée d'un nouveau locataire, le gérant parcourt une liste de tâche
 - **Aucun effet financier ni sur le stock.** Cocher, signaler ou clôturer ne crée ni dépense, ni mouvement de caisse, ni mouvement de stock, ni ligne de liste d'achats. Le lien d'une tâche vers un produit du stock (`stock_item_id`) est une simple indication.
 - **Aucune suppression** : une tâche du modèle se désactive ; une préparation et ses tâches restent.
 - **Historique neutre** : démarrage, ajout de tâche, changement d'état, signalement, note, clôture et réouverture s'inscrivent dans l'historique commun, avec ancien et nouvel état (« État passé de à faire à faite par Benja »). Les tâches copiées au démarrage ne font pas une ligne chacune.
+- **Temps réel** (décision de Benja du 18/12/2026) : `prep_checklist_items`, `prep_sessions` et `prep_tasks` sont dans la publication `supabase_realtime`. Une tâche cochée sur un téléphone apparaît aussitôt sur l'autre ; les écrans de préparation s'y abonnent au lot 2. Les politiques de lecture filtrent les événements : seuls les membres de la villa les reçoivent.
 - **Notifications** : `prep_ready` quand le gérant clôture (« La villa est prête »), `prep_flagged` quand une tâche passe « à traiter ». Personne n'est prévenu de ce qu'il a fait lui-même. Les deux types sont réglables dans les préférences.
 
 ## Liste par défaut (29 tâches)

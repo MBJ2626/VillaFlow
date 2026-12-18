@@ -251,5 +251,17 @@ select is((select title from public.prep_checklist_items
            where property_id = t.id('villa') and stock_item_id is not null),
           'Papier toilette', 'the default checklist points to a product of the same name');
 
+-- Realtime: the three tables announce their changes, filtered by the members_read policies
+select set_eq(
+  $$select tablename::text from pg_publication_tables
+    where pubname = 'supabase_realtime' and tablename like 'prep\_%'$$,
+  $$values ('prep_checklist_items'), ('prep_sessions'), ('prep_tasks')$$,
+  'a ticked task reaches the other phone at once');
+select is((select count(*)::int from pg_policies
+           where tablename in ('prep_checklist_items', 'prep_sessions', 'prep_tasks')
+             and cmd = 'SELECT' and policyname = 'members_read'
+             and qual like '%my_property_ids%'), 3,
+          'and only the members of the villa receive it');
+
 select * from finish();
 rollback;
