@@ -88,6 +88,12 @@ class NotificationRepositoryTest {
             """{"id":"n","type":"cash_low","title":"t","body":"b","entity_type":null,"entity_id":null,
                 "read_at":null,"created_at":"2026-12-16T09:00:00+00:00"}"""
         assertNull(json.decodeFromString<NotificationRow>(low).toDomain().operation)
+        val stock =
+            """{"id":"n","type":"stock_low","title":"t","body":"b","entity_type":"stock_item","entity_id":"paper",
+                "read_at":null,"created_at":"2026-12-16T09:00:00+00:00"}"""
+        val product = json.decodeFromString<NotificationRow>(stock).toDomain()
+        assertNull(product.operation, "a product is not an operation")
+        assertEquals("paper", product.productId)
         assertEquals(
             OperationRef(OperationType.CASHBOX_TRANSACTION, "m"),
             operationRef("cashbox_transaction", "m")

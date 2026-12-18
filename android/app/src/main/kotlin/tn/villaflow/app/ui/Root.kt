@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,7 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -88,6 +93,7 @@ import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
 import tn.villaflow.app.ui.stocks.ShoppingListScreen
+import tn.villaflow.app.ui.stocks.StockBadgeViewModel
 import tn.villaflow.app.ui.stocks.StockCatalogScreen
 import tn.villaflow.app.ui.stocks.StockItemDetailScreen
 import tn.villaflow.app.ui.stocks.StockItemFormScreen
@@ -252,7 +258,7 @@ private fun VillaNavigation(
                 Column {
                     // The home screen says it next to its title.
                     if (selected != Tab.HOME) SyncStrip(sync.sync) { navigation.open(Sync) }
-                    TabBar(selected) { navigation.openTab(it) }
+                    TabBar(selected, onSelect = { navigation.openTab(it) })
                 }
             }
         },
@@ -273,13 +279,27 @@ private fun VillaNavigation(
 }
 
 @Composable
-private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, badge: StockBadgeViewModel = hiltViewModel()) {
+    val alerts by badge.count.collectAsStateWithLifecycle()
     NavigationBar {
         Tab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                icon = {
+                    if (tab == Tab.STOCKS && alerts > 0) {
+                        val described = pluralStringResource(R.plurals.stocks_badge, alerts, alerts)
+                        BadgedBox(
+                            badge = {
+                                Badge(Modifier.semantics { contentDescription = described }) {
+                                    Text(alerts.toString())
+                                }
+                            }
+                        ) { Icon(painterResource(tab.icon), contentDescription = null) }
+                    } else {
+                        Icon(painterResource(tab.icon), contentDescription = null)
+                    }
+                },
                 label = { Text(stringResource(tab.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             )
         }
@@ -501,6 +521,7 @@ private fun NavGraphBuilder.notificationsAndReports(navigation: NavHostControlle
 
 private fun NavHostController.open(subject: NotificationSubject) = when (subject) {
     NotificationSubject.OfCashbox -> openTab(Tab.CASH)
+    is NotificationSubject.OfProduct -> open(StockItemDetail(subject.itemId))
     is NotificationSubject.OfMonth -> open(Reports(subject.month.toString()))
     is NotificationSubject.OfOperation -> open(subject.operation.detail())
 }

@@ -71,6 +71,7 @@ import tn.villaflow.app.domain.Money
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Period
 import tn.villaflow.app.domain.Report
+import tn.villaflow.app.domain.StockReport
 import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.cash.MovementRow
@@ -87,6 +88,7 @@ import tn.villaflow.app.ui.monthName
 import tn.villaflow.app.ui.operations.ListedOperationRow
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
+import tn.villaflow.app.ui.stocks.quantityText
 
 @Composable
 fun ReportsScreen(
@@ -141,6 +143,7 @@ fun ReportsScreen(
                 ByCategory(report)
                 Cash(report)
                 Advances(report)
+                state.stock?.let { StockFigures(it, state.filter.isPartial) }
                 RateNote(Modifier.padding(horizontal = 4.dp))
             }
         }
@@ -447,6 +450,47 @@ private fun Advances(report: Report) {
         Figure(stringResource(R.string.report_advanced), report.advanced)
         Figure(stringResource(R.string.report_reimbursed), report.reimbursed)
         Figure(stringResource(R.string.report_remaining), report.remaining)
+    }
+}
+
+/** What the stock did during the period; low and out products are those of today. */
+@Composable
+private fun StockFigures(stock: StockReport, filtered: Boolean) {
+    SectionCard(spacing = 8.dp) {
+        SectionTitle(stringResource(R.string.stocks_title))
+        Count(stringResource(R.string.report_stock_tracked), stock.tracked.toString())
+        Count(stringResource(R.string.report_stock_low), stock.low.toString())
+        Count(stringResource(R.string.report_stock_out), stock.out.toString())
+        Count(stringResource(R.string.report_stock_entries), stock.entries.toString())
+        Count(stringResource(R.string.report_stock_exits), stock.exits.toString())
+        Count(
+            stringResource(R.string.report_stock_purchases),
+            pluralStringResource(R.plurals.report_stock_purchases_value, stock.purchases, stock.purchases)
+        )
+        if (stock.purchases > 0) Figure(stringResource(R.string.report_stock_purchased), stock.purchased)
+        if (stock.consumed.isNotEmpty()) {
+            Explanation(
+                stringResource(
+                    R.string.report_stock_consumed,
+                    stock.consumed.map {
+                        "${it.item.name} ${quantityText(it.quantity, it.item.content.unit)}"
+                    }
+                        .joinToString(" · ")
+                )
+            )
+        }
+        if (filtered) Explanation(stringResource(R.string.report_stock_unfiltered))
+    }
+}
+
+@Composable
+private fun Count(name: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Explanation(name, Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 

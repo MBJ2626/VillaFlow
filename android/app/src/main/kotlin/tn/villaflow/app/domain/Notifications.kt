@@ -13,7 +13,10 @@ enum class NotificationType {
     TOP_UP_CREATED,
     CASH_LOW,
     COMMENT_ADDED,
-    MONTHLY_REPORT;
+    MONTHLY_REPORT,
+
+    /** A product became low or ran out (spec Stocks section 7). */
+    STOCK_LOW;
 
     companion object {
         /** Null for a type that this version of the app does not know. */
@@ -28,9 +31,11 @@ data class Notification(
     val body: String,
     val operation: OperationRef?,
     val createdAt: Instant,
-    val isRead: Boolean
+    val isRead: Boolean,
+    /** The stock product it is about. */
+    val productId: String? = null
 ) {
-    val subject: NotificationSubject? get() = subjectOf(type, operation, createdAt.villaDay())
+    val subject: NotificationSubject? get() = subjectOf(type, operation, createdAt.villaDay(), productId)
 }
 
 /** What a tap opens. */
@@ -39,12 +44,20 @@ sealed interface NotificationSubject {
 
     data object OfCashbox : NotificationSubject
 
+    data class OfProduct(val itemId: String) : NotificationSubject
+
     data class OfMonth(val month: YearMonth) : NotificationSubject
 }
 
 /** The monthly report is announced on the first day of the month that follows. */
-fun subjectOf(type: NotificationType?, operation: OperationRef?, announcedOn: LocalDate) = when {
+fun subjectOf(
+    type: NotificationType?,
+    operation: OperationRef?,
+    announcedOn: LocalDate,
+    productId: String? = null
+) = when {
     operation != null -> NotificationSubject.OfOperation(operation)
+    productId != null -> NotificationSubject.OfProduct(productId)
     type == NotificationType.CASH_LOW -> NotificationSubject.OfCashbox
     type == NotificationType.MONTHLY_REPORT ->
         NotificationSubject.OfMonth(YearMonth.from(announcedOn).minusMonths(1))

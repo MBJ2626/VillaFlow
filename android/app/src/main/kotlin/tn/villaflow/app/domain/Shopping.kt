@@ -153,3 +153,6 @@ fun StockData.boughtLines(): Pair<List<PurchaseLine>, List<SettledLine>> {
     val free = bought.filter { it.itemId == null }.map { SettledLine(it.id, it.label.orEmpty()) }
     return products to free
 }
+
+/** Products low or run out, archived ones aside: the number on the Stocks tab. */
+fun StockData.alertCount(): Int = tracked().count { it.level != StockLevel.AVAILABLE }

@@ -646,6 +646,19 @@
     <string name="notification_type_top_up">Caisse approvisionnée</string>
     <string name="notification_type_cash_low">Caisse sous le seuil</string>
     <string name="notification_type_cash_low_detail">Une fois, quand le solde passe dessous</string>
+    <string name="report_stock_tracked">Produits suivis</string>
+    <string name="report_stock_low">En stock faible aujourd\'hui</string>
+    <string name="report_stock_out">Épuisés aujourd\'hui</string>
+    <string name="report_stock_entries">Entrées de la période</string>
+    <string name="report_stock_exits">Sorties de la période</string>
+    <string name="report_stock_purchases">Achats de stock</string>
+    <plurals name="report_stock_purchases_value"><item quantity="one">%d dépense</item><item quantity="many">%d dépenses</item><item quantity="other">%d dépenses</item></plurals>
+    <string name="report_stock_purchased">Montant de ces achats</string>
+    <string name="report_stock_consumed">Les plus consommés : %1$s</string>
+    <string name="report_stock_unfiltered">Le stock n\'est pas filtré : un mouvement n\'a ni catégorie, ni source, ni montant.</string>
+    <string name="notification_type_stock_low">Stock faible ou épuisé</string>
+    <string name="notification_type_stock_low_detail">Une fois, quand un produit passe sous son seuil ou s\'épuise</string>
+    <plurals name="stocks_badge"><item quantity="one">%d produit faible ou épuisé</item><item quantity="many">%d produits faibles ou épuisés</item><item quantity="other">%d produits faibles ou épuisés</item></plurals>
     <string name="notification_type_comment">Nouveau commentaire</string>
     <string name="notification_type_report">Rapport mensuel</string>
     <string name="notification_type_report_detail">Le 1er du mois à 9 h</string>
