@@ -40,7 +40,6 @@ import tn.villaflow.app.domain.HistoryEntry
 import tn.villaflow.app.domain.PrepChangeAction
 import tn.villaflow.app.domain.PrepProgress
 import tn.villaflow.app.domain.PrepSession
-import tn.villaflow.app.domain.TaskState
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.message
 import tn.villaflow.app.ui.operations.OperationTile
@@ -175,46 +174,15 @@ fun StateBadge(session: PrepSession) {
 @Composable
 fun PrepHistoryRow(entry: HistoryEntry.OfPreparation, onClick: () -> Unit) {
     val change = entry.change
-    val who = change.author
-    val task = entry.task
-    val after = change.after
-    val title: String
-    val detail: String?
-    if (task == null) {
-        title = when (change.action) {
-            PrepChangeAction.CREATE -> stringResource(R.string.journal_prep_started, who)
-            PrepChangeAction.CLOSE -> stringResource(R.string.journal_prep_closed, who)
-            PrepChangeAction.REOPEN -> stringResource(R.string.journal_prep_reopened, who)
-            PrepChangeAction.UPDATE -> stringResource(R.string.journal_prep_updated, who)
-        }
-        val before = change.before["checkin_date"]?.let(LocalDate::parse)
-        val moved = after["checkin_date"]?.let(LocalDate::parse)
-        detail = when {
-            change.action == PrepChangeAction.CREATE ->
-                stringResource(R.string.journal_prep_arrival, entry.session.checkinDate.shortDay())
-            before != null && moved != null ->
-                stringResource(R.string.journal_prep_moved, before.shortDay(), moved.shortDay())
-            else -> null
-        }
-    } else {
-        val state = TaskState.entries.firstOrNull { it.code == after["state"] }
-        val flag = FlagReason.entries.firstOrNull { it.code == after["flag_reason"] }
-        title = when {
-            change.action == PrepChangeAction.CREATE ->
-                stringResource(R.string.journal_prep_task_added, who, task.title)
-            state == TaskState.DONE -> stringResource(R.string.journal_prep_task_done, who, task.title)
-            state == TaskState.TODO -> stringResource(R.string.journal_prep_task_todo, who, task.title)
-            state == TaskState.NOT_APPLICABLE -> stringResource(
-                R.string.journal_prep_task_na,
-                who,
-                task.title
-            )
-            flag != null -> stringResource(R.string.journal_prep_task_flagged, who, task.title)
-            "flag_reason" in after -> stringResource(R.string.journal_prep_task_unflagged, who, task.title)
-            else -> stringResource(R.string.journal_prep_task_note, who, task.title)
-        }
-        detail = listOfNotNull(task.zone, flag?.let { stringResource(it.label) }).joinToString(" · ")
+    val title = when (change.action) {
+        PrepChangeAction.CLOSE -> stringResource(R.string.journal_prep_ready, change.author)
+        PrepChangeAction.REOPEN -> stringResource(R.string.journal_prep_reopened, change.author)
     }
+    val detail = stringResource(
+        R.string.journal_prep_detail,
+        entry.session.title,
+        entry.session.checkinDate.shortDay()
+    )
     Row(
         Modifier
             .fillMaxWidth()
@@ -226,7 +194,7 @@ fun PrepHistoryRow(entry: HistoryEntry.OfPreparation, onClick: () -> Unit) {
         OperationTile(R.drawable.ic_checklist, Tones.TEAL)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            if (!detail.isNullOrEmpty()) Explanation(detail)
+            Explanation(detail)
         }
         Explanation(change.at.time())
     }

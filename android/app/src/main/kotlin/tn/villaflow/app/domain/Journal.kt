@@ -56,13 +56,11 @@ sealed interface HistoryEntry {
         val expenseId: String? get() = lines.firstNotNullOfOrNull { it.second.expenseId }
     }
 
-    /** A preparation started, changed, closed or reopened, or one of its tasks. */
-    data class OfPreparation(val change: PrepChange, val session: PrepSession, val task: PrepTask?) :
-        HistoryEntry {
+    /** A preparation marked ready, or reopened. */
+    data class OfPreparation(val change: PrepChange, val session: PrepSession) : HistoryEntry {
         override val id get() = change.id
         override val at get() = change.at
-        val action: ChangeAction
-            get() = if (change.action == PrepChangeAction.CREATE) ChangeAction.CREATE else ChangeAction.UPDATE
+        val action: ChangeAction get() = ChangeAction.UPDATE
     }
 
     /** A line added to the shopping list, or taken off it. Ticks are not told. */
@@ -103,16 +101,10 @@ fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> 
             (words.isEmpty() || words in entry.item.name.searchable())
     }
     val preparations = prepChanges.mapNotNull { change ->
-        val task = change.taskId?.let(prep::task)
-        val session = (change.sessionId ?: task?.sessionId)?.let(prep::session) ?: return@mapNotNull null
-        HistoryEntry.OfPreparation(change, session, task)
+        prep.session(change.sessionId)?.let { HistoryEntry.OfPreparation(change, it) }
     }.filter { entry ->
         (action == null || entry.action == action) &&
-            (
-                words.isEmpty() ||
-                    listOfNotNull(entry.session.title, entry.task?.title, entry.task?.zone)
-                        .any { words in it.searchable() }
-                )
+            (words.isEmpty() || words in entry.session.title.searchable())
     }
     return (
         journal(action, query).map { HistoryEntry.OfOperation(it) } +

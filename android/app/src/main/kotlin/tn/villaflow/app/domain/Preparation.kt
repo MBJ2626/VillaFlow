@@ -159,24 +159,19 @@ data class PrepForm(
     }
 }
 
-/** A line of the history about a preparation. */
+/**
+ * The one line a preparation leaves in the shared history (decision of Benja, 18/12/2026): "Villa prête",
+ * and its reopening if that happens. Ticks, flags and notes stay in the preparation itself.
+ */
 enum class PrepChangeAction(val code: String) {
-    CREATE("create"),
-    UPDATE("update"),
     CLOSE("close"),
     REOPEN("reopen")
 }
 
 data class PrepChange(
     val id: String,
-    /** Set for the preparation itself. */
-    val sessionId: String?,
-    /** Set for one of its tasks. */
-    val taskId: String?,
+    val sessionId: String,
     val action: PrepChangeAction,
-    /** The columns that changed, as the server wrote them: state, flag_reason, note, checkin_date… */
-    val before: Map<String, String?>,
-    val after: Map<String, String?>,
     val author: String,
     val at: Instant
 )

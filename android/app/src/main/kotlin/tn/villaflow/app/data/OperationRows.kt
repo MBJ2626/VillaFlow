@@ -122,23 +122,11 @@ internal data class ChangeRow(
     }
 
     /** Null for anything but a preparation or one of its tasks, or an action this version does not know. */
+    /** Only the closing and the reopening of a preparation: anything else about one is not told. */
     fun toPrepChange(): PrepChange? {
+        if (type != "prep_session") return null
         val action = PrepChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
-        val isSession = when (type) {
-            "prep_session" -> true
-            "prep_task" -> false
-            else -> return null
-        }
-        return PrepChange(
-            id = id,
-            sessionId = operationId.takeIf { isSession },
-            taskId = operationId.takeUnless { isSession },
-            action = action,
-            before = old.orEmpty().mapValues { it.value.text() },
-            after = new.orEmpty().mapValues { it.value.text() },
-            author = profiles.fullName,
-            at = createdAt.toInstant()
-        )
+        return PrepChange(id, operationId, action, profiles.fullName, createdAt.toInstant())
     }
 
     private fun change(action: ChangeAction): Change {

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import tn.villaflow.app.domain.ChangeAction
 import tn.villaflow.app.domain.OperationType
+import tn.villaflow.app.domain.PrepChangeAction
 
 class ChangeRowTest {
     private fun row(type: String, action: String) = Json.decodeFromString<ChangeRow>(
@@ -26,5 +27,19 @@ class ChangeRowTest {
     fun `leaves out what this version cannot show instead of stopping the reading`() {
         assertNull(row("stock_movement", "create").toDomain())
         assertNull(row("stock_item", "archive").toDomain())
+    }
+
+    @Test
+    fun `a preparation is told only when it is ready or reopened`() {
+        val ready = row("prep_session", "close").toPrepChange()!!
+        assertEquals(PrepChangeAction.CLOSE, ready.action)
+        assertEquals("e1", ready.sessionId)
+        assertEquals("Karim", ready.author)
+        assertEquals(PrepChangeAction.REOPEN, row("prep_session", "reopen").toPrepChange()?.action)
+
+        assertNull(row("prep_session", "create").toPrepChange())
+        assertNull(row("prep_session", "update").toPrepChange())
+        assertNull(row("prep_task", "update").toPrepChange())
+        assertNull(row("expense", "close").toPrepChange())
     }
 }

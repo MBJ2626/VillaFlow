@@ -774,19 +774,10 @@
     <string name="prep_state_in_progress">En cours</string>
     <string name="prep_state_ready">Villa prête</string>
 
-    <string name="journal_prep_started">%1$s a lancé une préparation</string>
-    <string name="journal_prep_closed">%1$s a marqué la villa prête</string>
-    <string name="journal_prep_reopened">%1$s a rouvert la préparation</string>
-    <string name="journal_prep_updated">%1$s a modifié la préparation</string>
-    <string name="journal_prep_arrival">Arrivée le %1$s</string>
-    <string name="journal_prep_moved">Arrivée déplacée du %1$s au %2$s</string>
-    <string name="journal_prep_task_added">%1$s a ajouté la tâche « %2$s »</string>
-    <string name="journal_prep_task_done">%1$s a fait « %2$s »</string>
-    <string name="journal_prep_task_todo">%1$s a remis « %2$s » à faire</string>
-    <string name="journal_prep_task_na">%1$s a marqué « %2$s » non applicable</string>
-    <string name="journal_prep_task_flagged">%1$s a mis « %2$s » à traiter</string>
-    <string name="journal_prep_task_unflagged">%1$s a retiré « %2$s » des points à traiter</string>
-    <string name="journal_prep_task_note">%1$s a modifié la note de « %2$s »</string>
+
+    <string name="journal_prep_ready">Villa prête, préparée par %1$s</string>
+    <string name="journal_prep_reopened">Préparation rouverte par %1$s</string>
+    <string name="journal_prep_detail">%1$s · pour le %2$s</string>
 
     <string name="prep_title">Préparation</string>
     <string name="prep_progress_title">Avancement</string>
