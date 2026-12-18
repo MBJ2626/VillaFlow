@@ -149,7 +149,7 @@ private fun Entered(queued: QueuedOperation) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            Explanation(LocalDate.parse(date).relativeTo(villaToday()))
+            if (date.isNotEmpty()) Explanation(LocalDate.parse(date).relativeTo(villaToday()))
         }
         Text(
             amount,
@@ -163,7 +163,10 @@ private fun Entered(queued: QueuedOperation) {
 @Composable
 private fun NewOperation.summary(): Triple<String, String, String> {
     val (title, figure, date) = typed()
-    if (this is NewOperation.OfStockMovement || this is NewOperation.OfStockReception) {
+    if (this is NewOperation.OfStockMovement ||
+        this is NewOperation.OfStockReception ||
+        this is NewOperation.OfShoppingItem
+    ) {
         return Triple(title, figure, date)
     }
     val money = stringResource(
@@ -186,6 +189,12 @@ private fun NewOperation.typed(): Triple<String, String, String> = when (this) {
             stringResource(R.string.reception_for, form.expenseTitle),
             pluralStringResource(R.plurals.products, form.lines.size, form.lines.size),
             form.date
+        )
+    is NewOperation.OfShoppingItem ->
+        Triple(
+            stringResource(R.string.shopping_title),
+            form.label,
+            ""
         )
     is NewOperation.OfExpense -> Triple(form.title, form.amount, form.date)
     is NewOperation.OfMovement ->

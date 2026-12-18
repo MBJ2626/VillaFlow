@@ -28,6 +28,7 @@ import tn.villaflow.app.data.RateRow
 import tn.villaflow.app.data.ReceiptRow
 import tn.villaflow.app.data.ReimbursementRow
 import tn.villaflow.app.data.SentInvitationRow
+import tn.villaflow.app.data.ShoppingItemRow
 import tn.villaflow.app.data.StockCategoryRow
 import tn.villaflow.app.data.StockItemRow
 import tn.villaflow.app.data.StockMovementRow
@@ -195,6 +196,9 @@ class RoomVillaStore @Inject constructor(
                 items = of(Kind.STOCK_ITEM).map { it.read<StockItemRow>().toDomain() },
                 movements =
                 of(Kind.STOCK_MOVEMENT).mapNotNull { it.read<StockMovementRow>().toDomain() }
+                    .sortedBy { it.createdAt },
+                shopping =
+                of(Kind.SHOPPING).mapNotNull { it.read<ShoppingItemRow>().toDomain() }
                     .sortedBy { it.createdAt }
             ),
             readAt = readAt,

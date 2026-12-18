@@ -87,6 +87,7 @@ import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
+import tn.villaflow.app.ui.stocks.ShoppingListScreen
 import tn.villaflow.app.ui.stocks.StockCatalogScreen
 import tn.villaflow.app.ui.stocks.StockItemDetailScreen
 import tn.villaflow.app.ui.stocks.StockItemFormScreen
@@ -157,6 +158,8 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object StockCatalog
 
+@Serializable private data object ShoppingList
+
 /** A new movement for [itemId], or the correction of a refused one. */
 @Serializable private data class StockMovementEdit(
     val itemId: String? = null,
@@ -197,7 +200,9 @@ private data class ExpenseEdit(
     val expenseId: String? = null,
     val queuedId: String? = null,
     /** A purchase that starts with this product. */
-    val stockItemId: String? = null
+    val stockItemId: String? = null,
+    /** A purchase of the lines ticked on the shopping list. */
+    val fromShopping: Boolean = false
 )
 
 /** A new movement of this type without an id, an edit with one. */
@@ -348,7 +353,14 @@ private fun VillaNavHost(
             StocksScreen(
                 onAdd = dropUnlessResumed { navigation.navigate(StockCatalog) },
                 onOpen = { navigation.open(StockItemDetail(it)) },
-                onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) }
+                onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
+                onShopping = dropUnlessResumed { navigation.navigate(ShoppingList) }
+            )
+        }
+        composable<ShoppingList> {
+            ShoppingListScreen(
+                onBack = dropUnlessResumed(block = close),
+                onRecord = dropUnlessResumed { navigation.navigate(ExpenseEdit(fromShopping = true)) }
             )
         }
         composable<StockItemDetail> { entry ->
@@ -393,7 +405,8 @@ private fun VillaNavHost(
                 onBack = dropUnlessResumed(block = close),
                 onOpen = { navigation.open(it.detail()) },
                 onOpenProduct = { navigation.open(StockItemDetail(it)) },
-                onOpenExpense = { navigation.open(ExpenseDetail(it)) }
+                onOpenExpense = { navigation.open(ExpenseDetail(it)) },
+                onOpenShopping = { navigation.open(ShoppingList) }
             )
         }
         composable<Sync> {
@@ -518,6 +531,8 @@ private fun NewOperation.correction(): Any = when (this) {
     is NewOperation.OfMovement -> MovementEdit(queuedId = operationId)
     is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
     is NewOperation.OfStockMovement -> StockMovementEdit(queuedId = operationId)
+    // Nothing to correct in a line: the list shows why it is missing.
+    is NewOperation.OfShoppingItem -> ShoppingList
 }
 
 /** Keeps one copy of each tab; Back returns to the home tab, then leaves the app. */

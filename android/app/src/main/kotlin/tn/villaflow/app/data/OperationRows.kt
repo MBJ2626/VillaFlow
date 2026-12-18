@@ -90,6 +90,21 @@ internal data class ChangeRow(
                 profiles.fullName,
                 createdAt.toInstant()
             )
+            // Only what a person would look for: a line added or taken off. Ticks are not told.
+            "shopping_item" -> {
+                val cancelled = new?.get("state")?.text() == "cancelled"
+                if (action != StockChangeAction.CREATE && !cancelled) return null
+                StockChange(
+                    id,
+                    null,
+                    null,
+                    action,
+                    profiles.fullName,
+                    createdAt.toInstant(),
+                    shoppingId = operationId,
+                    shoppingCancelled = cancelled
+                )
+            }
             "stock_reception" ->
                 StockChange(
                     id,

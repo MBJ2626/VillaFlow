@@ -56,7 +56,9 @@ fun StockItemDetailScreen(
     val submit by model.submit.collectAsStateWithLifecycle()
     var archiving by rememberSaveable { mutableStateOf(false) }
     val detail = state.detail
-    LaunchedEffect(submit.done) { if (submit.done) onBack() }
+    val added by model.added.collectAsStateWithLifecycle()
+    // Archiving closes the product; adding it to the list leaves it open.
+    LaunchedEffect(submit.done) { if (submit.done && !added) onBack() }
     TitledScreen(
         detail?.item?.name ?: stringResource(R.string.stocks_title),
         onBack,
@@ -88,7 +90,26 @@ fun StockItemDetailScreen(
                     }
                     if (detail.item.isArchived) Explanation(stringResource(R.string.stock_archived_note))
                 }
-                if (!detail.item.isArchived) MoveButtons(onMove)
+                if (!detail.item.isArchived) {
+                    MoveButtons(onMove)
+                    OutlinedButton(
+                        onClick = model::addToList,
+                        enabled = !detail.onList,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            painterResource(if (detail.onList) R.drawable.ic_check else R.drawable.ic_add),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(
+                                if (detail.onList) R.string.shopping_on_list else R.string.shopping_add_item
+                            )
+                        )
+                    }
+                }
                 SectionCard {
                     Fact(stringResource(R.string.stock_category), detail.category?.name.orEmpty())
                     Fact(stringResource(R.string.stock_unit), stringResource(content.unit.label))

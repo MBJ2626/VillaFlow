@@ -20,7 +20,9 @@ data class StocksState(
     val filter: StockFilter = StockFilter(),
     /** Null until the villa was read once. */
     val items: List<TrackedItem>? = null,
-    val categories: List<StockCategory> = emptyList()
+    val categories: List<StockCategory> = emptyList(),
+    /** Lines still to buy or in the basket. */
+    val shopping: Int = 0
 ) {
     val summary: StockSummary = items.orEmpty().summary()
     val visible: List<TrackedItem> = items.orEmpty().matching(filter, categories)
@@ -39,7 +41,13 @@ class StocksViewModel @Inject constructor(villa: CurrentVilla, sync: Synchronize
 
     init {
         follow { data ->
-            mutableState.update { it.copy(items = data.stock.tracked(), categories = data.stock.categories) }
+            mutableState.update {
+                it.copy(
+                    items = data.stock.tracked(),
+                    categories = data.stock.categories,
+                    shopping = data.stock.shopping.count { line -> line.isOpen }
+                )
+            }
         }
     }
 

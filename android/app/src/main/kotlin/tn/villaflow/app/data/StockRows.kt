@@ -18,6 +18,11 @@ import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.ExpenseContent
 import tn.villaflow.app.domain.PurchaseLine
 import tn.villaflow.app.domain.SavedExpense
+import tn.villaflow.app.domain.SettledLine
+import tn.villaflow.app.domain.ShoppingForm
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingPriority
+import tn.villaflow.app.domain.ShoppingState
 import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
@@ -28,6 +33,7 @@ import tn.villaflow.app.domain.StockReason
 import tn.villaflow.app.domain.StockReceptionForm
 import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.StockUnit
+import tn.villaflow.app.domain.parseQuantity
 import tn.villaflow.app.domain.plain
 
 private const val QUANTITY_DECIMALS = 3
@@ -239,13 +245,20 @@ class SupabaseStockRepository(private val postgrest: Postgrest) : StockRepositor
         villaId: String,
         content: ExpenseContent,
         lines: List<PurchaseLine>,
-        operationId: String
+        operationId: String,
+        settles: List<SettledLine>
     ): SavedExpense = serverCall {
         postgrest.rpc(
             "create_stock_purchase",
             buildJsonObject {
                 put("p_expense", JsonObject(content.toJson() + ("property_id" to JsonPrimitive(villaId))))
-                put("p_lines", lines.toJson())
+                put(
+                    "p_lines",
+                    JsonArray(
+                        lines.toJson() +
+                            settles.map { buildJsonObject { put("shopping_item_id", it.shoppingItemId) } }
+                    )
+                )
                 put("p_client_op_id", operationId)
             }
         ).decodeAs<ExpenseRow>().toSaved()
@@ -277,12 +290,122 @@ class SupabaseStockRepository(private val postgrest: Postgrest) : StockRepositor
             buildJsonObject {
                 put("stock_item_id", line.itemId)
                 put("quantity", quantity.plain())
+                line.shoppingItemId?.let { put("shopping_item_id", it) }
             }
         }
     )
+
+    override suspend fun addShopping(villaId: String, form: ShoppingForm) {
+        serverCall {
+            postgrest.rpc(
+                "add_shopping_item",
+                buildJsonObject {
+                    put(
+                        "p_payload",
+                        buildJsonObject {
+                            put("property_id", villaId)
+                            if (form.itemId != null) {
+                                put("stock_item_id", form.itemId)
+                            } else {
+                                put("label", form.label.trim())
+                                put("unit", form.unit.code)
+                            }
+                            put("wanted_quantity", form.parsedWanted()?.plain())
+                            put("priority", form.priority.code)
+                            put("note", form.note.trim().ifEmpty { null })
+                        }
+                    )
+                    put("p_client_op_id", form.operationId)
+                }
+            )
+        }
+    }
+
+    override suspend fun setShoppingState(line: ShoppingItem, state: ShoppingState) {
+        serverCall {
+            postgrest.rpc(
+                "set_shopping_state",
+                buildJsonObject {
+                    put("p_id", line.id)
+                    put("p_state", state.code)
+                    put("p_expected_version", line.version)
+                }
+            )
+        }
+    }
+
+    override suspend fun updateShopping(line: ShoppingItem, wanted: String, priority: ShoppingPriority) {
+        val quantity =
+            if (wanted.isBlank()) {
+                ""
+            } else {
+                (
+                    parseQuantity(wanted, line.unit, zeroAllowed = false)
+                        ?: throw AppException(AppError.QUANTITY_INVALID)
+                    )
+                    .plain()
+            }
+        serverCall {
+            postgrest.rpc(
+                "update_shopping_item",
+                buildJsonObject {
+                    put("p_id", line.id)
+                    put(
+                        "p_changes",
+                        buildJsonObject {
+                            put("wanted_quantity", quantity)
+                            put("priority", priority.code)
+                        }
+                    )
+                    put("p_expected_version", line.version)
+                }
+            )
+        }
+    }
 
     private suspend fun write(function: String, parameters: JsonObjectBuilder.() -> Unit): StockItem =
         serverCall {
             postgrest.rpc(function, buildJsonObject(parameters)).decodeAs<StockItemRow>().toDomain()
         }
+}
+
+@Serializable
+internal data class ShoppingItemRow(
+    val id: String,
+    @SerialName("stock_item_id") val itemId: String? = null,
+    val label: String? = null,
+    @SerialName(
+        "wanted_quantity"
+    ) @Serializable(with = AmountSerializer::class) val wanted: BigDecimal? = null,
+    val unit: String,
+    val priority: String,
+    val note: String? = null,
+    val state: String,
+    val version: Int,
+    @SerialName("client_op_id") val operationId: String,
+    @SerialName("created_at") val createdAt: String,
+    val author: NameRow? = null
+) {
+    /** Null for a state or a unit that a newer server knows and this version does not. */
+    fun toDomain(): ShoppingItem? = ShoppingItem(
+        id = id,
+        itemId = itemId,
+        label = label,
+        wanted = wanted?.setScale(QUANTITY_DECIMALS),
+        unit = StockUnit.entries.firstOrNull { it.code == unit } ?: return null,
+        priority = ShoppingPriority.entries.firstOrNull { it.code == priority } ?: ShoppingPriority.NORMAL,
+        note = note,
+        state = ShoppingState.entries.firstOrNull { it.code == state } ?: return null,
+        version = version,
+        author = author?.fullName.orEmpty(),
+        createdAt = createdAt.toInstant(),
+        operationId = operationId
+    )
+
+    companion object {
+        const val COLUMNS =
+            "id,stock_item_id,label,wanted_quantity,unit,priority,note,state,version,client_op_id," +
+                "created_at," +
+                "author:profiles!shopping_items_created_by_fkey(full_name)"
+    }
 }

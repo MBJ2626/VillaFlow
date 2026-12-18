@@ -51,6 +51,7 @@ fun StocksScreen(
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onPurchase: () -> Unit,
+    onShopping: () -> Unit,
     model: StocksViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -86,16 +87,37 @@ fun StocksScreen(
         }
         item(key = "summary") { Summary(state) { level -> model.filter { copy(level = level) } } }
         item(key = "purchase") {
-            OutlinedButton(
-                onClick = onPurchase,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_cart),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(stringResource(R.string.purchase_record), Modifier.padding(start = 8.dp))
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onShopping,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        stringResource(R.string.shopping_open, state.shopping),
+                        Modifier.padding(start = 8.dp),
+                        maxLines = 1
+                    )
+                }
+                OutlinedButton(
+                    onClick = onPurchase,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_cart),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        stringResource(R.string.purchase_record),
+                        Modifier.padding(start = 8.dp),
+                        maxLines = 1
+                    )
+                }
             }
         }
         if (state.usedCategories.size > 1) {

@@ -99,7 +99,9 @@ data class StockMovement(
 data class StockData(
     val categories: List<StockCategory> = emptyList(),
     val items: List<StockItem> = emptyList(),
-    val movements: List<StockMovement> = emptyList()
+    val movements: List<StockMovement> = emptyList(),
+    /** The shopping list, every line ever added: received and cancelled ones are kept. */
+    val shopping: List<ShoppingItem> = emptyList()
 ) {
     private val quantities: Map<String, BigDecimal> by lazy {
         movements.groupBy { it.itemId }.mapValues { (_, all) ->
@@ -346,7 +348,10 @@ data class StockChange(
     val author: String,
     val at: Instant,
     /** Set for the products of a purchase received. */
-    val receptionId: String? = null
+    val receptionId: String? = null,
+    /** Set for a line of the shopping list added, or taken off when [shoppingCancelled]. */
+    val shoppingId: String? = null,
+    val shoppingCancelled: Boolean = false
 )
 
 /** A product received with a purchase, and how many. No price: the expense holds the money. */
@@ -355,7 +360,9 @@ data class PurchaseLine(
     val itemId: String,
     val itemName: String,
     val unit: StockUnit,
-    val quantity: String = ""
+    val quantity: String = "",
+    /** The line of the shopping list this settles, if any. */
+    val shoppingItemId: String? = null
 ) {
     /** Null unless something is received, in the unit's steps. */
     fun parsed(): BigDecimal? = parseQuantity(quantity, unit, zeroAllowed = false)

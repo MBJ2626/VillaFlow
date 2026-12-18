@@ -55,6 +55,14 @@ sealed interface HistoryEntry {
         override val at get() = change.at
         val expenseId: String? get() = lines.firstNotNullOfOrNull { it.second.expenseId }
     }
+
+    /** A line added to the shopping list, or taken off it. Ticks are not told. */
+    data class OfShopping(val change: StockChange, val line: ShoppingItem, val name: String) : HistoryEntry {
+        override val id get() = change.id
+        override val at get() = change.at
+        val action: ChangeAction
+            get() = if (change.shoppingCancelled) ChangeAction.VOID else ChangeAction.CREATE
+    }
 }
 
 /** Money and stock together, latest first. No search by person, as for the journal. */
@@ -68,7 +76,15 @@ fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> 
         (action == null || action == ChangeAction.CREATE) &&
             (words.isEmpty() || entry.lines.any { words in it.first.name.searchable() })
     }
-    val stockEntries = stockChanges.filter { it.receptionId == null }.mapNotNull { change ->
+    val shopping = stockChanges.filter { it.shoppingId != null }.mapNotNull { change ->
+        val line = stock.shopping.firstOrNull { it.id == change.shoppingId } ?: return@mapNotNull null
+        HistoryEntry.OfShopping(change, line, line.name(stock))
+    }.filter { entry ->
+        (action == null || entry.action == action) && (words.isEmpty() || words in entry.name.searchable())
+    }
+    val stockEntries = stockChanges.filter {
+        it.receptionId == null && it.shoppingId == null
+    }.mapNotNull { change ->
         val movement = change.movementId?.let(stock::movement)
         val item = stock.item(change.itemId ?: movement?.itemId ?: return@mapNotNull null)
             ?: return@mapNotNull null
@@ -79,7 +95,7 @@ fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> 
     }
     return (
         journal(action, query).map { HistoryEntry.OfOperation(it) } +
-            stockEntries.map { HistoryEntry.OfStock(it) } + receptions
+            stockEntries.map { HistoryEntry.OfStock(it) } + receptions + shopping
         )
         .sortedWith(compareBy<HistoryEntry>({ it.at }, { it.id }).reversed())
 }

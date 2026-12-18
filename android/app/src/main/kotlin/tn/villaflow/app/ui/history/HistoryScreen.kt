@@ -76,6 +76,7 @@ fun HistoryScreen(
     onOpen: (ListedOperation) -> Unit,
     onOpenProduct: (String) -> Unit,
     onOpenExpense: (String) -> Unit,
+    onOpenShopping: () -> Unit,
     model: HistoryViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -135,6 +136,9 @@ fun HistoryScreen(
                     }
                     is HistoryEntry.OfReception -> ReceptionRow(entry) {
                         entry.expenseId?.let(onOpenExpense) ?: onOpenProduct(entry.lines.first().first.id)
+                    }
+                    is HistoryEntry.OfShopping -> ShoppingRow(entry) {
+                        entry.line.itemId?.let(onOpenProduct) ?: onOpenShopping()
                     }
                 }
             }
@@ -325,6 +329,38 @@ private fun StockEntryRow(entry: StockJournalEntry, onClick: () -> Unit) {
                     movement?.comment
                 )
             if (details.isNotEmpty()) Explanation(details.joinToString(" · "))
+        }
+        Explanation(entry.change.at.time())
+    }
+}
+
+/** "Karim a ajouté à la liste d'achats : Chlore". Opens the product, or the list for a free line. */
+@Composable
+private fun ShoppingRow(entry: HistoryEntry.OfShopping, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OperationTile(R.drawable.ic_check, Tones.TEAL)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(
+                    if (entry.change.shoppingCancelled) {
+                        R.string.journal_shopping_removed
+                    } else {
+                        R.string.journal_shopping_added
+                    },
+                    entry.change.author,
+                    entry.name
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            entry.line.wanted?.let { Explanation(quantityText(it, entry.line.unit)) }
         }
         Explanation(entry.change.at.time())
     }

@@ -397,5 +397,15 @@ private fun StockSection(
         )
         if (form.stock.isEmpty()) Explanation(stringResource(R.string.purchase_section_help))
         PurchaseLinesEditor(form.stock, stock, error, onChange)
+        if (form.settles.isNotEmpty()) {
+            Explanation(
+                stringResource(
+                    R.string.shopping_settles,
+                    form.settles.joinToString(", ") {
+                        it.label
+                    }
+                )
+            )
+        }
     }
 }

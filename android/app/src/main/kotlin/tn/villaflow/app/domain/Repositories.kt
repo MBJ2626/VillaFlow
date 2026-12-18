@@ -80,11 +80,21 @@ interface StockRepository {
         villaId: String,
         content: ExpenseContent,
         lines: List<PurchaseLine>,
-        operationId: String
+        operationId: String,
+        settles: List<SettledLine> = emptyList()
     ): SavedExpense
 
     /** Products bought with an expense already entered. No money moves. */
     suspend fun receive(form: StockReceptionForm)
+
+    /** Sending the same [ShoppingForm.operationId] again adds nothing. */
+    suspend fun addShopping(villaId: String, form: ShoppingForm)
+
+    /** Online only. Fails with VERSION_CONFLICT if someone else changed the line first. */
+    suspend fun setShoppingState(line: ShoppingItem, state: ShoppingState)
+
+    /** Online only. [wanted] blank clears the quantity. */
+    suspend fun updateShopping(line: ShoppingItem, wanted: String, priority: ShoppingPriority)
 }
 
 /** Every function throws [AppException] when it fails. */

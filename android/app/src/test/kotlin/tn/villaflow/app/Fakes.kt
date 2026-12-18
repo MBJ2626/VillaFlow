@@ -57,6 +57,11 @@ import tn.villaflow.app.domain.ReimbursementForm
 import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SavedExpense
+import tn.villaflow.app.domain.SettledLine
+import tn.villaflow.app.domain.ShoppingForm
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingPriority
+import tn.villaflow.app.domain.ShoppingState
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
 import tn.villaflow.app.domain.StockMovementForm
@@ -458,16 +463,29 @@ class FakeStock :
         villaId: String,
         content: ExpenseContent,
         lines: List<PurchaseLine>,
-        operationId: String
+        operationId: String,
+        settles: List<SettledLine>
     ): SavedExpense {
         record(
-            "purchase $operationId ${content.amount} " + lines.joinToString { "${it.itemId}=${it.quantity}" }
+            "purchase $operationId ${content.amount} " + lines.joinToString {
+                "${it.itemId}=${it.quantity}"
+            } +
+                settles.joinToString("") { " settles ${it.shoppingItemId}" }
         )
         return purchased.getOrPut(operationId) { SavedExpense("bought${purchased.size + 1}", content, 1) }
     }
 
     override suspend fun receive(form: StockReceptionForm) =
         record("receive ${form.expenseId} " + form.lines.joinToString { "${it.itemId}=${it.quantity}" })
+
+    override suspend fun addShopping(villaId: String, form: ShoppingForm) =
+        record("shop ${form.operationId} ${form.itemId ?: form.label} ${form.wanted}")
+
+    override suspend fun setShoppingState(line: ShoppingItem, state: ShoppingState) =
+        record("shop-state ${line.id} $state")
+
+    override suspend fun updateShopping(line: ShoppingItem, wanted: String, priority: ShoppingPriority) =
+        record("shop-edit ${line.id} $wanted $priority")
 }
 
 /** What it holds is what [store] reads next. */

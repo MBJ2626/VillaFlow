@@ -23,6 +23,9 @@ import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.QueueState
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingPriority
+import tn.villaflow.app.domain.ShoppingState
 import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.StockItem
@@ -208,6 +211,69 @@ class ExpenseViewModelsTest {
         form.edit { copy(stock = stock.map { it.copy(quantity = "2") }) }
         form.useProduct("a")
         assertEquals(listOf("s", "a"), form.state.value.form.stock.map { it.itemId })
+    }
+
+    @Test
+    fun `opened from the shopping list, the purchase holds the basket and settles its lines`() = runTest {
+        val paper = StockItem(
+            "paper",
+            StockItemContent(
+                "Papier toilette",
+                "shelf",
+                StockUnit.ROLL,
+                BigDecimal.ZERO,
+                null,
+                null,
+                null,
+                null
+            ),
+            false,
+            1,
+            Instant.parse("2026-12-18T09:00:00Z")
+        )
+        fun line(id: String, itemId: String?, label: String?, state: ShoppingState, wanted: String?) =
+            ShoppingItem(
+                id, itemId, label,
+                wanted?.let {
+                    BigDecimal(it).setScale(3)
+                },
+                StockUnit.ROLL, ShoppingPriority.NORMAL,
+                null, state, 1, "Karim", Instant.parse("2026-12-18T09:00:00Z")
+            )
+        store.holds(
+            villaWith(recent, "185.5").copy(
+                stock = StockData(
+                    items = listOf(paper),
+                    shopping = listOf(
+                        line("l1", "paper", null, ShoppingState.BOUGHT, "9"),
+                        line("l2", null, "Ampoule E27", ShoppingState.BOUGHT, null),
+                        line("l3", null, "Éponges", ShoppingState.TO_BUY, null)
+                    )
+                )
+            )
+        )
+        saved[ExpenseFormViewModel.FROM_SHOPPING] = true
+        val form = form()
+        val typed = form.state.value.form
+        assertEquals("", typed.title, "two articles: the title is left to type")
+        assertEquals(
+            listOf(Triple("paper", "9", "l1")),
+            typed.stock.map {
+                Triple(it.itemId, it.quantity, it.shoppingItemId)
+            }
+        )
+        assertEquals(listOf("l2"), typed.settles.map { it.shoppingItemId })
+        form.edit { copy(amount = "30", title = "Courses") }
+        form.submit()
+        advanceUntilIdle()
+        assertTrue(form.submit.value.done)
+        assertEquals(
+            1,
+            phone.stock.calls.count {
+                it.startsWith("purchase") &&
+                    it.endsWith("paper=9 settles l2")
+            }
+        )
     }
 
     @Test

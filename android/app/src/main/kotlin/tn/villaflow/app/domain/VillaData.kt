@@ -132,6 +132,8 @@ private fun VillaData.plus(queued: QueuedOperation): VillaData {
         }
         is NewOperation.OfReimbursement -> plusReimbursement(operation, queued, author, local)
         is NewOperation.OfStockMovement -> plusStockMovement(operation.form, queued, author, local)
+        is NewOperation.OfShoppingItem ->
+            copy(stock = stock.plusShopping(operation.form, author, queued.createdAt, local))
         is NewOperation.OfStockReception -> {
             val form = operation.form
             copy(
@@ -180,6 +182,9 @@ private fun VillaData.plusExpense(
                 author,
                 queued.createdAt,
                 local
+            ).settling(
+                operation.form.stock.mapNotNull { it.shoppingItemId } +
+                    operation.form.settles.map { it.shoppingItemId }
             )
         )
     return when (content.source) {

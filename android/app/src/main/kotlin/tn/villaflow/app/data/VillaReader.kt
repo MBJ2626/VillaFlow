@@ -52,6 +52,9 @@ internal enum class Kind(
     STOCK_ITEM("stock_items", StockItemRow.COLUMNS),
     STOCK_MOVEMENT("stock_movements", StockMovementRow.COLUMNS),
 
+    /** Received and cancelled lines included: their history refers to them. */
+    SHOPPING("shopping_items", ShoppingItemRow.COLUMNS),
+
     /** The last one only, and the same for every villa. */
     RATE("exchange_rates", "id:rate_date,rate_date,rate")
 }

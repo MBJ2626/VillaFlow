@@ -35,6 +35,7 @@ import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
+import tn.villaflow.app.domain.boughtLines
 import tn.villaflow.app.domain.searchable
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
@@ -156,14 +157,28 @@ class ExpenseFormViewModel @Inject constructor(
 
     /** Opened from a product: the purchase starts with it, named after it. Once only. */
     private fun withPreset(form: ExpenseForm, data: VillaData): ExpenseForm {
-        val itemId = saved.get<String>(STOCK_ITEM_ID) ?: return form
         if (saved.get<Boolean>(PRESET_DONE) == true) return form
+        if (saved.get<Boolean>(FROM_SHOPPING) == true) return withBasket(form, data)
+        val itemId = saved.get<String>(STOCK_ITEM_ID) ?: return form
         val item = data.stock.item(itemId)?.takeIf { !it.isArchived } ?: return form
         saved[PRESET_DONE] = true
         if (form.stock.any { it.itemId == itemId }) return form
         return form.copy(
             title = form.title.ifBlank { item.name },
             stock = form.stock + PurchaseLine(item.id, item.name, item.content.unit)
+        )
+    }
+
+    /** Opened from the shopping list: the ticked lines, with the quantities asked for. Once only. */
+    private fun withBasket(form: ExpenseForm, data: VillaData): ExpenseForm {
+        saved[PRESET_DONE] = true
+        val (products, free) = data.stock.boughtLines()
+        val lines = form.stock + products.filter { line -> form.stock.none { it.itemId == line.itemId } }
+        val names = products.map { it.itemName } + free.map { it.label }
+        return form.copy(
+            title = form.title.ifBlank { names.singleOrNull().orEmpty() },
+            stock = lines,
+            settles = (form.settles + free).distinctBy { it.shoppingItemId }
         )
     }
 
@@ -291,6 +306,9 @@ class ExpenseFormViewModel @Inject constructor(
 
         /** A purchase opened from this product. */
         const val STOCK_ITEM_ID = "stockItemId"
+
+        /** A purchase of the lines ticked on the shopping list. */
+        const val FROM_SHOPPING = "fromShopping"
         private const val PRESET_DONE = "presetDone"
         private const val FORM = "form"
         private const val VERSION = "version"

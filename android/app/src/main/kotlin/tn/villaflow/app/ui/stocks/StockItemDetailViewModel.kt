@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import tn.villaflow.app.domain.CurrentVilla
+import tn.villaflow.app.domain.NewOperation
+import tn.villaflow.app.domain.ShoppingForm
 import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockLevel
@@ -27,7 +29,11 @@ data class StockItemDetail(
     /** Latest first. */
     val movements: List<StockMovement>,
     /** Movements undone since. */
-    val reversed: Set<String> = emptySet()
+    val reversed: Set<String> = emptySet(),
+    /** Still to buy or in the basket. */
+    val onList: Boolean = false,
+    /** What would bring it back to its target, offered when it is added to the list. */
+    val suggested: java.math.BigDecimal? = null
 )
 
 data class StockItemDetailState(val detail: StockItemDetail? = null, val loaded: Boolean = false)
@@ -57,7 +63,13 @@ class StockItemDetailViewModel @Inject constructor(
                                 quantity,
                                 stockLevel(quantity, it.content.minimum),
                                 data.stock.movementsOf(itemId),
-                                data.stock.movements.mapNotNullTo(mutableSetOf()) { m -> m.reversesId }
+                                data.stock.movements.mapNotNullTo(mutableSetOf()) { m -> m.reversesId },
+                                onList = data.stock.shopping.any { line ->
+                                    line.isOpen &&
+                                        line.itemId == itemId
+                                },
+                                suggested = it.content.target?.let { target -> target - quantity }
+                                    ?.takeIf { missing -> missing.signum() > 0 }
                             )
                         },
                         loaded = true
@@ -77,6 +89,23 @@ class StockItemDetailViewModel @Inject constructor(
             }
         }
     }
+
+    /** Works offline, like the list itself. */
+    fun addToList() {
+        val detail = state.value.detail ?: return
+        if (detail.onList) return
+        send {
+            sync.create(
+                NewOperation.OfShoppingItem(
+                    ShoppingForm.of(detail.item, java.util.UUID.randomUUID().toString(), detail.suggested)
+                )
+            )
+            added.value = true
+        }
+    }
+
+    /** True once added from here, for the confirmation; the screen stays open. */
+    val added = MutableStateFlow(false)
 
     fun forgetError() = reset()
 
