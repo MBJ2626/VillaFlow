@@ -16,6 +16,8 @@ import tn.villaflow.app.domain.LoggedChange
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
+import tn.villaflow.app.domain.PrepChange
+import tn.villaflow.app.domain.PrepChangeAction
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.StockChange
 import tn.villaflow.app.domain.StockChangeAction
@@ -117,6 +119,26 @@ internal data class ChangeRow(
                 )
             else -> null
         }
+    }
+
+    /** Null for anything but a preparation or one of its tasks, or an action this version does not know. */
+    fun toPrepChange(): PrepChange? {
+        val action = PrepChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
+        val isSession = when (type) {
+            "prep_session" -> true
+            "prep_task" -> false
+            else -> return null
+        }
+        return PrepChange(
+            id = id,
+            sessionId = operationId.takeIf { isSession },
+            taskId = operationId.takeUnless { isSession },
+            action = action,
+            before = old.orEmpty().mapValues { it.value.text() },
+            after = new.orEmpty().mapValues { it.value.text() },
+            author = profiles.fullName,
+            at = createdAt.toInstant()
+        )
     }
 
     private fun change(action: ChangeAction): Change {

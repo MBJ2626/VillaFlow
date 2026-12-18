@@ -56,6 +56,15 @@ sealed interface HistoryEntry {
         val expenseId: String? get() = lines.firstNotNullOfOrNull { it.second.expenseId }
     }
 
+    /** A preparation started, changed, closed or reopened, or one of its tasks. */
+    data class OfPreparation(val change: PrepChange, val session: PrepSession, val task: PrepTask?) :
+        HistoryEntry {
+        override val id get() = change.id
+        override val at get() = change.at
+        val action: ChangeAction
+            get() = if (change.action == PrepChangeAction.CREATE) ChangeAction.CREATE else ChangeAction.UPDATE
+    }
+
     /** A line added to the shopping list, or taken off it. Ticks are not told. */
     data class OfShopping(val change: StockChange, val line: ShoppingItem, val name: String) : HistoryEntry {
         override val id get() = change.id
@@ -93,9 +102,21 @@ fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> 
         (action == null || entry.action == action) &&
             (words.isEmpty() || words in entry.item.name.searchable())
     }
+    val preparations = prepChanges.mapNotNull { change ->
+        val task = change.taskId?.let(prep::task)
+        val session = (change.sessionId ?: task?.sessionId)?.let(prep::session) ?: return@mapNotNull null
+        HistoryEntry.OfPreparation(change, session, task)
+    }.filter { entry ->
+        (action == null || entry.action == action) &&
+            (
+                words.isEmpty() ||
+                    listOfNotNull(entry.session.title, entry.task?.title, entry.task?.zone)
+                        .any { words in it.searchable() }
+                )
+    }
     return (
         journal(action, query).map { HistoryEntry.OfOperation(it) } +
-            stockEntries.map { HistoryEntry.OfStock(it) } + receptions + shopping
+            stockEntries.map { HistoryEntry.OfStock(it) } + receptions + shopping + preparations
         )
         .sortedWith(compareBy<HistoryEntry>({ it.at }, { it.id }).reversed())
 }

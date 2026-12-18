@@ -24,6 +24,8 @@ import tn.villaflow.app.data.MovementRow
 import tn.villaflow.app.data.NameRow
 import tn.villaflow.app.data.NotificationRow
 import tn.villaflow.app.data.OperationIdRow
+import tn.villaflow.app.data.PrepSessionRow
+import tn.villaflow.app.data.PrepTaskRow
 import tn.villaflow.app.data.RateRow
 import tn.villaflow.app.data.ReceiptRow
 import tn.villaflow.app.data.ReimbursementRow
@@ -41,6 +43,7 @@ import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.NewOperation
+import tn.villaflow.app.domain.PrepData
 import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.domain.QueuedOperation
 import tn.villaflow.app.domain.StockData
@@ -176,6 +179,12 @@ class RoomVillaStore @Inject constructor(
             reimbursements = of(Kind.REIMBURSEMENT).map { it.read<ReimbursementRow>().toDomain() },
             changes = of(Kind.CHANGE).mapNotNull { it.read<ChangeRow>().toDomain() },
             stockChanges = of(Kind.CHANGE).mapNotNull { it.read<ChangeRow>().toStockChange() },
+            prepChanges = of(Kind.CHANGE).mapNotNull { it.read<ChangeRow>().toPrepChange() },
+            prep =
+            PrepData(
+                sessions = of(Kind.PREP_SESSION).mapNotNull { it.read<PrepSessionRow>().toDomain() },
+                tasks = of(Kind.PREP_TASK).mapNotNull { it.read<PrepTaskRow>().toDomain() }
+            ),
             comments =
             of(Kind.COMMENT).map { it.read<CommentRow>() }
                 .groupBy({ it.operationId }, { it.toDomain() })

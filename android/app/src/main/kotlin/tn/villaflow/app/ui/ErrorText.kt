@@ -57,6 +57,17 @@ val AppError.message: Int
             AppError.MOVEMENT_NOT_REVERSIBLE -> R.string.error_movement_not_reversible
             AppError.DATE_IN_FUTURE -> R.string.error_date_in_future
             AppError.NOT_FOUND -> R.string.error_not_found
+            AppError.MANAGER_ONLY -> R.string.error_manager_only
+            AppError.CHECKIN_DATE_REQUIRED -> R.string.error_checkin_date_required
+            AppError.CHECKIN_DATE_PAST -> R.string.error_checkin_date_past
+            AppError.DATE_INVALID -> R.string.error_date_invalid
+            AppError.TIME_INVALID -> R.string.error_time_invalid
+            AppError.ZONE_REQUIRED -> R.string.error_zone_required
+            AppError.PREPARATION_ALREADY_OPEN -> R.string.error_preparation_already_open
+            AppError.PREPARATION_CLOSED -> R.string.error_preparation_closed
+            AppError.PREPARATION_NOT_CLOSED -> R.string.error_preparation_not_closed
+            AppError.REQUIRED_TASKS_LEFT -> R.string.error_required_tasks_left
+            AppError.FLAG_REASON_INVALID -> R.string.error_flag_reason_invalid
             AppError.FILE_UNREADABLE -> R.string.error_file_unreadable
             AppError.FILE_TOO_LARGE -> R.string.error_file_too_large
             AppError.NO_CAMERA -> R.string.error_no_camera

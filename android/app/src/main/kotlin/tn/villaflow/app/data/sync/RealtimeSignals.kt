@@ -26,6 +26,10 @@ private val tables =
         "categories" to ChangeSignal.DATA,
         "comments" to ChangeSignal.DATA,
         "notifications" to ChangeSignal.DATA,
+        // A task ticked on the other phone shows at once (decision of Benja, 18/12/2026).
+        "prep_checklist_items" to ChangeSignal.DATA,
+        "prep_sessions" to ChangeSignal.DATA,
+        "prep_tasks" to ChangeSignal.DATA,
         "property_members" to ChangeSignal.MEMBERSHIP,
         "properties" to ChangeSignal.MEMBERSHIP
     )

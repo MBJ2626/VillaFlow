@@ -1,0 +1,213 @@
+package tn.villaflow.app.domain
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+
+/** "Préparer la villa" (docs/PREPARATION.md): the checklist the manager goes through before an arrival. */
+enum class PrepState(val code: String) { IN_PROGRESS("in_progress"), READY("ready") }
+
+/** No "in progress": a task is to do, done, or does not apply this time. */
+enum class TaskState(val code: String) { TODO("todo"), DONE("done"), NOT_APPLICABLE("not_applicable") }
+
+/** Why a task is flagged "à traiter". */
+enum class FlagReason(val code: String) {
+    MISSING_PRODUCT("missing_product"),
+    REPAIR("repair"),
+    INTERVENTION("intervention"),
+    OTHER("other")
+}
+
+data class PrepSession(
+    val id: String,
+    val title: String,
+    /** The only deadline: the arrival of the new tenant. */
+    val checkinDate: LocalDate,
+    val checkinTime: LocalTime?,
+    val note: String?,
+    val state: PrepState,
+    val closedAt: Instant?,
+    val version: Int,
+    val createdAt: Instant
+) {
+    val isOpen: Boolean get() = state == PrepState.IN_PROGRESS
+}
+
+data class PrepTask(
+    val id: String,
+    val sessionId: String,
+    val zone: String,
+    val zoneOrder: Int,
+    val sortOrder: Int,
+    val title: String,
+    val help: String?,
+    val isRequired: Boolean,
+    val state: TaskState,
+    val naReason: String?,
+    val flag: FlagReason?,
+    val note: String?,
+    val version: Int
+) {
+    val isFlagged: Boolean get() = flag != null
+}
+
+/** What the server holds of the preparations of the villa. */
+data class PrepData(val sessions: List<PrepSession> = emptyList(), val tasks: List<PrepTask> = emptyList()) {
+    /** At most one: the server refuses a second. */
+    val open: PrepSession? get() = sessions.firstOrNull { it.isOpen }
+
+    /** Closed ones, the latest arrival first. */
+    val past: List<PrepSession>
+        get() = sessions.filterNot { it.isOpen }.sortedWith(
+            compareByDescending<PrepSession> { it.checkinDate }.thenByDescending { it.createdAt }
+        )
+
+    fun session(id: String): PrepSession? = sessions.firstOrNull { it.id == id }
+
+    fun task(id: String): PrepTask? = tasks.firstOrNull { it.id == id }
+
+    /** In the order of the villa: room by room, then task by task. */
+    fun tasksOf(sessionId: String): List<PrepTask> = tasks.filter { it.sessionId == sessionId }.ordered()
+}
+
+fun List<PrepTask>.ordered(): List<PrepTask> = sortedWith(
+    compareBy({
+        it.zoneOrder
+    }, { it.sortOrder }, { it.title })
+)
+
+/**
+ * Required tasks done over required tasks that apply. "Non applicable" leaves both counts; optional tasks
+ * never count, so that they cannot hold the villa back.
+ */
+data class PrepProgress(val done: Int, val total: Int) {
+    /** Null when no required task applies: there is nothing to measure. */
+    val fraction: Float? get() = if (total == 0) null else done.toFloat() / total
+
+    val isComplete: Boolean get() = done == total
+}
+
+fun List<PrepTask>.progress(): PrepProgress {
+    val counted = filter { it.isRequired && it.state != TaskState.NOT_APPLICABLE }
+    return PrepProgress(counted.count { it.state == TaskState.DONE }, counted.size)
+}
+
+/** One room of the villa and its tasks, in order. */
+data class PrepZone(val name: String, val tasks: List<PrepTask>) {
+    val progress: PrepProgress get() = tasks.progress()
+
+    /** Every task still to do, optional ones included. */
+    val remaining: Int get() = tasks.count { it.state == TaskState.TODO }
+
+    val flagged: Int get() = tasks.count { it.isFlagged }
+}
+
+fun List<PrepTask>.zones(): List<PrepZone> = ordered()
+    .groupBy { it.zone }
+    .map { (name, tasks) -> PrepZone(name, tasks) }
+
+/** What the manager reads before marking the villa ready. */
+data class CloseSummary(
+    val requiredDone: Int,
+    val requiredLeft: Int,
+    val optionalLeft: Int,
+    val flagged: Int
+) {
+    /** Flagged tasks never block: the owner is told how many remain. */
+    val canClose: Boolean get() = requiredLeft == 0
+}
+
+fun List<PrepTask>.closeSummary() = CloseSummary(
+    requiredDone = count { it.isRequired && it.state == TaskState.DONE },
+    requiredLeft = count { it.isRequired && it.state == TaskState.TODO },
+    optionalLeft = count { !it.isRequired && it.state == TaskState.TODO },
+    flagged = count { it.isFlagged }
+)
+
+/** Negative once the arrival is past. */
+fun PrepSession.daysUntilCheckin(today: LocalDate): Long = ChronoUnit.DAYS.between(today, checkinDate)
+
+/**
+ * Who does what (decision of Benja, 18/12/2026). Both members start a preparation, move its check-in and
+ * add tasks; only the manager ticks, flags, writes a note, closes and reopens. The owner follows.
+ */
+data class PrepRights(val role: Role) {
+    val canTick: Boolean get() = role == Role.MANAGER
+    val canClose: Boolean get() = role == Role.MANAGER
+    val canStart: Boolean get() = true
+    val canAddTask: Boolean get() = true
+    val canEditCheckin: Boolean get() = true
+}
+
+/** The new preparation, or the one being changed. The check-in is required and never in the past. */
+data class PrepForm(
+    val title: String = "",
+    val checkinDate: LocalDate? = null,
+    val checkinTime: LocalTime? = null,
+    val note: String = ""
+) {
+    fun error(today: LocalDate): AppError? = when {
+        checkinDate == null -> AppError.CHECKIN_DATE_REQUIRED
+        checkinDate.isBefore(today) -> AppError.CHECKIN_DATE_PAST
+        else -> null
+    }
+
+    companion object {
+        fun of(session: PrepSession) =
+            PrepForm(session.title, session.checkinDate, session.checkinTime, session.note.orEmpty())
+    }
+}
+
+/** A line of the history about a preparation. */
+enum class PrepChangeAction(val code: String) {
+    CREATE("create"),
+    UPDATE("update"),
+    CLOSE("close"),
+    REOPEN("reopen")
+}
+
+data class PrepChange(
+    val id: String,
+    /** Set for the preparation itself. */
+    val sessionId: String?,
+    /** Set for one of its tasks. */
+    val taskId: String?,
+    val action: PrepChangeAction,
+    /** The columns that changed, as the server wrote them: state, flag_reason, note, checkin_date… */
+    val before: Map<String, String?>,
+    val after: Map<String, String?>,
+    val author: String,
+    val at: Instant
+)
+
+/** Every function throws [AppException] when it fails. Online only: ticking needs the network. */
+interface PreparationRepository {
+    /** With an [operationId] already known, the server returns what it holds and creates nothing. */
+    suspend fun start(villaId: String, form: PrepForm, operationId: String): PrepSession
+
+    suspend fun update(session: PrepSession, form: PrepForm)
+
+    suspend fun addTask(
+        sessionId: String,
+        zone: String,
+        title: String,
+        isRequired: Boolean,
+        operationId: String
+    )
+
+    /** Manager only. Fails with VERSION_CONFLICT if someone else changed the task first. */
+    suspend fun setState(task: PrepTask, state: TaskState, naReason: String?)
+
+    /** Manager only. A null [reason] takes the flag off. */
+    suspend fun flag(task: PrepTask, reason: FlagReason?)
+
+    /** Manager only. Blank clears the note. */
+    suspend fun setNote(task: PrepTask, note: String)
+
+    /** Manager only. Fails with REQUIRED_TASKS_LEFT while a required task is to do. */
+    suspend fun close(session: PrepSession)
+
+    /** Manager only. */
+    suspend fun reopen(session: PrepSession)
+}

@@ -16,7 +16,13 @@ enum class NotificationType {
     MONTHLY_REPORT,
 
     /** A product became low or ran out (spec Stocks section 7). */
-    STOCK_LOW;
+    STOCK_LOW,
+
+    /** The manager marked the villa ready for the arrival (docs/PREPARATION.md). */
+    PREP_READY,
+
+    /** The manager flagged a task "à traiter". */
+    PREP_FLAGGED;
 
     companion object {
         /** Null for a type that this version of the app does not know. */
@@ -33,9 +39,22 @@ data class Notification(
     val createdAt: Instant,
     val isRead: Boolean,
     /** The stock product it is about. */
-    val productId: String? = null
+    val productId: String? = null,
+    /** The preparation, or the task, it is about. */
+    val prep: PrepRef? = null
 ) {
-    val subject: NotificationSubject? get() = subjectOf(type, operation, createdAt.villaDay(), productId)
+    val subject: NotificationSubject?
+        get() = subjectOf(type, operation, createdAt.villaDay(), productId, prep)
+}
+
+/** A preparation, or one of its tasks: a tap opens the preparation either way. */
+data class PrepRef(val sessionId: String?, val taskId: String?)
+
+fun prepOf(type: String?, id: String?): PrepRef? = when {
+    id == null -> null
+    type == "prep_session" -> PrepRef(id, null)
+    type == "prep_task" -> PrepRef(null, id)
+    else -> null
 }
 
 /** What a tap opens. */
@@ -47,6 +66,8 @@ sealed interface NotificationSubject {
     data class OfProduct(val itemId: String) : NotificationSubject
 
     data class OfMonth(val month: YearMonth) : NotificationSubject
+
+    data class OfPreparation(val prep: PrepRef) : NotificationSubject
 }
 
 /** The monthly report is announced on the first day of the month that follows. */
@@ -54,10 +75,12 @@ fun subjectOf(
     type: NotificationType?,
     operation: OperationRef?,
     announcedOn: LocalDate,
-    productId: String? = null
+    productId: String? = null,
+    prep: PrepRef? = null
 ) = when {
     operation != null -> NotificationSubject.OfOperation(operation)
     productId != null -> NotificationSubject.OfProduct(productId)
+    prep != null -> NotificationSubject.OfPreparation(prep)
     type == NotificationType.CASH_LOW -> NotificationSubject.OfCashbox
     type == NotificationType.MONTHLY_REPORT ->
         NotificationSubject.OfMonth(YearMonth.from(announcedOn).minusMonths(1))

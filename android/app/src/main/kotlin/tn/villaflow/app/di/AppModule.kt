@@ -35,6 +35,7 @@ import tn.villaflow.app.data.SupabaseCommentRepository
 import tn.villaflow.app.data.SupabaseDeviceRepository
 import tn.villaflow.app.data.SupabaseExpenseRepository
 import tn.villaflow.app.data.SupabaseNotificationRepository
+import tn.villaflow.app.data.SupabasePreparationRepository
 import tn.villaflow.app.data.SupabaseReceiptStorage
 import tn.villaflow.app.data.SupabaseReleases
 import tn.villaflow.app.data.SupabaseStockRepository
@@ -63,6 +64,7 @@ import tn.villaflow.app.domain.DeviceRepository
 import tn.villaflow.app.domain.ExpenseRepository
 import tn.villaflow.app.domain.InstalledVersion
 import tn.villaflow.app.domain.NotificationRepository
+import tn.villaflow.app.domain.PreparationRepository
 import tn.villaflow.app.domain.PushTokens
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
@@ -185,6 +187,11 @@ interface AppModule {
         @Singleton
         fun stockRepository(client: SupabaseClient): StockRepository =
             SupabaseStockRepository(client.postgrest)
+
+        @Provides
+        @Singleton
+        fun preparationRepository(client: SupabaseClient): PreparationRepository =
+            SupabasePreparationRepository(client.postgrest)
 
         @Provides
         @Singleton

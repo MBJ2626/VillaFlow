@@ -48,13 +48,27 @@ Créée pour chaque villa existante et à la création d'une villa. F = facultat
 
 « Consommables de base » ne pointe vers aucun produit : il en couvre plusieurs (café, sucre, sel…).
 
+## Écrans (lot 2)
+
+- **Accueil** : une carte « Préparation ». Sans préparation en cours, elle propose « Nouvelle préparation » (sous la répartition du mois). Avec une préparation en cours, elle passe en haut : titre, check-in et « dans N jours », barre d'avancement, nombre de points à traiter, bouton « Reprendre ». Le lien « Précédentes » ouvre la liste des préparations terminées, en lecture.
+- **Avancement** : tâches obligatoires faites ÷ tâches obligatoires qui s'appliquent. « Non applicable » sort des deux comptes, les tâches facultatives ne comptent jamais. Sans tâche obligatoire qui s'applique : « Aucune tâche obligatoire ».
+- **Création** : date d'arrivée obligatoire (le calendrier grise les jours passés), heure facultative, titre prérempli « Préparation de la villa » (le même que le serveur), note facultative.
+- **Tableau** : en-tête (titre, arrivée, état), avancement, section « À traiter » si elle n'est pas vide, puis une ligne par pièce (avancement de la pièce, tâches restantes, points à traiter). En bas : « Ajouter une tâche », puis « Marquer la villa prête » ou « Rouvrir » pour le gérant.
+- **Pièce** : le gérant coche une tâche d'un seul geste ; le menu de la ligne propose non applicable (raison facultative), mettre à traiter (raison à choisir), note. Boutons pièce précédente / suivante. Le propriétaire voit les mêmes tâches sans case à cocher et peut ajouter une tâche.
+- **Clôture** : le résumé donne les tâches obligatoires faites, celles qui restent (le bouton reste inactif tant qu'il en reste), les facultatives non faites et les points à traiter, qui n'empêchent pas de terminer. La réouverture demande une confirmation.
+- **Temps réel** : les écrans relisent la villa dès qu'une table `prep_*` change. Une coche s'affiche tout de suite et reste marquée « en cours d'envoi » jusqu'à la réponse du serveur ; si le serveur refuse, la case revient à son état et le message s'affiche.
+- **Notifications** : `prep_ready` et `prep_flagged` ont leur interrupteur dans les réglages ; toucher la notification ouvre la préparation.
+- **Historique** : une ligne par changement, au ton neutre (« Karim a fait « Draps et taies propres » », « Karim a marqué la villa prête »). Une préparation en produit une trentaine.
+
+**Ordre de mise en ligne** : la version de l'app qui contient ces écrans lit `prep_sessions` et `prep_tasks` à chaque synchronisation. Les migrations du lot 1 doivent donc être appliquées sur `villaflow-dev` avant de publier cette version, sinon la lecture de la villa échoue. La version 0.8.0 ignore ces tables et fonctionne avec ou sans elles.
+
 ## Découpage
 
 | Lot | Contenu | Statut |
 |---|---|---|
 | 1 | Base Supabase : tables, accès, RPC, historique, notifications, liste par défaut, tests pgTAP | Fait (local) |
-| 2 | Écrans Android : carte Accueil, démarrage avec check-in, liste par pièce, cocher, « à traiter », clôture ; préférences des deux notifications | À faire |
-| 3 | Édition de la liste de la villa dans l'app, historique lisible des préparations | À faire |
+| 2 | Écrans Android : carte Accueil, démarrage avec check-in, liste par pièce, cocher, « à traiter », clôture ; préférences des deux notifications ; lignes de l'Historique | Fait (local) |
+| 3 | Édition de la liste de la villa dans l'app | À faire |
 | 4 | Photo facultative sur une tâche | À faire |
 
 Comme pour Stocks : développement en local, rien sur `villaflow-dev` sans l'accord de Benja.

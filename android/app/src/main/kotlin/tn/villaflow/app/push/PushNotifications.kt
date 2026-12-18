@@ -25,6 +25,7 @@ import tn.villaflow.app.data.operationRef
 import tn.villaflow.app.data.productOf
 import tn.villaflow.app.domain.NotificationSubject
 import tn.villaflow.app.domain.NotificationType
+import tn.villaflow.app.domain.prepOf
 import tn.villaflow.app.domain.subjectOf
 import tn.villaflow.app.ui.villaToday
 
@@ -90,7 +91,8 @@ fun Intent.tappedNotification(): TappedNotification? {
     val type = NotificationType.of(getStringExtra(TYPE))
     val operation = operationRef(getStringExtra(ENTITY_TYPE), getStringExtra(ENTITY_ID))
     val product = productOf(getStringExtra(ENTITY_TYPE), getStringExtra(ENTITY_ID))
-    return TappedNotification(id, subjectOf(type, operation, villaToday(), product))
+    val prep = prepOf(getStringExtra(ENTITY_TYPE), getStringExtra(ENTITY_ID))
+    return TappedNotification(id, subjectOf(type, operation, villaToday(), product, prep))
 }
 
 private const val PREFERENCES = "notifications"
