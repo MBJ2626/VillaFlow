@@ -1,5 +1,7 @@
 package tn.villaflow.app.ui.preparation
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
@@ -33,12 +36,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,10 +56,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.domain.FlagReason
 import tn.villaflow.app.domain.PrepTask
+import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.ShoppingItem
 import tn.villaflow.app.domain.ShoppingState
 import tn.villaflow.app.domain.TaskState
@@ -66,10 +74,13 @@ import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.operations.ReceiptPicker
+import tn.villaflow.app.ui.operations.ReceiptThumbnail
+import tn.villaflow.app.ui.operations.ReceiptViewer
 import tn.villaflow.app.ui.theme.Tones
 
 /** What a row's menu is about to change. */
-private enum class Editing { NOT_APPLICABLE, FLAG, NOTE }
+private enum class Editing { NOT_APPLICABLE, FLAG, NOTE, PHOTOS }
 
 /**
  * One room: its tasks, ticked in one gesture by the manager. The owner sees the same list without boxes to
@@ -82,9 +93,12 @@ fun PrepZoneScreen(
     onProduct: (itemId: String) -> Unit,
     /** Null opens the whole list. */
     onShoppingLine: (lineId: String?) -> Unit,
-    model: PrepSessionViewModel = hiltViewModel()
+    model: PrepSessionViewModel = hiltViewModel(),
+    photos: PrepPhotosViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val photoState by photos.state.collectAsStateWithLifecycle()
+    var viewed by remember { mutableStateOf<Receipt?>(null) }
     val submit by model.submit.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -124,13 +138,21 @@ fun PrepZoneScreen(
                         shopping = state.shopping == task.id,
                         onProduct = onProduct,
                         onShop = { model.addToShopping(task) },
+                        photos = photoState.saved[task.id].orEmpty(),
+                        pendingPhotos = photoState.pending[task.id].orEmpty().size,
+                        openPhoto = photos::open,
+                        onPhoto = { viewed = it },
                         canTick = state.canTick,
                         sending = task.id in state.sending,
                         onToggle = { model.toggle(task) },
                         onEdit = { what ->
                             model.forgetError()
-                            editingId = task.id
-                            editing = what
+                            if (what == Editing.PHOTOS) {
+                                photos.start(task.id)
+                            } else {
+                                editingId = task.id
+                                editing = what
+                            }
                         },
                         onClearFlag = { model.flag(task, null) },
                         onBackToDo = { model.toggle(task) }
@@ -212,6 +234,19 @@ fun PrepZoneScreen(
             onDismiss = close
         )
     }
+    photoState.taskId?.let { taskId ->
+        PhotosDialog(
+            title = state.tasks.firstOrNull { it.id == taskId }?.title.orEmpty(),
+            chosen = photoState.drafts,
+            model = photos
+        )
+    }
+    viewed?.let { photo ->
+        ReceiptViewer(stringResource(R.string.prep_photo), photo.mimeType, { photos.open(photo) }) {
+            viewed =
+                null
+        }
+    }
     state.shopped?.let { answer ->
         ShoppedDialog(
             answer = answer,
@@ -245,6 +280,10 @@ private fun TaskRow(
     shopping: Boolean,
     onProduct: (String) -> Unit,
     onShop: () -> Unit,
+    photos: List<Receipt>,
+    pendingPhotos: Int,
+    openPhoto: suspend (Receipt) -> File?,
+    onPhoto: (Receipt) -> Unit,
     canTick: Boolean,
     sending: Boolean,
     onToggle: () -> Unit,
@@ -322,6 +361,9 @@ private fun TaskRow(
                 Spacer(Modifier.width(12.dp))
             }
         }
+        if (photos.isNotEmpty() || pendingPhotos > 0) {
+            PhotoLine(photos, pendingPhotos, openPhoto, onPhoto)
+        }
         if (product != null) {
             ProductLine(product, task.title, listed, shopping, { onProduct(product.item.id) }, onShop)
         }
@@ -362,6 +404,77 @@ private fun ProductLine(
             Text(stringResource(if (listed) R.string.prep_shop_listed else R.string.prep_shop_add))
         }
     }
+}
+
+/** The task's photos, small; touching one opens it full screen. */
+@Composable
+private fun PhotoLine(
+    photos: List<Receipt>,
+    pending: Int,
+    open: suspend (Receipt) -> File?,
+    onOpen: (Receipt) -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 60.dp, end = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        photos.forEach { photo ->
+            val file by produceState<File?>(null, photo.id) { value = open(photo) }
+            ReceiptThumbnail(
+                file,
+                photo.mimeType,
+                stringResource(R.string.prep_photo),
+                Modifier
+                    .size(64.dp)
+                    .clickable(onClickLabel = stringResource(R.string.prep_photo_open)) { onOpen(photo) }
+            )
+        }
+        if (pending > 0) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
+                Text(
+                    pluralStringResource(R.plurals.prep_photos_sending, pending, pending),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/** The manager chooses one or more photos, from the camera or the gallery. Never required. */
+@Composable
+private fun PhotosDialog(title: String, chosen: List<DraftReceipt>, model: PrepPhotosViewModel) {
+    AlertDialog(
+        onDismissRequest = model::cancel,
+        title = { Text(stringResource(R.string.prep_photos_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Explanation(stringResource(R.string.prep_photos_help))
+                ReceiptPicker(
+                    chosen,
+                    model.drafts,
+                    prominent = false,
+                    documents = false,
+                    takeText = stringResource(R.string.prep_photo_take)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = model::send, enabled = chosen.isNotEmpty()) {
+                Text(stringResource(R.string.prep_photos_send))
+            }
+        },
+        dismissButton = { TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 /** What the manager reads before marking the task "à traiter", if the product is missing. */
@@ -535,6 +648,10 @@ private fun TaskMenu(
                     open = false
                     onClearFlag()
                 }
+            }
+            MenuItem(R.string.prep_menu_photos, R.drawable.ic_camera) {
+                open = false
+                onEdit(Editing.PHOTOS)
             }
             MenuItem(
                 if (task.note ==

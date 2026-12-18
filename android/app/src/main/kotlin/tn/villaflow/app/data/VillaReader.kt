@@ -32,7 +32,8 @@ internal enum class Kind(
     COMMENT("comments", "id,body,entity_id,author_id,created_at,edited_at,profiles(full_name)"),
     RECEIPT(
         "attachments",
-        "id,file_name,mime_type,storage_path,created_at,expense_id,cashbox_transaction_id,reimbursement_id"
+        "id,file_name,mime_type,storage_path,created_at,expense_id,cashbox_transaction_id,reimbursement_id," +
+            "prep_task_id"
     ),
     CHANGE(
         "activity_logs",

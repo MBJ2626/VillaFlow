@@ -21,6 +21,21 @@ class SupabaseReceiptStorage(private val storage: Storage, private val postgrest
         operation: OperationRef,
         receipt: DraftReceipt,
         bytes: ByteArray
+    ) = send(villaId, operation.type.column, operation.id, receipt, bytes)
+
+    override suspend fun uploadTaskPhoto(
+        villaId: String,
+        taskId: String,
+        photo: DraftReceipt,
+        bytes: ByteArray
+    ) = send(villaId, "prep_task_id", taskId, photo, bytes)
+
+    private suspend fun send(
+        villaId: String,
+        column: String,
+        parentId: String,
+        receipt: DraftReceipt,
+        bytes: ByteArray
     ) = serverCall {
         val path = "$villaId/${receipt.id}.${if (receipt.mimeType == PDF) "pdf" else "jpg"}"
         try {
@@ -33,7 +48,7 @@ class SupabaseReceiptStorage(private val storage: Storage, private val postgrest
             buildJsonObject {
                 put("id", receipt.id)
                 put("property_id", villaId)
-                put(operation.type.column, operation.id)
+                put(column, parentId)
                 put("storage_path", path)
                 put("file_name", receipt.fileName)
                 put("mime_type", receipt.mimeType)

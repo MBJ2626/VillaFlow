@@ -841,6 +841,19 @@
     <string name="prep_shop_done">OK</string>
     <string name="prep_shop_open_line">Voir la ligne</string>
     <string name="prep_shop_open_list">Voir la liste</string>
+    <!-- Photos des tâches (lot 4) -->
+    <string name="prep_menu_photos">Ajouter des photos</string>
+    <string name="prep_photos_title">Photos de la tâche</string>
+    <string name="prep_photos_help">Facultatif. Le propriétaire les verra aussi.</string>
+    <string name="prep_photo_take">Prendre une photo</string>
+    <string name="prep_photo">Photo de la tâche</string>
+    <string name="prep_photo_open">Agrandir la photo</string>
+    <string name="prep_photos_send">Envoyer</string>
+    <plurals name="prep_photos_sending">
+        <item quantity="one">%1$d photo en cours d’envoi</item>
+        <item quantity="many">%1$d de photos en cours d’envoi</item>
+        <item quantity="other">%1$d photos en cours d’envoi</item>
+    </plurals>
     <string name="prep_default_title">Préparation de la villa</string>
     <string name="prep_field_note">Note (facultatif)</string>
     <string name="prep_start">Lancer la préparation</string>

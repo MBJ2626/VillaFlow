@@ -61,7 +61,8 @@ Conventions : clés `uuid`, horodatages `timestamptz`, montants `numeric(12,3) c
 - Unique (reimbursement_id, personal_advance_id)
 
 **attachments**
-- id, property_id, expense_id, cashbox_transaction_id, reimbursement_id (une seule non nulle, contrainte `num_nonnulls(...) = 1`)
+- id, property_id, expense_id, cashbox_transaction_id, reimbursement_id, prep_task_id (une seule non nulle, contrainte `num_nonnulls(...) = 1`)
+- `prep_task_id` : photo facultative d'une tâche de préparation, en JPEG ou PNG seulement. Elle est ajoutée par le gérant, tant que la préparation est en cours (politique `manager_insert_task_photo`), et les deux membres la voient.
 - storage_path, file_name, mime_type, file_size, uploaded_by, created_at
 
 **comments**

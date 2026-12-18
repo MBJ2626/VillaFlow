@@ -60,7 +60,7 @@ Créée pour chaque villa existante et à la création d'une villa. F = facultat
 - **Notifications** : `prep_ready` et `prep_flagged` ont leur interrupteur dans les réglages ; toucher la notification ouvre la préparation.
 - **Historique** : une ligne « Villa prête », par exemple « Villa prête, préparée par Karim », avec le titre et la date d’arrivée (« … · pour le 21 déc. ») ; une ligne « Préparation rouverte par Karim » en cas de réouverture. Toucher la ligne ouvre la préparation.
 
-**Ordre de mise en ligne** : la version de l'app qui contient ces écrans lit `prep_sessions` et `prep_tasks` à chaque synchronisation. Les migrations du lot 1 doivent donc être appliquées sur `villaflow-dev` avant de publier cette version, sinon la lecture de la villa échoue. La version 0.8.0 ignore ces tables et fonctionne avec ou sans elles.
+**Ordre de mise en ligne** : la version de l'app qui contient ces écrans lit `prep_sessions`, `prep_tasks`, `prep_checklist_items` et la colonne `attachments.prep_task_id` à chaque synchronisation. Les migrations des lots 1, 3 et 4 doivent donc être appliquées sur `villaflow-dev` avant de publier cette version, sinon la lecture de la villa échoue. La version 0.8.0 ignore ces tables et fonctionne avec ou sans elles.
 
 ## Liste de la villa et Stocks (lot 3)
 
@@ -70,6 +70,13 @@ Créée pour chaque villa existante et à la création d'une villa. F = facultat
 - **Ajouter aux achats** (depuis une pièce, pour les deux comptes) : si le produit a déjà une ligne « à acheter » ou « acheté », l'app ouvre cette ligne au lieu d'en créer une seconde. Sinon elle appelle `add_shopping_item`, avec la quantité qui ramène le produit à sa cible quand il en a une. Si l'autre téléphone vient d'ajouter le produit (`ALREADY_LISTED`), l'app relit la villa et ouvre sa ligne. Le gérant peut, dans la même fenêtre, marquer la tâche « à traiter : produit manquant ». Aucune dépense ni aucun mouvement de stock n'est créé.
 - **Réordonner** : `move_prep_checklist_item(p_id, p_direction, p_expected_version)` échange la tâche avec sa voisine dans la pièce ; `move_prep_checklist_zone(p_property_id, p_zone, p_direction)` échange une pièce avec la voisine. `p_direction` vaut −1 (monter) ou 1 (descendre).
 
+## Photos des tâches (lot 4)
+
+- Le gérant ajoute une ou plusieurs photos à une tâche depuis le menu de la ligne (« Ajouter des photos »), avec l'appareil photo ou la galerie. Une photo n'est jamais obligatoire.
+- Elles reprennent le chemin des reçus : la photo est réduite et redressée sur le téléphone, puis envoyée en arrière-plan dans le bucket privé `attachments`, même si l'écran est fermé ou le réseau coupé. Elle est rangée dans la table `attachments`, colonne `prep_task_id`.
+- Les deux comptes voient les miniatures sous la tâche ; toucher une miniature l'ouvre en plein écran.
+- La base refuse une photo du propriétaire, une photo sur une préparation terminée, un PDF, et une ligne rattachée à la fois à une tâche et à une opération. Aucune photo n'est supprimée depuis l'app.
+
 ## Découpage
 
 | Lot | Contenu | Statut |
@@ -77,6 +84,6 @@ Créée pour chaque villa existante et à la création d'une villa. F = facultat
 | 1 | Base Supabase : tables, accès, RPC, historique, notifications, liste par défaut, tests pgTAP | Fait (local) |
 | 2 | Écrans Android : carte Accueil, démarrage avec check-in, liste par pièce, cocher, « à traiter », clôture ; préférences des deux notifications ; ligne « Villa prête » dans l'Historique | Fait (local) |
 | 3 | Liste de la villa dans l'app (ajouter, renommer, réordonner, facultative, retirer, lier un produit) ; niveau du produit et « Ajouter aux achats » sur une tâche | Fait (local) |
-| 4 | Photo facultative sur une tâche | À faire |
+| 4 | Photos facultatives sur une tâche (appareil photo ou galerie), vues par les deux comptes | Fait (local) |
 
 Comme pour Stocks : développement en local, rien sur `villaflow-dev` sans l'accord de Benja.

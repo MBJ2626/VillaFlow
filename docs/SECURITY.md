@@ -34,6 +34,7 @@ Toutes les permissions sont appliquées **côté serveur** (RLS + fonctions RPC)
 
 - RLS activée sur toutes les tables : `select` autorisé aux membres actifs de la villa ; `insert/update/delete` **refusés** sur les tables financières (écriture via RPC `security definer` uniquement).
 - Storage : bucket privé `attachments/{property_id}/…`, politiques basées sur l'appartenance.
+- Photos des tâches de préparation : une ligne `attachments` avec `prep_task_id` n'est acceptée que du gérant, sur une tâche de sa villa dont la préparation est en cours. Le propriétaire et les personnes extérieures sont refusés. Les reçus des opérations restent ouverts aux deux membres.
 - Edge Functions avec la clé de service uniquement côté serveur ; aucune clé sensible dans l'APK.
 - Révocation : retrait d'un membre ⇒ statut `removed`, RLS le bloque immédiatement, tokens FCM supprimés.
 - Sauvegardes quotidiennes + procédure de restauration testée avant lancement (offre Supabase à vérifier au moment du lancement ; le plan gratuit met les projets inactifs en pause et n'inclut pas de sauvegardes).
