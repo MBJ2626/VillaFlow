@@ -46,8 +46,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // Both go up at each version handed over. Overridden to try an update on the emulator.
-        versionCode = setting("VERSION_CODE").ifEmpty { "7" }.toInt()
-        versionName = setting("VERSION_NAME").ifEmpty { "0.7.1" }
+        versionCode = setting("VERSION_CODE").ifEmpty { "8" }.toInt()
+        versionName = setting("VERSION_NAME").ifEmpty { "0.8.0" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${setting("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${setting("SUPABASE_ANON_KEY")}\"")
