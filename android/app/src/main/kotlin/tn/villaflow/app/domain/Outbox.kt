@@ -13,6 +13,7 @@ class OperationSender @Inject constructor(
     private val expenses: ExpenseRepository,
     private val cash: CashRepository,
     private val advances: AdvanceRepository,
+    private val stock: StockRepository,
     private val receipts: ReceiptQueue
 ) {
     suspend fun send(villaId: String, operation: NewOperation) {
@@ -27,6 +28,7 @@ class OperationSender @Inject constructor(
                     val content = operation.form.content() ?: throw AppException(AppError.AMOUNT_INVALID)
                     OperationRef(OperationType.CASHBOX_TRANSACTION, cash.saveNew(villaId, content, id).id)
                 }
+                is NewOperation.OfStockMovement -> return stock.record(operation.form)
                 is NewOperation.OfReimbursement -> {
                     val (content, parts) = operation.form.content() to operation.form.allocations()
                     OperationRef(

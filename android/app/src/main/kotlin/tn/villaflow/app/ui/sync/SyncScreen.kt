@@ -31,6 +31,7 @@ import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.MovementType
 import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.QueuedOperation
+import tn.villaflow.app.domain.StockMovementKind
 import tn.villaflow.app.domain.SyncStatus
 import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.parsePositiveAmount
@@ -42,6 +43,7 @@ import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.relativeTo
+import tn.villaflow.app.ui.stocks.quantityText
 import tn.villaflow.app.ui.villaToday
 
 /** What was not sent, why, and what can be done about it. */
@@ -149,19 +151,33 @@ private fun Entered(queued: QueuedOperation) {
             Explanation(LocalDate.parse(date).relativeTo(villaToday()))
         }
         Text(
-            stringResource(
-                R.string.amount_with_currency,
-                parsePositiveAmount(amount)?.let { formatAmount(it) } ?: amount
-            ),
+            amount,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
     }
 }
 
-/** Title, amount and date. */
+/** Title, figure and date. */
 @Composable
-private fun NewOperation.summary(): Triple<String, String, String> = when (this) {
+private fun NewOperation.summary(): Triple<String, String, String> {
+    val (title, figure, date) = typed()
+    if (this is NewOperation.OfStockMovement) return Triple(title, figure, date)
+    val money = stringResource(
+        R.string.amount_with_currency,
+        parsePositiveAmount(figure)?.let { formatAmount(it) } ?: figure
+    )
+    return Triple(title, money, date)
+}
+
+@Composable
+private fun NewOperation.typed(): Triple<String, String, String> = when (this) {
+    is NewOperation.OfStockMovement ->
+        Triple(
+            form.itemName,
+            form.parsedQuantity()?.let { stockFigure(form, it) } ?: form.quantity,
+            form.date
+        )
     is NewOperation.OfExpense -> Triple(form.title, form.amount, form.date)
     is NewOperation.OfMovement ->
         Triple(
@@ -177,4 +193,17 @@ private fun NewOperation.summary(): Triple<String, String, String> = when (this)
         )
     is NewOperation.OfReimbursement ->
         Triple(stringResource(R.string.reimbursement_title), form.amount, form.date)
+}
+
+@Composable
+private fun stockFigure(
+    form: tn.villaflow.app.domain.StockMovementForm,
+    quantity: java.math.BigDecimal
+): String {
+    val text = quantityText(quantity, form.unit)
+    return when (form.kind) {
+        StockMovementKind.IN -> "+$text"
+        StockMovementKind.OUT -> "−$text"
+        StockMovementKind.ADJUSTMENT -> stringResource(R.string.stock_counted_short, text)
+    }
 }

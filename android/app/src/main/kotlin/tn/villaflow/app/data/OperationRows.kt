@@ -17,6 +17,8 @@ import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Receipt
+import tn.villaflow.app.domain.StockChange
+import tn.villaflow.app.domain.StockChangeAction
 
 @Serializable
 internal data class ReceiptRow(
@@ -66,6 +68,30 @@ internal data class ChangeRow(
         val known = OperationType.entries.firstOrNull { it.code == type } ?: return null
         val action = ChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
         return LoggedChange(id, OperationRef(known, operationId), change(action))
+    }
+
+    /** Null for anything but a product or a movement, or an action this version does not know. */
+    fun toStockChange(): StockChange? {
+        val action = StockChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
+        return when (type) {
+            "stock_item" -> StockChange(
+                id,
+                operationId,
+                null,
+                action,
+                profiles.fullName,
+                createdAt.toInstant()
+            )
+            "stock_movement" -> StockChange(
+                id,
+                null,
+                operationId,
+                action,
+                profiles.fullName,
+                createdAt.toInstant()
+            )
+            else -> null
+        }
     }
 
     private fun change(action: ChangeAction): Change {

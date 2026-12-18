@@ -57,6 +57,7 @@ import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.StockMovementKind
 import tn.villaflow.app.domain.SyncState
 import tn.villaflow.app.domain.SyncStatus
 import tn.villaflow.app.ui.advances.AdvancesScreen
@@ -89,6 +90,8 @@ import tn.villaflow.app.ui.settings.SettingsScreen
 import tn.villaflow.app.ui.stocks.StockCatalogScreen
 import tn.villaflow.app.ui.stocks.StockItemDetailScreen
 import tn.villaflow.app.ui.stocks.StockItemFormScreen
+import tn.villaflow.app.ui.stocks.StockMovementFormScreen
+import tn.villaflow.app.ui.stocks.StockMovementsScreen
 import tn.villaflow.app.ui.stocks.StocksScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
@@ -152,6 +155,15 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 @Serializable private data class StockItemEdit(val itemId: String? = null, val preset: String? = null)
 
 @Serializable private data object StockCatalog
+
+/** A new movement for [itemId], or the correction of a refused one. */
+@Serializable private data class StockMovementEdit(
+    val itemId: String? = null,
+    val kind: String? = null,
+    val queuedId: String? = null
+)
+
+@Serializable private data class StockMovements(val itemId: String)
 
 @Serializable private data object Settings
 
@@ -327,8 +339,20 @@ private fun VillaNavHost(
             val id = entry.toRoute<StockItemDetail>().itemId
             StockItemDetailScreen(
                 onBack = dropUnlessResumed(block = close),
-                onEdit = dropUnlessResumed { navigation.navigate(StockItemEdit(id)) }
+                onEdit = dropUnlessResumed { navigation.navigate(StockItemEdit(id)) },
+                onMove = { kind: StockMovementKind -> navigation.navigate(StockMovementEdit(id, kind.name)) },
+                onAllMovements = dropUnlessResumed { navigation.navigate(StockMovements(id)) }
             )
+        }
+        composable<StockMovementEdit> {
+            StockMovementFormScreen(onClose = close, onSaved = { sent ->
+                saved(R.string.stock_movement_saved, sent)
+            })
+        }
+        composable<StockMovements> {
+            StockMovementsScreen(onBack = dropUnlessResumed(block = close), onReversed = {
+                scope.launch { messages.showSnackbar(resources.getString(R.string.stock_reversed_done)) }
+            })
         }
         composable<StockCatalog> {
             StockCatalogScreen(
@@ -344,9 +368,11 @@ private fun VillaNavHost(
             })
         }
         composable<History> {
-            HistoryScreen(onBack = dropUnlessResumed(block = close), onOpen = {
-                navigation.open(it.detail())
-            })
+            HistoryScreen(
+                onBack = dropUnlessResumed(block = close),
+                onOpen = { navigation.open(it.detail()) },
+                onOpenProduct = { navigation.open(StockItemDetail(it)) }
+            )
         }
         composable<Sync> {
             SyncScreen(
@@ -468,6 +494,7 @@ private fun NewOperation.correction(): Any = when (this) {
     is NewOperation.OfExpense -> ExpenseEdit(queuedId = operationId)
     is NewOperation.OfMovement -> MovementEdit(queuedId = operationId)
     is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
+    is NewOperation.OfStockMovement -> StockMovementEdit(queuedId = operationId)
 }
 
 /** Keeps one copy of each tab; Back returns to the home tab, then leaves the app. */

@@ -65,6 +65,12 @@ interface StockRepository {
     suspend fun update(saved: StockItem, content: StockItemContent): StockItem
 
     suspend fun archive(saved: StockItem): StockItem
+
+    /** Sending the same [StockMovementForm.operationId] again records nothing new. */
+    suspend fun record(form: StockMovementForm)
+
+    /** Undoes [movementId] with the opposite movement, dated today. */
+    suspend fun reverse(movementId: String, reason: String, operationId: String)
 }
 
 /** Every function throws [AppException] when it fails. */

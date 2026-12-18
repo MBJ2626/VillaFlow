@@ -78,7 +78,15 @@ data class StockMovement(
     val date: LocalDate,
     val comment: String?,
     val author: String,
-    val createdAt: Instant
+    val createdAt: Instant,
+    /** The movement this one undoes. */
+    val reversesId: String? = null,
+    /** Brought by a purchase: undone with it, not alone. */
+    val fromReception: Boolean = false,
+    /** Null once the server has it. */
+    val local: LocalState? = null,
+    /** Set by the phone that entered it: its queued copy is the same movement. */
+    val operationId: String? = null
 ) {
     /** Signed: what it adds to the stock. */
     val change: BigDecimal get() = if (direction == Direction.IN) quantity else quantity.negate()
@@ -108,6 +116,17 @@ data class StockData(
     /** Latest first. */
     fun movementsOf(itemId: String): List<StockMovement> =
         movements.filter { it.itemId == itemId }.sortedByDescending { it.createdAt }
+
+    fun movement(id: String): StockMovement? = movements.firstOrNull { it.id == id }
+
+    fun isReversed(id: String): Boolean = movements.any { it.reversesId == id }
+
+    /** What can still be undone: not an undoing itself, not a purchase, not already undone, sent. */
+    fun canReverse(movement: StockMovement): Boolean = movement.reason != StockReason.REVERSAL &&
+        !movement.fromReception &&
+        movement.local == null &&
+        !isReversed(movement.id) &&
+        item(movement.itemId)?.isArchived == false
 
     /** The products still followed, with their quantity and level, by name. */
     fun tracked(): List<TrackedItem> = items.filterNot { it.isArchived }
@@ -244,3 +263,82 @@ fun parseQuantity(text: String, unit: StockUnit, zeroAllowed: Boolean): BigDecim
 
 /** 12.500 as 12.5, 6.000 as 6: what a person would type. */
 fun BigDecimal.plain(): String = stripTrailingZeros().toPlainString()
+
+/** Reasons offered for each kind, in the order of the form. */
+val StockMovementKind.reasons: List<StockReason>
+    get() = when (this) {
+        StockMovementKind.IN -> listOf(StockReason.RESTOCK, StockReason.PURCHASE, StockReason.RETURN)
+        StockMovementKind.OUT -> listOf(StockReason.CONSUMPTION, StockReason.DAMAGED, StockReason.OTHER)
+        StockMovementKind.ADJUSTMENT -> listOf(
+            StockReason.COUNT,
+            StockReason.ENTRY_ERROR,
+            StockReason.DIFFERENCE
+        )
+    }
+
+/**
+ * An entry, an exit or an adjustment as typed. For an adjustment, [quantity] is what was counted: the
+ * server works out the difference, so a count made offline stays right whatever arrived meanwhile.
+ * Stored in the outbox, so the names must stay.
+ */
+@Serializable
+data class StockMovementForm(
+    val operationId: String,
+    val itemId: String,
+    /** Shown in the outbox, which has no access to the product. */
+    val itemName: String,
+    val unit: StockUnit,
+    val kind: StockMovementKind,
+    val reason: StockReason = kind.reasons.first(),
+    val quantity: String = "",
+    val date: String,
+    val comment: String = ""
+) {
+    /** [current] is the quantity the phone knows; the server checks again on arrival. */
+    fun errors(current: BigDecimal, today: LocalDate): Map<StockMovementField, AppError> = buildMap {
+        if (LocalDate.parse(date) > today) put(StockMovementField.DATE, AppError.DATE_IN_FUTURE)
+        val value = parseQuantity(quantity, unit, zeroAllowed = kind == StockMovementKind.ADJUSTMENT)
+        when {
+            value == null -> put(StockMovementField.QUANTITY, AppError.QUANTITY_INVALID)
+            kind == StockMovementKind.OUT && value > current ->
+                put(StockMovementField.QUANTITY, AppError.STOCK_INSUFFICIENT)
+            kind == StockMovementKind.ADJUSTMENT && value.compareTo(current) == 0 ->
+                put(StockMovementField.QUANTITY, AppError.QUANTITY_UNCHANGED)
+        }
+        if (kind == StockMovementKind.ADJUSTMENT && comment.isBlank()) {
+            put(StockMovementField.COMMENT, AppError.REASON_REQUIRED)
+        }
+    }
+
+    fun parsedQuantity(): BigDecimal? =
+        parseQuantity(quantity, unit, zeroAllowed = kind == StockMovementKind.ADJUSTMENT)
+
+    /** How the phone shows it until the server's version arrives. Null when it changes nothing. */
+    fun preview(current: BigDecimal): Triple<Direction, BigDecimal, BigDecimal>? {
+        val value = parsedQuantity() ?: return null
+        val change = when (kind) {
+            StockMovementKind.IN -> value
+            StockMovementKind.OUT -> value.negate()
+            StockMovementKind.ADJUSTMENT -> value - current
+        }
+        if (change.signum() == 0) return null
+        val direction = if (change.signum() > 0) Direction.IN else Direction.OUT
+        return Triple(direction, change.abs(), current + change)
+    }
+}
+
+enum class StockMovementField { QUANTITY, DATE, COMMENT }
+
+enum class StockChangeAction { CREATE, UPDATE, ARCHIVE }
+
+/** A line of the villa's history about the stock: a product or one of its movements. */
+data class StockChange(
+    val id: String,
+    /** Set for a product created, changed or archived. */
+    val itemId: String?,
+    /** Set for a movement recorded. */
+    val movementId: String?,
+    val action: StockChangeAction,
+    val author: String,
+    val at: Instant
+)

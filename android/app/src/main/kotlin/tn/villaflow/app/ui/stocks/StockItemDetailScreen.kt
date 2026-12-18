@@ -1,15 +1,21 @@
 package tn.villaflow.app.ui.stocks
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,15 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 import tn.villaflow.app.R
-import tn.villaflow.app.domain.Direction
-import tn.villaflow.app.domain.StockMovement
-import tn.villaflow.app.domain.StockUnit
+import tn.villaflow.app.domain.StockMovementKind
 import tn.villaflow.app.ui.components.ConfirmDialog
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.ErrorMessage
@@ -46,6 +48,8 @@ private const val MOVEMENTS_SHOWN = 5
 fun StockItemDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onMove: (StockMovementKind) -> Unit,
+    onAllMovements: () -> Unit,
     model: StockItemDetailViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -84,6 +88,7 @@ fun StockItemDetailScreen(
                     }
                     if (detail.item.isArchived) Explanation(stringResource(R.string.stock_archived_note))
                 }
+                if (!detail.item.isArchived) MoveButtons(onMove)
                 SectionCard {
                     Fact(stringResource(R.string.stock_category), detail.category?.name.orEmpty())
                     Fact(stringResource(R.string.stock_unit), stringResource(content.unit.label))
@@ -97,7 +102,7 @@ fun StockItemDetailScreen(
                     content.brand?.let { Fact(stringResource(R.string.stock_brand), it) }
                     content.notes?.let { Fact(stringResource(R.string.stock_notes), it) }
                 }
-                Movements(detail.movements.take(MOVEMENTS_SHOWN), content.unit)
+                Movements(detail, onAllMovements)
                 ErrorMessage(submit.error)
                 if (!detail.item.isArchived) {
                     OutlinedButton(onClick = { archiving = true }, modifier = Modifier.fillMaxWidth()) {
@@ -127,36 +132,38 @@ private fun Fact(label: String, value: String) {
     }
 }
 
-private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.FRANCE)
-
 @Composable
-private fun Movements(movements: List<StockMovement>, unit: StockUnit) {
+private fun Movements(detail: StockItemDetail, onAll: () -> Unit) {
     SectionCard {
         SectionTitle(stringResource(R.string.stock_last_movements))
-        if (movements.isEmpty()) Explanation(stringResource(R.string.stock_no_movement))
-        movements.forEachIndexed { index, movement ->
+        if (detail.movements.isEmpty()) Explanation(stringResource(R.string.stock_no_movement))
+        detail.movements.take(MOVEMENTS_SHOWN).forEachIndexed { index, movement ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            StockMovementRow(movement, detail.item.content.unit, movement.id in detail.reversed)
+        }
+        if (detail.movements.isNotEmpty()) {
+            TextButton(onClick = onAll) { Text(stringResource(R.string.stock_all_movements)) }
+        }
+    }
+}
+
+/** The three ways the quantity moves. Shown only for a product still followed. */
+@Composable
+private fun MoveButtons(onMove: (StockMovementKind) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(StockMovementKind.IN, R.string.stock_move_in, R.drawable.ic_add),
+            Triple(StockMovementKind.OUT, R.string.stock_move_out, R.drawable.ic_remove),
+            Triple(StockMovementKind.ADJUSTMENT, R.string.stock_move_adjust, R.drawable.ic_edit)
+        ).forEach { (kind, label, icon) ->
+            FilledTonalButton(
+                onClick = { onMove(kind) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(movement.reason.label), style = MaterialTheme.typography.bodyLarge)
-                    Explanation(
-                        stringResource(
-                            R.string.stock_movement_by,
-                            movement.date.format(dateFormat),
-                            movement.author
-                        )
-                    )
-                }
-                val sign = if (movement.direction == Direction.IN) "+" else "−"
-                Text(
-                    sign + quantityText(movement.quantity, unit),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(label), fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }

@@ -23,6 +23,7 @@ class Phone {
     val expenses = FakeExpenses()
     val cash = FakeCash()
     val advances = FakeAdvances()
+    val stock = FakeStock()
     val receipts = FakeReceipts()
     val store = FakeStore()
     val currencies = FakeCurrencyChoices()
@@ -37,7 +38,7 @@ class Phone {
         val outbox =
             Outbox(
                 store,
-                OperationSender(expenses, cash, advances, receipts),
+                OperationSender(expenses, cash, advances, stock, receipts),
                 receipts,
                 connectivity,
                 {},

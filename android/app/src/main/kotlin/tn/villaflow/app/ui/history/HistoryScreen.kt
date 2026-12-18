@@ -36,8 +36,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.ChangeAction
+import tn.villaflow.app.domain.Direction
+import tn.villaflow.app.domain.HistoryEntry
 import tn.villaflow.app.domain.JournalEntry
 import tn.villaflow.app.domain.ListedOperation
+import tn.villaflow.app.domain.StockChangeAction
+import tn.villaflow.app.domain.StockJournalEntry
+import tn.villaflow.app.domain.StockMovementKind
+import tn.villaflow.app.domain.StockReason
 import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.cash.title
 import tn.villaflow.app.ui.components.EmptyState
@@ -51,6 +57,8 @@ import tn.villaflow.app.ui.operations.cardRows
 import tn.villaflow.app.ui.operations.sentence
 import tn.villaflow.app.ui.relativeTo
 import tn.villaflow.app.ui.signed
+import tn.villaflow.app.ui.stocks.label
+import tn.villaflow.app.ui.stocks.quantityText
 import tn.villaflow.app.ui.theme.Tones
 import tn.villaflow.app.ui.time
 
@@ -66,6 +74,7 @@ private val actions =
 fun HistoryScreen(
     onBack: () -> Unit,
     onOpen: (ListedOperation) -> Unit,
+    onOpenProduct: (String) -> Unit,
     model: HistoryViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -75,7 +84,7 @@ fun HistoryScreen(
         model.onShown()
         onPauseOrDispose {}
     }
-    val days = remember(state.entries) { state.entries.groupBy { it.change.at.day() }.toList() }
+    val days = remember(state.entries) { state.entries.groupBy { it.at.day() }.toList() }
     val search: @Composable () -> Unit = { SearchField(state.query, model::search) }
     RefreshableScreen(
         stringResource(R.string.history_title),
@@ -117,7 +126,13 @@ fun HistoryScreen(
                 )
             }
             cardRows(entries, key = { it.id }) { entry ->
-                EntryRow(entry, state.categories) { onOpen(entry.operation) }
+                when (entry) {
+                    is HistoryEntry.OfOperation ->
+                        EntryRow(entry.entry, state.categories) { onOpen(entry.entry.operation) }
+                    is HistoryEntry.OfStock -> StockEntryRow(entry.entry) {
+                        onOpenProduct(entry.entry.item.id)
+                    }
+                }
             }
         }
     }
@@ -231,4 +246,82 @@ private fun JournalEntry.details(categories: List<Category>): List<String> {
         }
     val reason = change.reason?.let { stringResource(R.string.void_reason_shown, it) }
     return listOfNotNull(facts.joinToString(" · "), reason)
+}
+
+/** "Karim a sorti 4 rouleaux : Papier toilette". Neutral: it says what happened, never whether it was right. */
+@Composable
+private fun StockEntryRow(entry: StockJournalEntry, onClick: () -> Unit) {
+    val movement = entry.movement
+    val who = entry.change.author
+    val name = entry.item.name
+    val title =
+        when {
+            movement?.reason == StockReason.REVERSAL -> stringResource(
+                R.string.journal_stock_reversed,
+                who,
+                name
+            )
+            movement?.kind == StockMovementKind.ADJUSTMENT ->
+                stringResource(R.string.journal_stock_adjusted, who, name)
+            movement != null -> {
+                val quantity = quantityText(movement.quantity, entry.item.content.unit)
+                stringResource(
+                    if (movement.direction ==
+                        Direction.IN
+                    ) {
+                        R.string.journal_stock_in
+                    } else {
+                        R.string.journal_stock_out
+                    },
+                    who,
+                    quantity,
+                    name
+                )
+            }
+            entry.change.action == StockChangeAction.ARCHIVE -> stringResource(
+                R.string.journal_stock_archived,
+                who,
+                name
+            )
+            entry.change.action == StockChangeAction.UPDATE -> stringResource(
+                R.string.journal_stock_updated,
+                who,
+                name
+            )
+            else -> stringResource(R.string.journal_stock_created, who, name)
+        }
+    val (icon, tone) =
+        when (entry.action) {
+            ChangeAction.VOID -> R.drawable.ic_void to null
+            ChangeAction.UPDATE -> R.drawable.ic_edit to Tones.BLUE
+            ChangeAction.CREATE -> R.drawable.ic_inventory to Tones.TEAL
+        }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OperationTile(icon, tone)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            val details =
+                listOfNotNull(
+                    movement?.takeIf {
+                        it.kind == StockMovementKind.ADJUSTMENT ||
+                            it.reason == StockReason.REVERSAL
+                    }
+                        ?.let {
+                            (if (it.direction == Direction.IN) "+" else "−") +
+                                quantityText(it.quantity, entry.item.content.unit)
+                        },
+                    movement?.let { stringResource(it.reason.label) },
+                    movement?.comment
+                )
+            if (details.isNotEmpty()) Explanation(details.joinToString(" · "))
+        }
+        Explanation(entry.change.at.time())
+    }
 }

@@ -11,11 +11,14 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import tn.villaflow.app.domain.AppError
+import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Direction
 import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
 import tn.villaflow.app.domain.StockMovement
+import tn.villaflow.app.domain.StockMovementForm
 import tn.villaflow.app.domain.StockMovementKind
 import tn.villaflow.app.domain.StockReason
 import tn.villaflow.app.domain.StockRepository
@@ -92,6 +95,9 @@ internal data class StockMovementRow(
     @SerialName("movement_date") val date: String,
     val comment: String? = null,
     @SerialName("created_at") val createdAt: String,
+    @SerialName("reverses_id") val reversesId: String? = null,
+    @SerialName("reception_id") val receptionId: String? = null,
+    @SerialName("client_op_id") val operationId: String? = null,
     val author: NameRow? = null
 ) {
     /** Null for a kind or a reason that a newer server knows and this version does not. */
@@ -107,13 +113,16 @@ internal data class StockMovementRow(
         date = LocalDate.parse(date),
         comment = comment,
         author = author?.fullName.orEmpty(),
-        createdAt = createdAt.toInstant()
+        createdAt = createdAt.toInstant(),
+        reversesId = reversesId,
+        fromReception = receptionId != null,
+        operationId = operationId
     )
 
     companion object {
         const val COLUMNS =
             "id,stock_item_id,kind,reason,direction,quantity,quantity_before,quantity_after,movement_date," +
-                "comment,created_at,author:profiles!stock_movements_created_by_fkey(full_name)"
+                "comment,created_at,client_op_id,reverses_id,reception_id,author:profiles!stock_movements_created_by_fkey(full_name)"
     }
 }
 
@@ -165,6 +174,51 @@ class SupabaseStockRepository(private val postgrest: Postgrest) : StockRepositor
     override suspend fun archive(saved: StockItem): StockItem = write("archive_stock_item") {
         put("p_id", saved.id)
         put("p_expected_version", saved.version)
+    }
+
+    override suspend fun record(form: StockMovementForm) {
+        val quantity = form.parsedQuantity() ?: throw AppException(AppError.QUANTITY_INVALID)
+        serverCall {
+            postgrest.rpc(
+                "record_stock_movement",
+                buildJsonObject {
+                    put(
+                        "p_payload",
+                        buildJsonObject {
+                            put("stock_item_id", form.itemId)
+                            put("kind", form.kind.code)
+                            put("reason", form.reason.code)
+                            put(
+                                if (form.kind ==
+                                    StockMovementKind.ADJUSTMENT
+                                ) {
+                                    "counted_quantity"
+                                } else {
+                                    "quantity"
+                                },
+                                quantity.plain()
+                            )
+                            put("movement_date", form.date)
+                            put("comment", form.comment.trim().ifEmpty { null })
+                        }
+                    )
+                    put("p_client_op_id", form.operationId)
+                }
+            )
+        }
+    }
+
+    override suspend fun reverse(movementId: String, reason: String, operationId: String) {
+        serverCall {
+            postgrest.rpc(
+                "reverse_stock_movement",
+                buildJsonObject {
+                    put("p_id", movementId)
+                    put("p_reason", reason.trim())
+                    put("p_client_op_id", operationId)
+                }
+            )
+        }
     }
 
     private suspend fun write(function: String, parameters: JsonObjectBuilder.() -> Unit): StockItem =

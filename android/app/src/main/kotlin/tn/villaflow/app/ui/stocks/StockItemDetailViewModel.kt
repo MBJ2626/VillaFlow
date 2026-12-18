@@ -25,7 +25,9 @@ data class StockItemDetail(
     val quantity: java.math.BigDecimal,
     val level: StockLevel,
     /** Latest first. */
-    val movements: List<StockMovement>
+    val movements: List<StockMovement>,
+    /** Movements undone since. */
+    val reversed: Set<String> = emptySet()
 )
 
 data class StockItemDetailState(val detail: StockItemDetail? = null, val loaded: Boolean = false)
@@ -54,7 +56,8 @@ class StockItemDetailViewModel @Inject constructor(
                                 data.stock.category(it.content.categoryId),
                                 quantity,
                                 stockLevel(quantity, it.content.minimum),
-                                data.stock.movementsOf(itemId)
+                                data.stock.movementsOf(itemId),
+                                data.stock.movements.mapNotNullTo(mutableSetOf()) { m -> m.reversesId }
                             )
                         },
                         loaded = true

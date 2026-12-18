@@ -46,6 +46,10 @@ val AppError.message: Int
             AppError.UNIT_LOCKED -> R.string.error_unit_locked
             AppError.NAME_TAKEN -> R.string.error_name_taken
             AppError.ALREADY_ARCHIVED -> R.string.error_already_archived
+            AppError.STOCK_INSUFFICIENT -> R.string.error_stock_insufficient
+            AppError.QUANTITY_UNCHANGED -> R.string.error_quantity_unchanged
+            AppError.MOVEMENT_NOT_REVERSIBLE -> R.string.error_movement_not_reversible
+            AppError.DATE_IN_FUTURE -> R.string.error_date_in_future
             AppError.NOT_FOUND -> R.string.error_not_found
             AppError.FILE_UNREADABLE -> R.string.error_file_unreadable
             AppError.FILE_TOO_LARGE -> R.string.error_file_too_large

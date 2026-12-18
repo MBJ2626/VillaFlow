@@ -174,6 +174,7 @@ class RoomVillaStore @Inject constructor(
             advances = of(Kind.ADVANCE).map { it.read<AdvanceRow>().toDomain() },
             reimbursements = of(Kind.REIMBURSEMENT).map { it.read<ReimbursementRow>().toDomain() },
             changes = of(Kind.CHANGE).mapNotNull { it.read<ChangeRow>().toDomain() },
+            stockChanges = of(Kind.CHANGE).mapNotNull { it.read<ChangeRow>().toStockChange() },
             comments =
             of(Kind.COMMENT).map { it.read<CommentRow>() }
                 .groupBy({ it.operationId }, { it.toDomain() })

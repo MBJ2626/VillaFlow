@@ -56,6 +56,10 @@ import tn.villaflow.app.domain.ReimbursementForm
 import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SavedExpense
+import tn.villaflow.app.domain.StockItem
+import tn.villaflow.app.domain.StockItemContent
+import tn.villaflow.app.domain.StockMovementForm
+import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.VillaSnapshot
@@ -423,6 +427,28 @@ class FakeAdvances :
     }
 
     override suspend fun void(id: String, reason: String) = record("void $id $reason")
+}
+
+class FakeStock :
+    Recorder(),
+    StockRepository {
+    override suspend fun create(
+        villaId: String,
+        content: StockItemContent,
+        quantity: BigDecimal,
+        operationId: String
+    ) = throw AppException(AppError.UNKNOWN)
+
+    override suspend fun update(saved: StockItem, content: StockItemContent) =
+        throw AppException(AppError.UNKNOWN)
+
+    override suspend fun archive(saved: StockItem) = throw AppException(AppError.UNKNOWN)
+
+    override suspend fun record(form: StockMovementForm) =
+        record("record ${form.operationId} ${form.kind} ${form.quantity}")
+
+    override suspend fun reverse(movementId: String, reason: String, operationId: String) =
+        record("reverse $movementId $reason")
 }
 
 /** What it holds is what [store] reads next. */
