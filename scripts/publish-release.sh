@@ -68,9 +68,9 @@ fi
 # The file first: a phone must never be offered a version it cannot download.
 file=ss:///releases/villaflow-$code.apk
 # Left by an attempt that stopped half way: no phone knows it yet.
-(storage rm --yes "$file" 2>/dev/null) || true
+(storage rm "$file" 2>/dev/null) || true
 storage cp --content-type application/vnd.android.package-archive "$apk" "$file"
 quote="'"
-sql "insert into app_releases (version_code, version_name, notes, mandatory, file_size, sha256)
+sql_write "insert into app_releases (version_code, version_name, notes, mandatory, file_size, sha256)
      values ($code, '$name', '${notes//$quote/$quote$quote}', $mandatory, $size, '$sha')" >/dev/null
 echo "Publié. Les téléphones le proposent à leur prochaine ouverture de l'app."

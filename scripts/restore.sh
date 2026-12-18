@@ -32,7 +32,7 @@ trap 'rm -f "$script"' EXIT
   cat "$folder/data.sql"
   echo "\$$tag\$; end \$do\$;"
 } >"$script"
-sql --file "$script" >/dev/null
+sql_write --file "$script" >/dev/null
 
 while IFS=$'\t' read -r path type _; do
   [[ -n $path ]] || continue

@@ -36,4 +36,4 @@ Si l'envoi des justificatifs s'interrompt, repartir d'un projet vide.
 
 ## Essai
 
-`supabase/scripts/backup.sh` fait l'aller-retour sur la base locale : copie, base vidée, restauration, connexion, reçu identique, nouvelle dépense. Réussi le 17/12/2026. L'essai sur `prod` est à faire au moment de sa création.
+`supabase/scripts/backup.sh` fait l'aller-retour sur la base locale : copie, base vidée, restauration, connexion, reçu identique, nouvelle dépense. Réussi le 17/12/2026. La première sauvegarde de `villaflow-dev` date du même jour. La restauration dans un projet en ligne vide reste à essayer.
