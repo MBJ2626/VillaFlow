@@ -35,7 +35,7 @@ import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
-import tn.villaflow.app.domain.expenseCategoryFor
+import tn.villaflow.app.domain.searchable
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
 import tn.villaflow.app.ui.operations.RefusedEdit
@@ -47,6 +47,8 @@ data class FormChoices(
     val hasManager: Boolean,
     /** Recent titles, each with the last category it was filed under. */
     val titles: Map<String, String>,
+    /** By title (accents and case aside), the category of its first expense, voided ones aside. */
+    val firstCategories: Map<String, String> = emptyMap(),
     val suppliers: List<String>,
     /** Products a purchase can bring in. */
     val stock: StockData = StockData()
@@ -136,6 +138,12 @@ class ExpenseFormViewModel @Inject constructor(
                         .map { it.content }
                         .distinctBy { it.title }
                         .associate { it.title to it.categoryId },
+                    firstCategories =
+                    data.expenses
+                        .filter { it.voiding == null }
+                        .asReversed()
+                        .distinctBy { it.content.title.trim().searchable() }
+                        .associate { it.content.title.trim().searchable() to it.content.categoryId },
                     suppliers = data.expenses.mapNotNull { it.content.supplier }.distinct(),
                     stock = data.stock
                 )
@@ -203,17 +211,17 @@ class ExpenseFormViewModel @Inject constructor(
     }
 
     /**
-     * A product picked from the title menu names the expense and files it; a new one also receives it in stock,
+     * A product picked from the title menu names the expense and files it like its first purchase; a new one also receives it in stock,
      * with its quantity left to fill (the line can be removed).
      */
     fun useProduct(itemId: String) {
         val choices = state.value.choices ?: return
         val item = choices.stock.item(itemId)?.takeIf { !it.isArchived } ?: return
-        // The category this name had last time, else the one matching the product's stock category.
+        // Benja's rule: a product already bought keeps the category chosen the first time; a new one
+        // keeps whatever the user chose.
         val category =
-            choices.titles[item.name]?.takeIf { id -> choices.categories.any { it.id == id } }
-                ?: choices.stock.categories.firstOrNull { it.id == item.content.categoryId }
-                    ?.let { expenseCategoryFor(it, choices.categories) }?.id
+            choices.firstCategories[item.name.trim().searchable()]
+                ?.takeIf { id -> choices.categories.any { it.id == id } }
         val receives = state.value.isNew
         edit {
             copy(

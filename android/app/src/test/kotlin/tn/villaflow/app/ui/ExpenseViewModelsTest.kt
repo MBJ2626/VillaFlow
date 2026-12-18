@@ -130,10 +130,10 @@ class ExpenseViewModelsTest {
     }
 
     @Test
-    fun `a product never bought before is filed under the category of its stock shelf`() = runTest {
-        val pump =
+    fun `a product never bought before keeps the category the user chose`() = runTest {
+        val tablets =
             StockItem(
-                "pump",
+                "tab",
                 StockItemContent(
                     "Pastilles",
                     "shelf-pool",
@@ -149,10 +149,41 @@ class ExpenseViewModelsTest {
                 Instant.parse("2026-12-18T09:00:00Z")
             )
         val shelves = listOf(StockCategory("shelf-pool", "Piscine", 5, true))
-        store.holds(villaWith(recent, "185.5").copy(stock = StockData(shelves, listOf(pump))))
+        store.holds(villaWith(recent, "185.5").copy(stock = StockData(shelves, listOf(tablets))))
         val form = form()
         form.edit { copy(categoryId = "garden") }
-        form.useProduct("pump")
+        form.useProduct("tab")
+        assertEquals("garden", form.state.value.form.categoryId)
+    }
+
+    @Test
+    fun `a product bought before takes the category of its first purchase`() = runTest {
+        val firstThenOther =
+            listOf(
+                expense("6", "chlore", categoryId = "power", author = owner),
+                expense("5", "Chlore", categoryId = "pool", author = owner)
+            )
+        val chlorine =
+            StockItem(
+                "chl",
+                StockItemContent(
+                    "Chlore",
+                    "shelf-pool",
+                    StockUnit.KG,
+                    BigDecimal.ZERO,
+                    null,
+                    null,
+                    null,
+                    null
+                ),
+                false,
+                1,
+                Instant.parse("2026-12-18T09:00:00Z")
+            )
+        store.holds(villaWith(firstThenOther, "185.5").copy(stock = StockData(items = listOf(chlorine))))
+        val form = form()
+        form.edit { copy(categoryId = "garden") }
+        form.useProduct("chl")
         assertEquals("pool", form.state.value.form.categoryId)
     }
 
