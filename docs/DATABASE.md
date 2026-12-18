@@ -192,6 +192,22 @@ Migrations `20261222090000_stock_schema`, `20261222090100_stock_access`, `202612
 - Historique : `activity_logs` accepte `stock_item`, `stock_movement`, `stock_reception`, `shopping_item` et l'action `archive`. Les mouvements d'une réception sont racontés par la réception.
 - **Ordre de mise en ligne :** l'app 0.7.1 s'arrête sur un type d'historique inconnu. La version qui les ignore (à partir du lot 1) doit être installée sur les deux téléphones avant que quelqu'un enregistre du stock.
 
+### Module Préparer la villa
+
+Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261223090000_prep_schema` à `20261223090500_rpc_prep_sessions`, en local seulement.
+
+- `prep_checklist_items` : la liste de la villa (modèle), par zone (`zone`, `zone_order`, `sort_order`), titre, aide, `is_required`, lien facultatif vers un produit du stock (`stock_item_id`), `is_active`, `version`. La liste par défaut (29 tâches) est créée par un trigger à la création de la villa et par la migration pour les villas existantes (`private.add_prep_checklist`).
+- `prep_sessions` : une préparation. `checkin_date` obligatoire, `checkin_time` facultative, `state` (`in_progress`, `ready`), `closed_by`/`closed_at` remplis seulement quand elle est prête. Index unique partiel : une seule préparation `in_progress` par villa.
+- `prep_tasks` : copie figée des tâches du modèle (`checklist_item_id`) plus les tâches ajoutées (`client_op_id`). `state` (`todo`, `done`, `not_applicable`), `na_reason` seulement pour `not_applicable`, `flagged` avec `flag_reason` (`missing_product`, `repair`, `intervention`, `other`), `note`, `done_by`/`done_at` remplis dès que la tâche n'est plus à faire.
+- Aucune colonne de montant ni de quantité : une préparation ne touche ni aux dépenses, ni à la caisse, ni au stock.
+- RPC, toutes `security definer`, verrou de la villa, verrou optimiste par `version` :
+  - ouvertes aux deux rôles : `start_preparation(p_payload, p_client_op_id)` (copie le modèle actif), `update_preparation(p_id, p_changes, p_expected_version)` (titre, check-in, note), `add_prep_task(p_payload, p_client_op_id)`, `add_prep_checklist_item(p_payload, p_client_op_id)`, `update_prep_checklist_item(p_id, p_changes, p_expected_version)`, `deactivate_prep_checklist_item(p_id, p_expected_version)` ;
+  - réservées au gérant (`MANAGER_ONLY` sinon) : `set_prep_task_state(p_id, p_state, p_na_reason, p_expected_version)`, `flag_prep_task(p_id, p_flag_reason, p_expected_version)` (raison vide = retirer), `update_prep_task_note(p_id, p_note, p_expected_version)`, `close_preparation(p_id, p_expected_version)` (refus `REQUIRED_TASKS_LEFT`), `reopen_preparation(p_id, p_expected_version)`.
+  - Les créations sont idempotentes par `client_op_id`. Aucune RPC de ce module ne passe par la file hors ligne.
+- Historique : `activity_logs` accepte `prep_session`, `prep_task` et les actions `close`, `reopen`. Les tâches copiées au démarrage n'y figurent pas une par une. L'app 0.8.0 ignore ces lignes (type inconnu) sans s'arrêter.
+- Notifications : types `prep_ready` (clôture, au propriétaire) et `prep_flagged` (nouvelle tâche « à traiter »), aussi dans `notification_preferences`. L'app 0.8.0 affiche un type inconnu avec son titre et son texte.
+- Temps réel : les tables ne sont pas ajoutées à la publication. Chaque écriture du module inscrit une ligne dans `activity_logs`, déjà publiée, comme pour les tables financières et le stock (test `10_realtime`).
+
 ### Codes d'erreur
 
 Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté app :
@@ -204,6 +220,7 @@ Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté
 | Avances | `NO_ACTIVE_MANAGER`, `ADVANCE_ALREADY_REIMBURSED`, `AMOUNT_BELOW_REIMBURSED`, `ADVANCE_INVALID`, `ADVANCE_DUPLICATED`, `ALLOCATIONS_REQUIRED`, `ALLOCATIONS_MISMATCH`, `ALLOCATION_EXCEEDS_REMAINING` |
 | Notifications | `TOKEN_REQUIRED` |
 | Stocks | `QUANTITY_INVALID`, `UNIT_INVALID`, `UNIT_LOCKED`, `NAME_TAKEN`, `ALREADY_ARCHIVED`, `STOCK_INSUFFICIENT`, `QUANTITY_UNCHANGED`, `REASON_INVALID`, `DATE_IN_FUTURE`, `MOVEMENT_NOT_REVERSIBLE`, `GENERATED_MOVEMENT`, `LINES_REQUIRED`, `ITEM_REPEATED` |
+| Préparation | `MANAGER_ONLY`, `CHECKIN_DATE_REQUIRED`, `CHECKIN_DATE_PAST`, `DATE_INVALID`, `TIME_INVALID`, `ZONE_REQUIRED`, `STOCK_ITEM_INVALID`, `PREPARATION_ALREADY_OPEN`, `PREPARATION_CLOSED`, `PREPARATION_NOT_CLOSED`, `REQUIRED_TASKS_LEFT`, `FLAG_REASON_INVALID`, `STATE_INVALID` |
 | Concurrence | `VERSION_CONFLICT`, `ALREADY_VOIDED`, `CLIENT_OP_ID_REQUIRED`, `CLIENT_OP_ID_CONFLICT` |
 | Membres | `ALREADY_A_MEMBER`, `MANAGER_ALREADY_ACTIVE`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `INVITATION_NOT_PENDING`, `INVITATION_EXPIRED` |
 

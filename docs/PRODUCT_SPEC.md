@@ -337,6 +337,10 @@ Spécification « Module Stocks v1.0 », audit du 18/12/2026. Décisions validé
 - « Préparer la villa » est la prochaine étape, hors de ce module.
 - Ajout d'un produit (demande du 18/12/2026, remplace la saisie libre de la spécification §5) : l'app propose une liste prête, rangée par catégorie (hygiène, nettoyage, consommables, cuisine, piscine, entretien, linge). On choisit un produit et on saisit seulement la quantité et le seuil ; nom, unité, cible et emplacement restent modifiables en option. Un produit absent de la liste s'ajoute à la main. La liste vit dans l'app (`domain/StockCatalog.kt`) ; un produit déjà suivi n'y apparaît plus.
 
+### Module « Préparer la villa » (demande de Benja du 18/12/2026)
+
+Liste de tâches par pièce que le gérant parcourt avant chaque arrivée, avec une seule échéance : la date de check-in. Décisions et règles : [PREPARATION.md](PREPARATION.md). Écart avec la règle « mêmes droits » : seul le gérant coche et clôture, le propriétaire suit et peut ajouter des tâches ([SECURITY.md](SECURITY.md#philosophie-règle-produit-qui-a-valeur-de-règle-de-sécurité)).
+
 ### Hors périmètre
 
 - Validation obligatoire, notation ou surveillance du gérant

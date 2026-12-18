@@ -18,6 +18,8 @@
 | Gérer les catégories | Oui | Si `manager_can_manage_categories` = vrai (défaut) |
 | Paramètres de la villa (nom, seuil caisse faible, réglages) | Oui | Non |
 | Inviter / retirer un membre | Oui | Non |
+| Préparer la villa : démarrer, changer le check-in, ajouter une tâche, modifier la liste de la villa | Oui | Oui |
+| Préparer la villa : cocher, marquer « à traiter », noter une tâche, clôturer, rouvrir | Non (lecture) | Oui |
 
 Toutes les permissions sont appliquées **côté serveur** (RLS + fonctions RPC). L'interface ne fait que refléter ces droits.
 
@@ -70,6 +72,8 @@ Mise à jour depuis l'app :
 ## Philosophie (règle produit qui a valeur de règle de sécurité)
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
+
+**Écart assumé, module « Préparer la villa » (décision de Benja du 18/12/2026, [PREPARATION.md](PREPARATION.md)).** Ici les deux rôles n'ont pas les mêmes droits : seul le gérant change l'état d'une tâche, la marque « à traiter », clôture et rouvre ; le propriétaire suit en lecture et peut ajouter des tâches. L'écart va dans le sens de l'autonomie du gérant : le propriétaire n'a ni bouton approuver / refuser, ni validation de la clôture, ni notation. Le refus est appliqué en base (`MANAGER_ONLY`).
 
 ## Secrets et configuration
 
