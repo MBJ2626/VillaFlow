@@ -30,6 +30,7 @@ import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.TitledScreen
 import tn.villaflow.app.ui.operations.DateField
+import tn.villaflow.app.ui.operations.Notice
 
 /** Spec Stocks section 6: an entry, an exit or a count. No amount: money stays in the expenses. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -37,6 +38,7 @@ import tn.villaflow.app.ui.operations.DateField
 fun StockMovementFormScreen(
     onClose: () -> Unit,
     onSaved: (sent: Boolean) -> Unit,
+    onPurchase: (itemId: String) -> Unit,
     model: StockMovementFormViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -76,6 +78,11 @@ fun StockMovementFormScreen(
                     onClick = { model.edit { copy(reason = reason) } },
                     label = { Text(stringResource(reason.label)) }
                 )
+            }
+        }
+        if (form.kind == StockMovementKind.IN) {
+            Notice(stringResource(R.string.purchase_hint), stringResource(R.string.purchase_hint_action)) {
+                onPurchase(form.itemId)
             }
         }
         val adjusting = form.kind == StockMovementKind.ADJUSTMENT

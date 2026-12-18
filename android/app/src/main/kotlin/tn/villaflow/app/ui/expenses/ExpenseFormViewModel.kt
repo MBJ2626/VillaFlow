@@ -26,11 +26,13 @@ import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
+import tn.villaflow.app.domain.PurchaseLine
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.ui.SubmitViewModel
@@ -44,7 +46,9 @@ data class FormChoices(
     val hasManager: Boolean,
     /** Recent titles, each with the last category it was filed under. */
     val titles: Map<String, String>,
-    val suppliers: List<String>
+    val suppliers: List<String>,
+    /** Products a purchase can bring in. */
+    val stock: StockData = StockData()
 )
 
 data class ExpenseFormState(
@@ -131,13 +135,27 @@ class ExpenseFormViewModel @Inject constructor(
                         .map { it.content }
                         .distinctBy { it.title }
                         .associate { it.title to it.categoryId },
-                    suppliers = data.expenses.mapNotNull { it.content.supplier }.distinct()
+                    suppliers = data.expenses.mapNotNull { it.content.supplier }.distinct(),
+                    stock = data.stock
                 )
             val usual = data.expenses.firstOrNull { it.authorId == me }?.content?.categoryId
             val category =
                 state.form.categoryId ?: usual?.takeIf { id -> choices.categories.any { it.id == id } }
-            state.copy(choices = choices, form = state.form.copy(categoryId = category))
+            state.copy(choices = choices, form = withPreset(state.form.copy(categoryId = category), data))
         }
+    }
+
+    /** Opened from a product: the purchase starts with it, named after it. Once only. */
+    private fun withPreset(form: ExpenseForm, data: VillaData): ExpenseForm {
+        val itemId = saved.get<String>(STOCK_ITEM_ID) ?: return form
+        if (saved.get<Boolean>(PRESET_DONE) == true) return form
+        val item = data.stock.item(itemId)?.takeIf { !it.isArchived } ?: return form
+        saved[PRESET_DONE] = true
+        if (form.stock.any { it.itemId == itemId }) return form
+        return form.copy(
+            title = form.title.ifBlank { item.name },
+            stock = form.stock + PurchaseLine(item.id, item.name, item.content.unit)
+        )
     }
 
     /** Shows the latest version known, unless the same version is already being edited. */
@@ -223,6 +241,10 @@ class ExpenseFormViewModel @Inject constructor(
     companion object {
         /** Name of the route argument. */
         const val EXPENSE_ID = "expenseId"
+
+        /** A purchase opened from this product. */
+        const val STOCK_ITEM_ID = "stockItemId"
+        private const val PRESET_DONE = "presetDone"
         private const val FORM = "form"
         private const val VERSION = "version"
     }

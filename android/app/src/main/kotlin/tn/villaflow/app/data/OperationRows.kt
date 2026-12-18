@@ -90,6 +90,16 @@ internal data class ChangeRow(
                 profiles.fullName,
                 createdAt.toInstant()
             )
+            "stock_reception" ->
+                StockChange(
+                    id,
+                    null,
+                    null,
+                    action,
+                    profiles.fullName,
+                    createdAt.toInstant(),
+                    receptionId = operationId
+                )
             else -> null
         }
     }

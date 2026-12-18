@@ -22,13 +22,29 @@ class OperationSender @Inject constructor(
             when (operation) {
                 is NewOperation.OfExpense -> {
                     val content = operation.form.content() ?: throw AppException(AppError.AMOUNT_INVALID)
-                    OperationRef(OperationType.EXPENSE, expenses.saveNew(villaId, content, id).id)
+                    val lines = operation.form.stock
+                    val saved =
+                        if (lines.isEmpty()) {
+                            expenses.saveNew(villaId, content, id)
+                        } else {
+                            // Same promise as saveNew: a queued purchase corrected since is updated.
+                            val first = stock.purchase(villaId, content, lines, id)
+                            if (first.content == content ||
+                                first.version > 1
+                            ) {
+                                first
+                            } else {
+                                expenses.update(first, content)
+                            }
+                        }
+                    OperationRef(OperationType.EXPENSE, saved.id)
                 }
                 is NewOperation.OfMovement -> {
                     val content = operation.form.content() ?: throw AppException(AppError.AMOUNT_INVALID)
                     OperationRef(OperationType.CASHBOX_TRANSACTION, cash.saveNew(villaId, content, id).id)
                 }
                 is NewOperation.OfStockMovement -> return stock.record(operation.form)
+                is NewOperation.OfStockReception -> return stock.receive(operation.form)
                 is NewOperation.OfReimbursement -> {
                     val (content, parts) = operation.form.content() to operation.form.allocations()
                     OperationRef(

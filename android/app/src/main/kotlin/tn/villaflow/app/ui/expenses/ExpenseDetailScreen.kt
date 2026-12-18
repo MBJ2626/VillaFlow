@@ -1,18 +1,27 @@
 package tn.villaflow.app.ui.expenses
 
 import android.content.res.Resources
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
+import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.MoneyText
 import tn.villaflow.app.ui.components.Explanation
@@ -21,11 +30,13 @@ import tn.villaflow.app.ui.operations.Fact
 import tn.villaflow.app.ui.operations.OperationDetailScreen
 import tn.villaflow.app.ui.operations.VoidTexts
 import tn.villaflow.app.ui.operations.Voided
+import tn.villaflow.app.ui.stocks.quantityText
 
 @Composable
 fun ExpenseDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onReceive: () -> Unit,
     model: ExpenseDetailViewModel = hiltViewModel()
 ) {
     val resources = LocalResources.current
@@ -40,7 +51,10 @@ fun ExpenseDetailScreen(
         onEdit = onEdit,
         rate = { it.expense.rate },
         categories = { it.categories }
-    ) { details -> Summary(details.operation.expense, details.operation.categories) }
+    ) { details ->
+        Summary(details.operation.expense, details.operation.categories)
+        Received(details.operation, onReceive)
+    }
 }
 
 private fun Expense.voidTexts(resources: Resources, money: MoneyText) = VoidTexts(
@@ -82,4 +96,42 @@ private fun Summary(expense: Expense, categories: List<Category>) {
     Fact(R.string.payment_label, content.paymentMethod?.let { stringResource(it.label) })
     Fact(R.string.description_label, content.description)
     Fact(R.string.detail_added_by, expense.authorName)
+}
+
+/** What this purchase brought into the stock, and a way to add the rest. */
+@Composable
+private fun Received(filed: FiledExpense, onReceive: () -> Unit) {
+    if (filed.received.isEmpty() && !filed.canReceive) return
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    if (filed.received.isNotEmpty()) {
+        Text(
+            stringResource(R.string.received_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        filed.received.forEach { movement ->
+            val item = filed.stock.item(movement.itemId)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    item?.name.orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "+" + quantityText(movement.quantity, item?.content?.unit ?: StockUnit.UNIT),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+    if (filed.canReceive) {
+        OutlinedButton(onClick = onReceive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(
+                stringResource(
+                    if (filed.received.isEmpty()) R.string.received_add else R.string.received_more
+                )
+            )
+        }
+    }
 }

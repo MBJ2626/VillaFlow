@@ -32,6 +32,13 @@ sealed interface NewOperation {
     }
 
     @Serializable
+    @SerialName("stock_reception")
+    data class OfStockReception(val form: StockReceptionForm) : NewOperation {
+        override val operationId get() = form.operationId
+        override val receipts get() = emptyList<DraftReceipt>()
+    }
+
+    @Serializable
     @SerialName("reimbursement")
     data class OfReimbursement(val form: ReimbursementForm) : NewOperation {
         override val operationId get() = form.operationId

@@ -75,6 +75,7 @@ fun HistoryScreen(
     onBack: () -> Unit,
     onOpen: (ListedOperation) -> Unit,
     onOpenProduct: (String) -> Unit,
+    onOpenExpense: (String) -> Unit,
     model: HistoryViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -131,6 +132,9 @@ fun HistoryScreen(
                         EntryRow(entry.entry, state.categories) { onOpen(entry.entry.operation) }
                     is HistoryEntry.OfStock -> StockEntryRow(entry.entry) {
                         onOpenProduct(entry.entry.item.id)
+                    }
+                    is HistoryEntry.OfReception -> ReceptionRow(entry) {
+                        entry.expenseId?.let(onOpenExpense) ?: onOpenProduct(entry.lines.first().first.id)
                     }
                 }
             }
@@ -321,6 +325,39 @@ private fun StockEntryRow(entry: StockJournalEntry, onClick: () -> Unit) {
                     movement?.comment
                 )
             if (details.isNotEmpty()) Explanation(details.joinToString(" · "))
+        }
+        Explanation(entry.change.at.time())
+    }
+}
+
+/** "Karim a reçu 2 produits", then each product with its quantity. Opens the expense that paid. */
+@Composable
+private fun ReceptionRow(entry: HistoryEntry.OfReception, onClick: () -> Unit) {
+    val count = entry.lines.size
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OperationTile(R.drawable.ic_cart, Tones.TEAL)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(
+                    R.string.journal_stock_received,
+                    entry.change.author,
+                    pluralStringResource(R.plurals.products, count, count)
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Explanation(
+                entry.lines.map { (item, movement) ->
+                    item.name + " +" + quantityText(movement.quantity, item.content.unit)
+                }.joinToString(" · ")
+            )
         }
         Explanation(entry.change.at.time())
     }

@@ -47,12 +47,28 @@ sealed interface HistoryEntry {
         override val id get() = entry.change.id
         override val at get() = entry.change.at
     }
+
+    /** Products received with a purchase, told once for all of them. */
+    data class OfReception(val change: StockChange, val lines: List<Pair<StockItem, StockMovement>>) :
+        HistoryEntry {
+        override val id get() = change.id
+        override val at get() = change.at
+        val expenseId: String? get() = lines.firstNotNullOfOrNull { it.second.expenseId }
+    }
 }
 
 /** Money and stock together, latest first. No search by person, as for the journal. */
 fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> {
     val words = query.trim().searchable()
-    val stockEntries = stockChanges.mapNotNull { change ->
+    val receptions = stockChanges.filter { it.receptionId != null }.mapNotNull { change ->
+        val lines = stock.movements.filter { it.receptionId == change.receptionId }
+            .mapNotNull { movement -> stock.item(movement.itemId)?.let { it to movement } }
+        HistoryEntry.OfReception(change, lines).takeIf { lines.isNotEmpty() }
+    }.filter { entry ->
+        (action == null || action == ChangeAction.CREATE) &&
+            (words.isEmpty() || entry.lines.any { words in it.first.name.searchable() })
+    }
+    val stockEntries = stockChanges.filter { it.receptionId == null }.mapNotNull { change ->
         val movement = change.movementId?.let(stock::movement)
         val item = stock.item(change.itemId ?: movement?.itemId ?: return@mapNotNull null)
             ?: return@mapNotNull null
@@ -63,7 +79,7 @@ fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> 
     }
     return (
         journal(action, query).map { HistoryEntry.OfOperation(it) } +
-            stockEntries.map { HistoryEntry.OfStock(it) }
+            stockEntries.map { HistoryEntry.OfStock(it) } + receptions
         )
         .sortedWith(compareBy<HistoryEntry>({ it.at }, { it.id }).reversed())
 }

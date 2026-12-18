@@ -92,6 +92,7 @@ import tn.villaflow.app.ui.stocks.StockItemDetailScreen
 import tn.villaflow.app.ui.stocks.StockItemFormScreen
 import tn.villaflow.app.ui.stocks.StockMovementFormScreen
 import tn.villaflow.app.ui.stocks.StockMovementsScreen
+import tn.villaflow.app.ui.stocks.StockReceptionScreen
 import tn.villaflow.app.ui.stocks.StocksScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
@@ -165,6 +166,10 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data class StockMovements(val itemId: String)
 
+/** The products of an expense already entered, or the correction of a refused reception. */
+@Serializable
+private data class StockReceptionEdit(val expenseId: String? = null, val queuedId: String? = null)
+
 @Serializable private data object Settings
 
 @Serializable private data object EditVilla
@@ -187,7 +192,13 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 @Serializable private data class ExpenseDetail(val expenseId: String)
 
 /** A new expense without an id, an edit with one. [queuedId] is one the server refused. */
-@Serializable private data class ExpenseEdit(val expenseId: String? = null, val queuedId: String? = null)
+@Serializable
+private data class ExpenseEdit(
+    val expenseId: String? = null,
+    val queuedId: String? = null,
+    /** A purchase that starts with this product. */
+    val stockItemId: String? = null
+)
 
 /** A new movement of this type without an id, an edit with one. */
 @Serializable
@@ -317,8 +328,12 @@ private fun VillaNavHost(
             val id = entry.toRoute<ExpenseDetail>().expenseId
             ExpenseDetailScreen(
                 onBack = dropUnlessResumed(block = close),
-                onEdit = dropUnlessResumed { navigation.navigate(ExpenseEdit(id)) }
+                onEdit = dropUnlessResumed { navigation.navigate(ExpenseEdit(id)) },
+                onReceive = dropUnlessResumed { navigation.navigate(StockReceptionEdit(expenseId = id)) }
             )
+        }
+        composable<StockReceptionEdit> {
+            StockReceptionScreen(onClose = close, onSaved = { sent -> saved(R.string.reception_saved, sent) })
         }
         composable<ExpenseEdit> { entry ->
             val isNew = entry.toRoute<ExpenseEdit>().expenseId == null
@@ -332,7 +347,8 @@ private fun VillaNavHost(
         composable<Stocks> {
             StocksScreen(
                 onAdd = dropUnlessResumed { navigation.navigate(StockCatalog) },
-                onOpen = { navigation.open(StockItemDetail(it)) }
+                onOpen = { navigation.open(StockItemDetail(it)) },
+                onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) }
             )
         }
         composable<StockItemDetail> { entry ->
@@ -345,9 +361,14 @@ private fun VillaNavHost(
             )
         }
         composable<StockMovementEdit> {
-            StockMovementFormScreen(onClose = close, onSaved = { sent ->
-                saved(R.string.stock_movement_saved, sent)
-            })
+            StockMovementFormScreen(
+                onClose = close,
+                onSaved = { sent -> saved(R.string.stock_movement_saved, sent) },
+                onPurchase = { itemId ->
+                    navigation.popBackStack()
+                    navigation.navigate(ExpenseEdit(stockItemId = itemId))
+                }
+            )
         }
         composable<StockMovements> {
             StockMovementsScreen(onBack = dropUnlessResumed(block = close), onReversed = {
@@ -371,7 +392,8 @@ private fun VillaNavHost(
             HistoryScreen(
                 onBack = dropUnlessResumed(block = close),
                 onOpen = { navigation.open(it.detail()) },
-                onOpenProduct = { navigation.open(StockItemDetail(it)) }
+                onOpenProduct = { navigation.open(StockItemDetail(it)) },
+                onOpenExpense = { navigation.open(ExpenseDetail(it)) }
             )
         }
         composable<Sync> {
@@ -492,6 +514,7 @@ private fun CashMovement.detail(): Any =
 /** The form of a refused operation, as it was filled in. */
 private fun NewOperation.correction(): Any = when (this) {
     is NewOperation.OfExpense -> ExpenseEdit(queuedId = operationId)
+    is NewOperation.OfStockReception -> StockReceptionEdit(queuedId = operationId)
     is NewOperation.OfMovement -> MovementEdit(queuedId = operationId)
     is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
     is NewOperation.OfStockMovement -> StockMovementEdit(queuedId = operationId)

@@ -46,7 +46,10 @@ import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.ExpenseForm
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
+import tn.villaflow.app.domain.PurchaseLine
+import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.formatAmount
+import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.message
 import tn.villaflow.app.ui.operations.AmountField
@@ -56,6 +59,7 @@ import tn.villaflow.app.ui.operations.OperationFormScreen
 import tn.villaflow.app.ui.operations.PaymentField
 import tn.villaflow.app.ui.operations.ReceiptPicker
 import tn.villaflow.app.ui.operations.SourceCard
+import tn.villaflow.app.ui.stocks.PurchaseLinesEditor
 
 private const val SUGGESTIONS = 4
 
@@ -117,6 +121,10 @@ private fun Fields(state: ExpenseFormState, model: ExpenseFormViewModel) {
         state.fieldErrors[OperationField.CATEGORY]
     ) { model.edit { copy(categoryId = it) } }
     DateField(LocalDate.parse(form.date)) { model.edit { copy(date = it.toString()) } }
+    val stock = choices?.stock
+    if (state.isNew && stock != null && (form.stock.isNotEmpty() || stock.items.any { !it.isArchived })) {
+        StockSection(form, stock, state.fieldErrors[OperationField.STOCK]) { model.edit { copy(stock = it) } }
+    }
     OptionalFields(form, choices?.suppliers.orEmpty(), model::edit)
 }
 
@@ -263,4 +271,23 @@ private fun OptionalFields(
         capitalization = KeyboardCapitalization.Sentences,
         singleLine = false
     )
+}
+
+/** A purchase of consumables brings its products in; the expense alone counts the money. */
+@Composable
+private fun StockSection(
+    form: ExpenseForm,
+    stock: StockData,
+    error: AppError?,
+    onChange: (List<PurchaseLine>) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.purchase_section),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (form.stock.isEmpty()) Explanation(stringResource(R.string.purchase_section_help))
+        PurchaseLinesEditor(form.stock, stock, error, onChange)
+    }
 }

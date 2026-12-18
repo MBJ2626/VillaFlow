@@ -50,7 +50,8 @@ begin
   v_item := private.active_stock_item(v_item_id);
   if coalesce(v_kind, '') not in ('in', 'out', 'adjustment') then perform private.fail('TYPE_INVALID'); end if;
   if v_reason is null or not (
-       (v_kind = 'in' and v_reason in ('purchase', 'restock', 'return'))
+       -- A purchase comes in with its expense (create_stock_purchase, receive_stock_purchase).
+       (v_kind = 'in' and v_reason in ('restock', 'return'))
     or (v_kind = 'out' and v_reason in ('consumption', 'damaged', 'other'))
     or (v_kind = 'adjustment' and v_reason in ('count', 'entry_error', 'difference'))) then
     perform private.fail('REASON_INVALID');

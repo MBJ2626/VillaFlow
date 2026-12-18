@@ -71,6 +71,20 @@ interface StockRepository {
 
     /** Undoes [movementId] with the opposite movement, dated today. */
     suspend fun reverse(movementId: String, reason: String, operationId: String)
+
+    /**
+     * One expense, paid once like any other, and the products it brought. The [operationId] keys both:
+     * sent again, the server returns the expense and adds nothing.
+     */
+    suspend fun purchase(
+        villaId: String,
+        content: ExpenseContent,
+        lines: List<PurchaseLine>,
+        operationId: String
+    ): SavedExpense
+
+    /** Products bought with an expense already entered. No money moves. */
+    suspend fun receive(form: StockReceptionForm)
 }
 
 /** Every function throws [AppException] when it fails. */

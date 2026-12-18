@@ -94,6 +94,32 @@ class OutboxTest {
         assertTrue(states().isEmpty())
     }
 
+    private val paper = PurchaseLine("paper", "Papier toilette", StockUnit.ROLL, "12")
+
+    @Test
+    fun `a purchase with products is one call that pays once and brings them in`() = runTest {
+        val purchase = newExpense("p", "84,500", receipts = listOf(photo)).let {
+            it.copy(form = it.form.copy(stock = listOf(paper)))
+        }
+        assertTrue(outbox().create(purchase))
+        assertTrue(expenses.calls.isEmpty())
+        assertEquals(listOf("purchase p 84.500 paper=12"), stock.calls)
+        assertEquals(listOf("EXPENSE bought1 photo"), receipts.queued)
+    }
+
+    @Test
+    fun `products bought with an earlier expense wait offline like the rest`() = runTest {
+        connectivity.online.value = false
+        val reception = NewOperation.OfStockReception(
+            StockReceptionForm("r", "expense-1", "Courses", "2026-12-16", listOf(paper))
+        )
+        assertFalse(outbox().create(reception))
+        assertEquals(listOf("r" to QueueState.PENDING), states())
+        connectivity.online.value = true
+        assertEquals(null, outbox().send())
+        assertEquals(listOf("receive expense-1 paper=12"), stock.calls)
+    }
+
     private fun stockExit(id: String) = NewOperation.OfStockMovement(
         StockMovementForm(
             operationId = id,

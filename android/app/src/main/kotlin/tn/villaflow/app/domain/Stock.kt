@@ -83,6 +83,9 @@ data class StockMovement(
     val reversesId: String? = null,
     /** Brought by a purchase: undone with it, not alone. */
     val fromReception: Boolean = false,
+    /** The expense that paid for it, for an entry of a purchase. */
+    val expenseId: String? = null,
+    val receptionId: String? = null,
     /** Null once the server has it. */
     val local: LocalState? = null,
     /** Set by the phone that entered it: its queued copy is the same movement. */
@@ -267,7 +270,8 @@ fun BigDecimal.plain(): String = stripTrailingZeros().toPlainString()
 /** Reasons offered for each kind, in the order of the form. */
 val StockMovementKind.reasons: List<StockReason>
     get() = when (this) {
-        StockMovementKind.IN -> listOf(StockReason.RESTOCK, StockReason.PURCHASE, StockReason.RETURN)
+        // A purchase comes in with its expense, never alone.
+        StockMovementKind.IN -> listOf(StockReason.RESTOCK, StockReason.RETURN)
         StockMovementKind.OUT -> listOf(StockReason.CONSUMPTION, StockReason.DAMAGED, StockReason.OTHER)
         StockMovementKind.ADJUSTMENT -> listOf(
             StockReason.COUNT,
@@ -340,5 +344,87 @@ data class StockChange(
     val movementId: String?,
     val action: StockChangeAction,
     val author: String,
-    val at: Instant
+    val at: Instant,
+    /** Set for the products of a purchase received. */
+    val receptionId: String? = null
 )
+
+/** A product received with a purchase, and how many. No price: the expense holds the money. */
+@Serializable
+data class PurchaseLine(
+    val itemId: String,
+    val itemName: String,
+    val unit: StockUnit,
+    val quantity: String = ""
+) {
+    /** Null unless something is received, in the unit's steps. */
+    fun parsed(): BigDecimal? = parseQuantity(quantity, unit, zeroAllowed = false)
+}
+
+/** Null when every line holds a quantity. */
+fun List<PurchaseLine>.error(): AppError? = when {
+    isEmpty() -> AppError.LINES_REQUIRED
+    any { it.parsed() == null } -> AppError.QUANTITY_INVALID
+    else -> null
+}
+
+/** Products bought with an expense already entered. Works offline; no money moves. */
+@Serializable
+data class StockReceptionForm(
+    val operationId: String,
+    val expenseId: String,
+    val expenseTitle: String,
+    val date: String,
+    val lines: List<PurchaseLine> = emptyList(),
+    val note: String = ""
+) {
+    fun errors(today: LocalDate): Map<StockReceptionField, AppError> = buildMap {
+        lines.error()?.let { put(StockReceptionField.LINES, it) }
+        if (LocalDate.parse(date) > today) put(StockReceptionField.DATE, AppError.DATE_IN_FUTURE)
+    }
+}
+
+enum class StockReceptionField { LINES, DATE }
+
+/** The entries a purchase adds, as the phone sees them before the server answers. */
+fun StockData.plusReception(
+    lines: List<PurchaseLine>,
+    date: LocalDate,
+    expenseId: String?,
+    operationId: String,
+    author: String,
+    createdAt: Instant,
+    local: LocalState
+): StockData {
+    // The server's version arrived: the phone's own guess goes.
+    if (movements.any { it.operationId == operationId }) return this
+    val added = lines.mapNotNull { line ->
+        val quantity = line.parsed() ?: return@mapNotNull null
+        if (item(line.itemId) == null) return@mapNotNull null
+        line to quantity
+    }
+    var result = this
+    added.forEachIndexed { index, (line, quantity) ->
+        val before = result.quantity(line.itemId)
+        result = result.copy(
+            movements = result.movements + StockMovement(
+                id = "$operationId-$index",
+                itemId = line.itemId,
+                kind = StockMovementKind.IN,
+                reason = StockReason.PURCHASE,
+                direction = Direction.IN,
+                quantity = quantity,
+                before = before,
+                after = before + quantity,
+                date = date,
+                comment = null,
+                author = author,
+                createdAt = createdAt,
+                fromReception = true,
+                expenseId = expenseId,
+                local = local
+            )
+        )
+    }
+    return result
+}

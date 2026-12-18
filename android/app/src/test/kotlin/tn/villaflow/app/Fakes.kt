@@ -44,6 +44,7 @@ import tn.villaflow.app.domain.NotificationType
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.PendingReceipt
+import tn.villaflow.app.domain.PurchaseLine
 import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.domain.QueuedOperation
 import tn.villaflow.app.domain.Receipt
@@ -59,6 +60,7 @@ import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
 import tn.villaflow.app.domain.StockMovementForm
+import tn.villaflow.app.domain.StockReceptionForm
 import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaRepository
@@ -449,6 +451,23 @@ class FakeStock :
 
     override suspend fun reverse(movementId: String, reason: String, operationId: String) =
         record("reverse $movementId $reason")
+
+    val purchased = mutableMapOf<String, SavedExpense>()
+
+    override suspend fun purchase(
+        villaId: String,
+        content: ExpenseContent,
+        lines: List<PurchaseLine>,
+        operationId: String
+    ): SavedExpense {
+        record(
+            "purchase $operationId ${content.amount} " + lines.joinToString { "${it.itemId}=${it.quantity}" }
+        )
+        return purchased.getOrPut(operationId) { SavedExpense("bought${purchased.size + 1}", content, 1) }
+    }
+
+    override suspend fun receive(form: StockReceptionForm) =
+        record("receive ${form.expenseId} " + form.lines.joinToString { "${it.itemId}=${it.quantity}" })
 }
 
 /** What it holds is what [store] reads next. */

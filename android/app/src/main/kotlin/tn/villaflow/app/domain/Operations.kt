@@ -40,7 +40,10 @@ enum class OperationField {
     SUPPLIER,
     PAYMENT_METHOD,
     DESCRIPTION,
-    NOTE
+    NOTE,
+
+    /** The products a purchase brings into the stock. */
+    STOCK
 }
 
 /** Raw server values: the interface knows how to show each field. */

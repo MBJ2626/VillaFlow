@@ -47,6 +47,8 @@ val AppError.message: Int
             AppError.NAME_TAKEN -> R.string.error_name_taken
             AppError.ALREADY_ARCHIVED -> R.string.error_already_archived
             AppError.STOCK_INSUFFICIENT -> R.string.error_stock_insufficient
+            AppError.LINES_REQUIRED -> R.string.error_lines_required
+            AppError.ITEM_REPEATED -> R.string.error_item_repeated
             AppError.QUANTITY_UNCHANGED -> R.string.error_quantity_unchanged
             AppError.MOVEMENT_NOT_REVERSIBLE -> R.string.error_movement_not_reversible
             AppError.DATE_IN_FUTURE -> R.string.error_date_in_future

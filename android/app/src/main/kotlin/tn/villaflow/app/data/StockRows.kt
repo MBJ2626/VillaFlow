@@ -6,6 +6,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,6 +15,9 @@ import kotlinx.serialization.json.put
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
 import tn.villaflow.app.domain.Direction
+import tn.villaflow.app.domain.ExpenseContent
+import tn.villaflow.app.domain.PurchaseLine
+import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
@@ -21,6 +25,7 @@ import tn.villaflow.app.domain.StockMovement
 import tn.villaflow.app.domain.StockMovementForm
 import tn.villaflow.app.domain.StockMovementKind
 import tn.villaflow.app.domain.StockReason
+import tn.villaflow.app.domain.StockReceptionForm
 import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.domain.plain
@@ -83,6 +88,9 @@ internal data class StockItemRow(
 }
 
 @Serializable
+internal data class ReceptionKeyRow(@SerialName("client_op_id") val operationId: String)
+
+@Serializable
 internal data class StockMovementRow(
     val id: String,
     @SerialName("stock_item_id") val itemId: String,
@@ -97,7 +105,10 @@ internal data class StockMovementRow(
     @SerialName("created_at") val createdAt: String,
     @SerialName("reverses_id") val reversesId: String? = null,
     @SerialName("reception_id") val receptionId: String? = null,
+    @SerialName("expense_id") val expenseId: String? = null,
     @SerialName("client_op_id") val operationId: String? = null,
+    /** The key of the purchase that brought it: its entries carry none of their own. */
+    val reception: ReceptionKeyRow? = null,
     val author: NameRow? = null
 ) {
     /** Null for a kind or a reason that a newer server knows and this version does not. */
@@ -116,13 +127,16 @@ internal data class StockMovementRow(
         createdAt = createdAt.toInstant(),
         reversesId = reversesId,
         fromReception = receptionId != null,
-        operationId = operationId
+        expenseId = expenseId,
+        receptionId = receptionId,
+        operationId = operationId ?: reception?.operationId
     )
 
     companion object {
         const val COLUMNS =
             "id,stock_item_id,kind,reason,direction,quantity,quantity_before,quantity_after,movement_date," +
-                "comment,created_at,client_op_id,reverses_id,reception_id,author:profiles!stock_movements_created_by_fkey(full_name)"
+                "comment,created_at,client_op_id,reverses_id,reception_id,expense_id," +
+                "reception:stock_receptions(client_op_id),author:profiles!stock_movements_created_by_fkey(full_name)"
     }
 }
 
@@ -220,6 +234,52 @@ class SupabaseStockRepository(private val postgrest: Postgrest) : StockRepositor
             )
         }
     }
+
+    override suspend fun purchase(
+        villaId: String,
+        content: ExpenseContent,
+        lines: List<PurchaseLine>,
+        operationId: String
+    ): SavedExpense = serverCall {
+        postgrest.rpc(
+            "create_stock_purchase",
+            buildJsonObject {
+                put("p_expense", JsonObject(content.toJson() + ("property_id" to JsonPrimitive(villaId))))
+                put("p_lines", lines.toJson())
+                put("p_client_op_id", operationId)
+            }
+        ).decodeAs<ExpenseRow>().toSaved()
+    }
+
+    override suspend fun receive(form: StockReceptionForm) {
+        serverCall {
+            postgrest.rpc(
+                "receive_stock_purchase",
+                buildJsonObject {
+                    put("p_expense_id", form.expenseId)
+                    put(
+                        "p_payload",
+                        buildJsonObject {
+                            put("reception_date", form.date)
+                            put("note", form.note.trim().ifEmpty { null })
+                            put("lines", form.lines.toJson())
+                        }
+                    )
+                    put("p_client_op_id", form.operationId)
+                }
+            )
+        }
+    }
+
+    private fun List<PurchaseLine>.toJson() = JsonArray(
+        map { line ->
+            val quantity = line.parsed() ?: throw AppException(AppError.QUANTITY_INVALID)
+            buildJsonObject {
+                put("stock_item_id", line.itemId)
+                put("quantity", quantity.plain())
+            }
+        }
+    )
 
     private suspend fun write(function: String, parameters: JsonObjectBuilder.() -> Unit): StockItem =
         serverCall {

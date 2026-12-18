@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -162,7 +163,9 @@ private fun Entered(queued: QueuedOperation) {
 @Composable
 private fun NewOperation.summary(): Triple<String, String, String> {
     val (title, figure, date) = typed()
-    if (this is NewOperation.OfStockMovement) return Triple(title, figure, date)
+    if (this is NewOperation.OfStockMovement || this is NewOperation.OfStockReception) {
+        return Triple(title, figure, date)
+    }
     val money = stringResource(
         R.string.amount_with_currency,
         parsePositiveAmount(figure)?.let { formatAmount(it) } ?: figure
@@ -176,6 +179,12 @@ private fun NewOperation.typed(): Triple<String, String, String> = when (this) {
         Triple(
             form.itemName,
             form.parsedQuantity()?.let { stockFigure(form, it) } ?: form.quantity,
+            form.date
+        )
+    is NewOperation.OfStockReception ->
+        Triple(
+            stringResource(R.string.reception_for, form.expenseTitle),
+            pluralStringResource(R.plurals.products, form.lines.size, form.lines.size),
             form.date
         )
     is NewOperation.OfExpense -> Triple(form.title, form.amount, form.date)

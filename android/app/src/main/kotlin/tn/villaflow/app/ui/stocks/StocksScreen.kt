@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -16,6 +17,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,7 +47,12 @@ import tn.villaflow.app.ui.operations.cardRows
 
 /** The stock tab: four counts that filter, search, categories, then the products (spec Stocks section 3). */
 @Composable
-fun StocksScreen(onAdd: () -> Unit, onOpen: (String) -> Unit, model: StocksViewModel = hiltViewModel()) {
+fun StocksScreen(
+    onAdd: () -> Unit,
+    onOpen: (String) -> Unit,
+    onPurchase: () -> Unit,
+    model: StocksViewModel = hiltViewModel()
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val reading by model.reading.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -78,6 +85,19 @@ fun StocksScreen(onAdd: () -> Unit, onOpen: (String) -> Unit, model: StocksViewM
             return@RefreshableScreen
         }
         item(key = "summary") { Summary(state) { level -> model.filter { copy(level = level) } } }
+        item(key = "purchase") {
+            OutlinedButton(
+                onClick = onPurchase,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_cart),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(stringResource(R.string.purchase_record), Modifier.padding(start = 8.dp))
+            }
+        }
         if (state.usedCategories.size > 1) {
             item(key = "categories") {
                 Row(

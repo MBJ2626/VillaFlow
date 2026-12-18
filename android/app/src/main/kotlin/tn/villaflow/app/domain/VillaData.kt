@@ -132,6 +132,20 @@ private fun VillaData.plus(queued: QueuedOperation): VillaData {
         }
         is NewOperation.OfReimbursement -> plusReimbursement(operation, queued, author, local)
         is NewOperation.OfStockMovement -> plusStockMovement(operation.form, queued, author, local)
+        is NewOperation.OfStockReception -> {
+            val form = operation.form
+            copy(
+                stock = stock.plusReception(
+                    form.lines,
+                    LocalDate.parse(form.date),
+                    form.expenseId,
+                    queued.id,
+                    author,
+                    queued.createdAt,
+                    local
+                )
+            )
+        }
     }
 }
 
@@ -155,7 +169,19 @@ private fun VillaData.plusExpense(
             operationId = queued.id,
             local = local
         )
-    val added = copy(expenses = expenses + expense)
+    val added =
+        copy(
+            expenses = expenses + expense,
+            stock = stock.plusReception(
+                operation.form.stock,
+                content.date,
+                queued.id,
+                queued.id,
+                author,
+                queued.createdAt,
+                local
+            )
+        )
     return when (content.source) {
         FundingSource.CASHBOX -> {
             val out =
