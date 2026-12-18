@@ -69,9 +69,9 @@ select throws_ok($$ select public.start_preparation(jsonb_build_object(
                       'property_id', t.id('villa'), 'checkin_date', t.checkin()), gen_random_uuid()) $$,
                  'P0001', 'PREPARATION_ALREADY_OPEN', 'only one preparation is open at a time');
 select is((select count(*)::int from public.activity_logs where entity_type = 'prep_session'
-           and entity_id = t.id('prep') and action = 'create'), 1, 'the history tells the start once');
+           and entity_id = t.id('prep')), 0, 'starting leaves the history alone');
 select is((select count(*)::int from public.activity_logs where entity_type = 'prep_task'), 0,
-          'without one line per copied task');
+          'and so do the copied tasks');
 
 -- The copy is frozen
 select t.save('model_item', (select id from public.prep_checklist_items
@@ -97,7 +97,7 @@ select is((select created_by from public.prep_tasks where id = t.id('owner_task'
 select is((select zone_order || '/' || sort_order from public.prep_tasks where id = t.id('owner_task')),
           '2/4', 'at the end of its room');
 select is((select count(*)::int from public.activity_logs where entity_type = 'prep_task'
-           and entity_id = t.id('owner_task') and action = 'create'), 1, 'the history tells it');
+           and entity_id = t.id('owner_task')), 0, 'an added task is not in the history');
 select throws_ok($$ select public.set_prep_task_state(t.id('owner_task'), 'done', null,
                       t.version(t.id('owner_task'))) $$,
                  'P0001', 'MANAGER_ONLY', 'the owner does not tick a task');
@@ -136,11 +136,8 @@ select throws_ok($$ select public.set_prep_task_state(t.id('towels'), 'started',
                  'P0001', 'STATE_INVALID', 'there is no "in progress" state');
 select is((public.set_prep_task_state(t.id('towels'), 'todo', null, t.version(t.id('towels')))).done_at,
           null, 'unticking clears who and when');
-select is((select count(*)::int from public.activity_logs where entity_type = 'prep_task'
-           and entity_id = t.id('towels') and action = 'update'), 2, 'each change is in the history');
-select is((select old_values ->> 'state' || ' → ' || (new_values ->> 'state') from public.activity_logs
-           where entity_type = 'prep_task' and entity_id = t.id('towels')
-           order by created_at, id limit 1), 'todo → done', 'told neutrally, old and new state');
+select is((select count(*)::int from public.activity_logs where entity_type = 'prep_task'), 0,
+          'ticks stay out of the history: the task keeps who and when');
 
 -- Flags
 select t.save('soap', (t.task('Savon et produits d''accueil')).id);
@@ -188,6 +185,10 @@ select is((select title || ' / ' || body from t.notes('prep_ready', 'owner')),
 select is((select count(*)::int from t.notes('prep_ready', 'manager')), 0, 'not the manager');
 select is((select count(*)::int from public.activity_logs where entity_type = 'prep_session'
            and entity_id = t.id('prep') and action = 'close'), 1, 'the closing is in the history');
+select is((select count(*)::int from public.activity_logs where entity_type = 'prep_session'
+           and entity_id = t.id('prep')), 1, 'as the only line of the preparation');
+select is((select actor_id from public.activity_logs where entity_type = 'prep_session'
+           and entity_id = t.id('prep') and action = 'close'), t.id('manager'), 'told as the manager''s');
 select throws_ok($$ select public.set_prep_task_state(t.id('towels'), 'todo', null,
                       t.version(t.id('towels'))) $$,
                  'P0001', 'PREPARATION_CLOSED', 'a closed preparation does not change');
