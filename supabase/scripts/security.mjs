@@ -116,6 +116,35 @@ await call(owner.token, "POST", "/rest/v1/comments", {
   entity_id: expense,
   body: "Commentaire privé",
 });
+// Stock to steal: a product, its movements, a purchase and a line of the shopping list.
+const shelf = firstId("stock_categories");
+const product = (
+  await rpc(owner.token, "create_stock_item", {
+    p_payload: { property_id: villa, category_id: shelf, name: "Papier toilette", unit: "roll", quantity: "12" },
+    p_client_op_id: uuid(),
+  })
+).json;
+check("a member adds a product", typeof product?.id === "string", product);
+const stockOut = await rpc(owner.token, "record_stock_movement", {
+  p_payload: {
+    stock_item_id: product.id, kind: "out", reason: "consumption", quantity: "2", movement_date: "2026-12-15",
+  },
+  p_client_op_id: uuid(),
+});
+check("a member records an exit", stockOut.ok, stockOut);
+const stockPurchase = await rpc(owner.token, "receive_stock_purchase", {
+  p_expense_id: expense,
+  p_payload: { reception_date: "2026-12-15", lines: [{ stock_item_id: product.id, quantity: "6" }] },
+  p_client_op_id: uuid(),
+});
+check("a member adds products to an expense", stockPurchase.ok, stockPurchase);
+const shoppingLine = (
+  await rpc(owner.token, "add_shopping_item", {
+    p_payload: { property_id: villa, label: "Piles AA" },
+    p_client_op_id: uuid(),
+  })
+).json;
+check("a member adds a line to the shopping list", typeof shoppingLine?.id === "string", shoppingLine);
 // Meant for someone else.
 const invitation = sql(
   `insert into invitations (property_id, email, invited_by)
@@ -204,6 +233,32 @@ const attacks = () => ({
   invite_member: { p_property_id: villa, p_email: "controle@villaflow.test" },
   remove_member: { p_property_id: villa, p_user_id: manager.id },
   accept_invitation: { p_invitation_id: invitation },
+  create_stock_item: {
+    p_payload: { property_id: villa, category_id: shelf, name: "Intrusion", unit: "unit", quantity: "1" },
+    p_client_op_id: uuid(),
+  },
+  update_stock_item: { p_id: product.id, p_changes: { name: "Intrusion" }, p_expected_version: 1 },
+  archive_stock_item: { p_id: product.id, p_expected_version: 1 },
+  record_stock_movement: {
+    p_payload: {
+      stock_item_id: product.id, kind: "out", reason: "consumption", quantity: "1", movement_date: "2026-12-15",
+    },
+    p_client_op_id: uuid(),
+  },
+  reverse_stock_movement: { p_id: stockOut.json?.id, p_reason: "Intrusion", p_client_op_id: uuid() },
+  create_stock_purchase: {
+    p_expense: { ...operation, expense_date: "2026-12-15", funding_source: "cashbox" },
+    p_lines: [{ stock_item_id: product.id, quantity: "1" }],
+    p_client_op_id: uuid(),
+  },
+  receive_stock_purchase: {
+    p_expense_id: expense,
+    p_payload: { reception_date: "2026-12-15", lines: [{ stock_item_id: product.id, quantity: "1" }] },
+    p_client_op_id: uuid(),
+  },
+  add_shopping_item: { p_payload: { property_id: villa, label: "Intrusion" }, p_client_op_id: uuid() },
+  update_shopping_item: { p_id: shoppingLine.id, p_changes: { note: "Intrusion" }, p_expected_version: 1 },
+  set_shopping_state: { p_id: shoppingLine.id, p_state: "cancelled", p_expected_version: 1 },
 });
 const personal = ["create_property", "my_invitations", "register_device"];
 const functions = lines(
@@ -279,6 +334,37 @@ for (const [table, row] of Object.entries(bridges)) {
   const answer = await call(stranger.token, "POST", `/rest/v1/${table}`, row);
   check(`the stranger ties their ${table} to an expense of the villa`, !answer.ok, answer);
 }
+// Their own purchase, with the victim's product or shopping line.
+const otherShelf = sql(`select id from stock_categories where property_id = '${otherVilla}' limit 1`);
+const otherCategory = sql(`select id from categories where property_id = '${otherVilla}' limit 1`);
+const stockBridges = {
+  "a product of the villa in their purchase": await rpc(stranger.token, "create_stock_purchase", {
+    p_expense: {
+      property_id: otherVilla, category_id: otherCategory, title: "Pont", amount: "1",
+      expense_date: "2026-12-15", funding_source: "owner_direct",
+    },
+    p_lines: [{ stock_item_id: product.id, quantity: "1" }],
+    p_client_op_id: uuid(),
+  }),
+  "a shopping line of the villa in their purchase": await rpc(stranger.token, "create_stock_purchase", {
+    p_expense: {
+      property_id: otherVilla, category_id: otherCategory, title: "Pont", amount: "1",
+      expense_date: "2026-12-15", funding_source: "owner_direct",
+    },
+    p_lines: [{ shopping_item_id: shoppingLine.id }],
+    p_client_op_id: uuid(),
+  }),
+  "a product of the villa on their list": await rpc(stranger.token, "add_shopping_item", {
+    p_payload: { property_id: otherVilla, stock_item_id: product.id },
+    p_client_op_id: uuid(),
+  }),
+  "a category of the villa for their product": await rpc(stranger.token, "create_stock_item", {
+    p_payload: { property_id: otherVilla, category_id: shelf, name: "Pont", unit: "unit", quantity: "1" },
+    p_client_op_id: uuid(),
+  }),
+};
+for (const [what, answer] of Object.entries(stockBridges)) check(`the stranger uses ${what}`, !answer.ok, answer);
+check("the stranger has a stock category of their own", otherShelf.length > 0, otherShelf);
 const borrowed = await rpc(stranger.token, "create_expense", {
   p_payload: {
     property_id: otherVilla, title: "Pont", amount: "1", expense_date: "2026-12-15",
@@ -293,6 +379,7 @@ section("a member cannot write around the functions");
 const locked = [
   "expenses", "cashbox_transactions", "personal_advances", "reimbursements", "reimbursement_allocations",
   "activity_logs", "property_members", "invitations", "exchange_rates", "app_releases",
+  "stock_categories", "stock_items", "stock_movements", "stock_receptions", "shopping_items",
 ];
 for (const table of locked) {
   for (const [who, token] of [["the manager", manager.token], ["the owner", owner.token]]) {

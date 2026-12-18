@@ -112,6 +112,7 @@ private val NotificationType.label: Int
             NotificationType.CASH_LOW -> R.string.notification_type_cash_low
             NotificationType.COMMENT_ADDED -> R.string.notification_type_comment
             NotificationType.MONTHLY_REPORT -> R.string.notification_type_report
+            NotificationType.STOCK_LOW -> R.string.notification_type_stock_low
         }
 
 @get:StringRes
@@ -120,5 +121,6 @@ private val NotificationType.detail: Int?
         when (this) {
             NotificationType.CASH_LOW -> R.string.notification_type_cash_low_detail
             NotificationType.MONTHLY_REPORT -> R.string.notification_type_report_detail
+            NotificationType.STOCK_LOW -> R.string.notification_type_stock_low_detail
             else -> null
         }

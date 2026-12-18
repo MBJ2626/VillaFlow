@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,12 @@ private fun PersonRow(name: String, detail: String, action: (@Composable () -> U
 
 @Composable
 fun ActionRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
+    ActionRow(icon, text, detail = null, onClick)
+}
+
+/** With a line under the text that says where the row leads. */
+@Composable
+fun ActionRow(@DrawableRes icon: Int, text: String, detail: String?, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -76,12 +83,16 @@ fun ActionRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         )
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            if (detail != null) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Icon(
             painterResource(R.drawable.ic_chevron),
             contentDescription = null,

@@ -1,6 +1,8 @@
 package tn.villaflow.app.ui
 
 import androidx.lifecycle.SavedStateHandle
+import java.math.BigDecimal
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -21,6 +23,14 @@ import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.QueueState
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingPriority
+import tn.villaflow.app.domain.ShoppingState
+import tn.villaflow.app.domain.StockCategory
+import tn.villaflow.app.domain.StockData
+import tn.villaflow.app.domain.StockItem
+import tn.villaflow.app.domain.StockItemContent
+import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.expense
 import tn.villaflow.app.manager
 import tn.villaflow.app.movement
@@ -99,6 +109,171 @@ class ExpenseViewModelsTest {
         form.useTitle("Jardinier")
         assertEquals("Jardinier", form.state.value.form.title)
         assertEquals("garden", form.state.value.form.categoryId)
+    }
+
+    @Test
+    fun `a product picked from the title menu names the purchase and comes into stock once`() = runTest {
+        val chlorine =
+            StockItem(
+                "chl",
+                StockItemContent("Chlore", "pool", StockUnit.KG, BigDecimal.ZERO, null, null, null, null),
+                false,
+                1,
+                Instant.parse("2026-12-18T09:00:00Z")
+            )
+        store.holds(villaWith(recent, "185.5").copy(stock = StockData(items = listOf(chlorine))))
+        val form = form()
+        form.edit { copy(categoryId = "garden") }
+        form.useProduct("chl")
+        form.useProduct("chl")
+        val typed = form.state.value.form
+        assertEquals("Chlore", typed.title)
+        assertEquals("pool", typed.categoryId)
+        assertEquals(listOf("chl" to StockUnit.KG), typed.stock.map { it.itemId to it.unit })
+    }
+
+    @Test
+    fun `a product never bought before keeps the category the user chose`() = runTest {
+        val tablets =
+            StockItem(
+                "tab",
+                StockItemContent(
+                    "Pastilles",
+                    "shelf-pool",
+                    StockUnit.BOX,
+                    BigDecimal.ZERO,
+                    null,
+                    null,
+                    null,
+                    null
+                ),
+                false,
+                1,
+                Instant.parse("2026-12-18T09:00:00Z")
+            )
+        val shelves = listOf(StockCategory("shelf-pool", "Piscine", 5, true))
+        store.holds(villaWith(recent, "185.5").copy(stock = StockData(shelves, listOf(tablets))))
+        val form = form()
+        form.edit { copy(categoryId = "garden") }
+        form.useProduct("tab")
+        assertEquals("garden", form.state.value.form.categoryId)
+    }
+
+    @Test
+    fun `a product bought before takes the category of its first purchase`() = runTest {
+        val firstThenOther =
+            listOf(
+                expense("6", "chlore", categoryId = "power", author = owner),
+                expense("5", "Chlore", categoryId = "pool", author = owner)
+            )
+        val chlorine =
+            StockItem(
+                "chl",
+                StockItemContent(
+                    "Chlore",
+                    "shelf-pool",
+                    StockUnit.KG,
+                    BigDecimal.ZERO,
+                    null,
+                    null,
+                    null,
+                    null
+                ),
+                false,
+                1,
+                Instant.parse("2026-12-18T09:00:00Z")
+            )
+        store.holds(villaWith(firstThenOther, "185.5").copy(stock = StockData(items = listOf(chlorine))))
+        val form = form()
+        form.edit { copy(categoryId = "garden") }
+        form.useProduct("chl")
+        assertEquals("pool", form.state.value.form.categoryId)
+    }
+
+    @Test
+    fun `picking another product for the title replaces the first one while it has no quantity`() = runTest {
+        fun product(id: String, name: String) = StockItem(
+            id,
+            StockItemContent(name, "shelf", StockUnit.UNIT, BigDecimal.ZERO, null, null, null, null),
+            false,
+            1,
+            Instant.parse("2026-12-18T09:00:00Z")
+        )
+        store.holds(
+            villaWith(recent, "185.5").copy(
+                stock = StockData(items = listOf(product("a", "Ampoules"), product("s", "Savon")))
+            )
+        )
+        val form = form()
+        form.useProduct("a")
+        form.useProduct("s")
+        assertEquals(listOf("s"), form.state.value.form.stock.map { it.itemId })
+        form.edit { copy(stock = stock.map { it.copy(quantity = "2") }) }
+        form.useProduct("a")
+        assertEquals(listOf("s", "a"), form.state.value.form.stock.map { it.itemId })
+    }
+
+    @Test
+    fun `opened from the shopping list, the purchase holds the basket and settles its lines`() = runTest {
+        val paper = StockItem(
+            "paper",
+            StockItemContent(
+                "Papier toilette",
+                "shelf",
+                StockUnit.ROLL,
+                BigDecimal.ZERO,
+                null,
+                null,
+                null,
+                null
+            ),
+            false,
+            1,
+            Instant.parse("2026-12-18T09:00:00Z")
+        )
+        fun line(id: String, itemId: String?, label: String?, state: ShoppingState, wanted: String?) =
+            ShoppingItem(
+                id, itemId, label,
+                wanted?.let {
+                    BigDecimal(it).setScale(3)
+                },
+                StockUnit.ROLL, ShoppingPriority.NORMAL,
+                null, state, 1, "Karim", Instant.parse("2026-12-18T09:00:00Z")
+            )
+        store.holds(
+            villaWith(recent, "185.5").copy(
+                stock = StockData(
+                    items = listOf(paper),
+                    shopping = listOf(
+                        line("l1", "paper", null, ShoppingState.BOUGHT, "9"),
+                        line("l2", null, "Ampoule E27", ShoppingState.BOUGHT, null),
+                        line("l3", null, "Éponges", ShoppingState.TO_BUY, null)
+                    )
+                )
+            )
+        )
+        saved[ExpenseFormViewModel.FROM_SHOPPING] = true
+        val form = form()
+        val typed = form.state.value.form
+        assertEquals("", typed.title, "two articles: the title is left to type")
+        assertEquals(
+            listOf(Triple("paper", "9", "l1")),
+            typed.stock.map {
+                Triple(it.itemId, it.quantity, it.shoppingItemId)
+            }
+        )
+        assertEquals(listOf("l2"), typed.settles.map { it.shoppingItemId })
+        form.edit { copy(amount = "30", title = "Courses") }
+        form.submit()
+        advanceUntilIdle()
+        assertTrue(form.submit.value.done)
+        assertEquals(
+            1,
+            phone.stock.calls.count {
+                it.startsWith("purchase") &&
+                    it.endsWith("paper=9 settles l2")
+            }
+        )
     }
 
     @Test

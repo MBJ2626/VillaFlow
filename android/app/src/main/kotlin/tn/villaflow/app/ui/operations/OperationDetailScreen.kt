@@ -390,6 +390,7 @@ internal fun FieldChange.sentence(categories: List<Category>, rate: BigDecimal?)
             OperationField.PAYMENT_METHOD -> R.string.payment_label
             OperationField.DESCRIPTION -> R.string.description_label
             OperationField.NOTE -> R.string.note_label
+            OperationField.STOCK -> R.string.purchase_section
         }
     return stringResource(
         R.string.history_changed,

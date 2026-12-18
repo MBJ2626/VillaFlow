@@ -20,12 +20,17 @@ data class ExpenseForm(
     val supplier: String = "",
     val paymentMethod: PaymentMethod? = null,
     val description: String = "",
-    val receipts: List<DraftReceipt> = emptyList()
+    val receipts: List<DraftReceipt> = emptyList(),
+    /** Products this purchase brings into the stock. Only for a new expense. */
+    val stock: List<PurchaseLine> = emptyList(),
+    /** Free lines of the shopping list bought with it: they only leave the list. */
+    val settles: List<SettledLine> = emptyList()
 ) {
     fun errors(): Map<OperationField, AppError> = buildMap {
         if (parsedAmount() == null) put(OperationField.AMOUNT, AppError.AMOUNT_INVALID)
         if (title.isBlank()) put(OperationField.TITLE, AppError.TITLE_REQUIRED)
         if (categoryId == null) put(OperationField.CATEGORY, AppError.CATEGORY_REQUIRED)
+        if (stock.isNotEmpty()) stock.error()?.let { put(OperationField.STOCK, it) }
     }
 
     /** Null while something is missing, see [errors]. */

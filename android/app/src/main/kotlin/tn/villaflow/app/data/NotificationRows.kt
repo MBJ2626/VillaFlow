@@ -34,13 +34,16 @@ internal data class NotificationRow(
         body = body,
         operation = operationRef(entityType, entityId),
         createdAt = createdAt.toInstant(),
-        isRead = readAt != null
+        isRead = readAt != null,
+        productId = productOf(entityType, entityId)
     )
 
     companion object {
         const val COLUMNS = "id,type,title,body,entity_type,entity_id,read_at,created_at"
     }
 }
+
+fun productOf(type: String?, id: String?): String? = id.takeIf { type == "stock_item" }
 
 fun operationRef(type: String?, id: String?): OperationRef? {
     val known = OperationType.entries.firstOrNull { it.code == type } ?: return null

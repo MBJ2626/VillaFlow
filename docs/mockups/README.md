@@ -37,6 +37,7 @@ Une source n'est jamais signalée par la couleur seule : toujours couleur + icô
 - Pas de bouton « Enregistrer une avance » : une avance naît d'une dépense « Perso gérant ». L'écran Avances mène à « Rembourser ».
 - Connexion par **login + mot de passe**, sans création de compte libre (décision du 16/12/2026). La maquette 00 montre encore l'email et le code.
 - 5e onglet **Historique** (cahier §6) au lieu de « Plus » ; Rapports et notifications dans l'en-tête de l'Accueil.
+- Depuis le 18/12/2026 (module Stocks), le 5e onglet est **Stocks** ; l'historique s'ouvre depuis Paramètres et l'Accueil. Les maquettes ne sont pas redessinées.
 - L'écran Paramètres de la maquette initiale (`reference/`) reste la référence pour la phase 2.
 
 ## Fichiers

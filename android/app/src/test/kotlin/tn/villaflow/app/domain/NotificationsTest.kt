@@ -24,6 +24,10 @@ class NotificationsTest {
             notification("n", NotificationType.MONTHLY_REPORT, null, "2027-01-01T08:00:00Z").subject
         )
         assertNull(notification("n", type = null, operation = null).subject)
+        assertEquals(
+            NotificationSubject.OfProduct("paper"),
+            notification("n", NotificationType.STOCK_LOW, operation = null).copy(productId = "paper").subject
+        )
     }
 
     @Test

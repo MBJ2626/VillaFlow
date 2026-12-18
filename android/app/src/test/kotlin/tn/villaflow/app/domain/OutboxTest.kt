@@ -20,6 +20,7 @@ import tn.villaflow.app.FakeCash
 import tn.villaflow.app.FakeConnectivity
 import tn.villaflow.app.FakeExpenses
 import tn.villaflow.app.FakeReceipts
+import tn.villaflow.app.FakeStock
 import tn.villaflow.app.FakeStore
 import tn.villaflow.app.FakeVillas
 import tn.villaflow.app.manager
@@ -31,6 +32,7 @@ import tn.villaflow.app.queued
 class OutboxTest {
     private val expenses = FakeExpenses()
     private val cash = FakeCash()
+    private val stock = FakeStock()
     private val receipts = FakeReceipts()
     private val store = FakeStore()
     private val connectivity = FakeConnectivity()
@@ -39,7 +41,7 @@ class OutboxTest {
 
     private fun TestScope.outbox() = Outbox(
         store,
-        OperationSender(expenses, cash, FakeAdvances(), receipts),
+        OperationSender(expenses, cash, FakeAdvances(), stock, receipts),
         receipts,
         connectivity,
         { scheduled++ },
@@ -90,6 +92,59 @@ class OutboxTest {
         val refusal = assertThrows<AppException> { outbox().create(newExpense("a", "10")) }
         assertEquals(AppError.INSUFFICIENT_CASH, refusal.error)
         assertTrue(states().isEmpty())
+    }
+
+    private val paper = PurchaseLine("paper", "Papier toilette", StockUnit.ROLL, "12")
+
+    @Test
+    fun `a purchase with products is one call that pays once and brings them in`() = runTest {
+        val purchase = newExpense("p", "84,500", receipts = listOf(photo)).let {
+            it.copy(form = it.form.copy(stock = listOf(paper)))
+        }
+        assertTrue(outbox().create(purchase))
+        assertTrue(expenses.calls.isEmpty())
+        assertEquals(listOf("purchase p 84.500 paper=12"), stock.calls)
+        assertEquals(listOf("EXPENSE bought1 photo"), receipts.queued)
+    }
+
+    @Test
+    fun `products bought with an earlier expense wait offline like the rest`() = runTest {
+        connectivity.online.value = false
+        val reception = NewOperation.OfStockReception(
+            StockReceptionForm("r", "expense-1", "Courses", "2026-12-16", listOf(paper))
+        )
+        assertFalse(outbox().create(reception))
+        assertEquals(listOf("r" to QueueState.PENDING), states())
+        connectivity.online.value = true
+        assertEquals(null, outbox().send())
+        assertEquals(listOf("receive expense-1 paper=12"), stock.calls)
+    }
+
+    private fun stockExit(id: String) = NewOperation.OfStockMovement(
+        StockMovementForm(
+            operationId = id,
+            itemId = "paper",
+            itemName = "Papier toilette",
+            unit = StockUnit.ROLL,
+            kind = StockMovementKind.OUT,
+            quantity = "4",
+            date = "2026-12-16"
+        )
+    )
+
+    @Test
+    fun `a stock movement entered offline waits, then a refusal sets it aside to correct`() = runTest {
+        connectivity.online.value = false
+        assertFalse(outbox().create(stockExit("s")))
+        assertEquals(listOf("s" to QueueState.PENDING), states())
+        assertTrue(stock.calls.isEmpty())
+
+        connectivity.online.value = true
+        stock.failure = AppError.STOCK_INSUFFICIENT
+        assertEquals(null, outbox().send())
+        assertEquals(listOf("s" to QueueState.REFUSED), states())
+        assertEquals(AppError.STOCK_INSUFFICIENT, store.queue.value.single().error)
+        assertTrue(receipts.queued.isEmpty())
     }
 
     @Test

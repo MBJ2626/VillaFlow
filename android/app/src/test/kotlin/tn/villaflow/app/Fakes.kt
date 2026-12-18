@@ -44,6 +44,7 @@ import tn.villaflow.app.domain.NotificationType
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.PendingReceipt
+import tn.villaflow.app.domain.PurchaseLine
 import tn.villaflow.app.domain.QueueState
 import tn.villaflow.app.domain.QueuedOperation
 import tn.villaflow.app.domain.Receipt
@@ -56,6 +57,16 @@ import tn.villaflow.app.domain.ReimbursementForm
 import tn.villaflow.app.domain.ReimbursementPart
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SavedExpense
+import tn.villaflow.app.domain.SettledLine
+import tn.villaflow.app.domain.ShoppingForm
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingPriority
+import tn.villaflow.app.domain.ShoppingState
+import tn.villaflow.app.domain.StockItem
+import tn.villaflow.app.domain.StockItemContent
+import tn.villaflow.app.domain.StockMovementForm
+import tn.villaflow.app.domain.StockReceptionForm
+import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.VillaSnapshot
@@ -423,6 +434,58 @@ class FakeAdvances :
     }
 
     override suspend fun void(id: String, reason: String) = record("void $id $reason")
+}
+
+class FakeStock :
+    Recorder(),
+    StockRepository {
+    override suspend fun create(
+        villaId: String,
+        content: StockItemContent,
+        quantity: BigDecimal,
+        operationId: String
+    ) = throw AppException(AppError.UNKNOWN)
+
+    override suspend fun update(saved: StockItem, content: StockItemContent) =
+        throw AppException(AppError.UNKNOWN)
+
+    override suspend fun archive(saved: StockItem) = throw AppException(AppError.UNKNOWN)
+
+    override suspend fun record(form: StockMovementForm) =
+        record("record ${form.operationId} ${form.kind} ${form.quantity}")
+
+    override suspend fun reverse(movementId: String, reason: String, operationId: String) =
+        record("reverse $movementId $reason")
+
+    val purchased = mutableMapOf<String, SavedExpense>()
+
+    override suspend fun purchase(
+        villaId: String,
+        content: ExpenseContent,
+        lines: List<PurchaseLine>,
+        operationId: String,
+        settles: List<SettledLine>
+    ): SavedExpense {
+        record(
+            "purchase $operationId ${content.amount} " + lines.joinToString {
+                "${it.itemId}=${it.quantity}"
+            } +
+                settles.joinToString("") { " settles ${it.shoppingItemId}" }
+        )
+        return purchased.getOrPut(operationId) { SavedExpense("bought${purchased.size + 1}", content, 1) }
+    }
+
+    override suspend fun receive(form: StockReceptionForm) =
+        record("receive ${form.expenseId} " + form.lines.joinToString { "${it.itemId}=${it.quantity}" })
+
+    override suspend fun addShopping(villaId: String, form: ShoppingForm) =
+        record("shop ${form.operationId} ${form.itemId ?: form.label} ${form.wanted}")
+
+    override suspend fun setShoppingState(line: ShoppingItem, state: ShoppingState) =
+        record("shop-state ${line.id} $state")
+
+    override suspend fun updateShopping(line: ShoppingItem, wanted: String, priority: ShoppingPriority) =
+        record("shop-edit ${line.id} $wanted $priority")
 }
 
 /** What it holds is what [store] reads next. */

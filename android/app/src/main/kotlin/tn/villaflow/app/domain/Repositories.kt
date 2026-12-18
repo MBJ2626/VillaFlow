@@ -51,6 +51,52 @@ interface ExpenseRepository {
     suspend fun void(id: String, reason: String)
 }
 
+/** Every function throws [AppException] when it fails. Online only, like every change. */
+interface StockRepository {
+    /** With an [operationId] already known, the server returns what it holds and creates nothing. */
+    suspend fun create(
+        villaId: String,
+        content: StockItemContent,
+        quantity: BigDecimal,
+        operationId: String
+    ): StockItem
+
+    /** Sends only what differs from [saved]. Fails with VERSION_CONFLICT if someone else was faster. */
+    suspend fun update(saved: StockItem, content: StockItemContent): StockItem
+
+    suspend fun archive(saved: StockItem): StockItem
+
+    /** Sending the same [StockMovementForm.operationId] again records nothing new. */
+    suspend fun record(form: StockMovementForm)
+
+    /** Undoes [movementId] with the opposite movement, dated today. */
+    suspend fun reverse(movementId: String, reason: String, operationId: String)
+
+    /**
+     * One expense, paid once like any other, and the products it brought. The [operationId] keys both:
+     * sent again, the server returns the expense and adds nothing.
+     */
+    suspend fun purchase(
+        villaId: String,
+        content: ExpenseContent,
+        lines: List<PurchaseLine>,
+        operationId: String,
+        settles: List<SettledLine> = emptyList()
+    ): SavedExpense
+
+    /** Products bought with an expense already entered. No money moves. */
+    suspend fun receive(form: StockReceptionForm)
+
+    /** Sending the same [ShoppingForm.operationId] again adds nothing. */
+    suspend fun addShopping(villaId: String, form: ShoppingForm)
+
+    /** Online only. Fails with VERSION_CONFLICT if someone else changed the line first. */
+    suspend fun setShoppingState(line: ShoppingItem, state: ShoppingState)
+
+    /** Online only. [wanted] blank clears the quantity. */
+    suspend fun updateShopping(line: ShoppingItem, wanted: String, priority: ShoppingPriority)
+}
+
 /** Every function throws [AppException] when it fails. */
 interface CommentRepository {
     /** With a [commentId] already known, the server adds nothing. */

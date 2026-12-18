@@ -17,6 +17,8 @@ import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Receipt
+import tn.villaflow.app.domain.StockChange
+import tn.villaflow.app.domain.StockChangeAction
 
 @Serializable
 internal data class ReceiptRow(
@@ -61,14 +63,63 @@ internal data class ChangeRow(
     @SerialName("created_at") val createdAt: String,
     val profiles: NameRow
 ) {
-    fun toDomain() = LoggedChange(
-        id,
-        OperationRef(OperationType.entries.first { it.code == type }, operationId),
-        change()
-    )
+    /** Null for what this version cannot show yet, such as the stock events of a newer server. */
+    fun toDomain(): LoggedChange? {
+        val known = OperationType.entries.firstOrNull { it.code == type } ?: return null
+        val action = ChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
+        return LoggedChange(id, OperationRef(known, operationId), change(action))
+    }
 
-    private fun change(): Change {
-        val action = ChangeAction.entries.first { it.code == this.action }
+    /** Null for anything but a product or a movement, or an action this version does not know. */
+    fun toStockChange(): StockChange? {
+        val action = StockChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
+        return when (type) {
+            "stock_item" -> StockChange(
+                id,
+                operationId,
+                null,
+                action,
+                profiles.fullName,
+                createdAt.toInstant()
+            )
+            "stock_movement" -> StockChange(
+                id,
+                null,
+                operationId,
+                action,
+                profiles.fullName,
+                createdAt.toInstant()
+            )
+            // Only what a person would look for: a line added or taken off. Ticks are not told.
+            "shopping_item" -> {
+                val cancelled = new?.get("state")?.text() == "cancelled"
+                if (action != StockChangeAction.CREATE && !cancelled) return null
+                StockChange(
+                    id,
+                    null,
+                    null,
+                    action,
+                    profiles.fullName,
+                    createdAt.toInstant(),
+                    shoppingId = operationId,
+                    shoppingCancelled = cancelled
+                )
+            }
+            "stock_reception" ->
+                StockChange(
+                    id,
+                    null,
+                    null,
+                    action,
+                    profiles.fullName,
+                    createdAt.toInstant(),
+                    receptionId = operationId
+                )
+            else -> null
+        }
+    }
+
+    private fun change(action: ChangeAction): Change {
         val fields =
             if (action == ChangeAction.UPDATE) {
                 readableColumns.filterKeys { it in old.orEmpty() }.map { (column, field) ->

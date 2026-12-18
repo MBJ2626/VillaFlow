@@ -41,6 +41,21 @@ val AppError.message: Int
             AppError.SAVED_DIFFERENTLY -> R.string.error_saved_differently
             AppError.VERSION_CONFLICT -> R.string.error_version_conflict
             AppError.ALREADY_VOIDED -> R.string.error_already_voided
+            AppError.QUANTITY_INVALID -> R.string.error_quantity_invalid
+            AppError.UNIT_INVALID -> R.string.error_unit_invalid
+            AppError.UNIT_LOCKED -> R.string.error_unit_locked
+            AppError.NAME_TAKEN -> R.string.error_name_taken
+            AppError.ALREADY_ARCHIVED -> R.string.error_already_archived
+            AppError.STOCK_INSUFFICIENT -> R.string.error_stock_insufficient
+            AppError.LINES_REQUIRED -> R.string.error_lines_required
+            AppError.ITEM_REPEATED -> R.string.error_item_repeated
+            AppError.ALREADY_LISTED -> R.string.error_already_listed
+            AppError.ALREADY_RECEIVED -> R.string.error_already_received
+            AppError.STATE_INVALID -> R.string.error_state_invalid
+            AppError.PRIORITY_INVALID -> R.string.error_priority_invalid
+            AppError.QUANTITY_UNCHANGED -> R.string.error_quantity_unchanged
+            AppError.MOVEMENT_NOT_REVERSIBLE -> R.string.error_movement_not_reversible
+            AppError.DATE_IN_FUTURE -> R.string.error_date_in_future
             AppError.NOT_FOUND -> R.string.error_not_found
             AppError.FILE_UNREADABLE -> R.string.error_file_unreadable
             AppError.FILE_TOO_LARGE -> R.string.error_file_too_large

@@ -26,13 +26,17 @@ import tn.villaflow.app.domain.NewOperation
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
+import tn.villaflow.app.domain.PurchaseLine
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
 import tn.villaflow.app.domain.SavedExpense
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
+import tn.villaflow.app.domain.boughtLines
+import tn.villaflow.app.domain.searchable
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
 import tn.villaflow.app.ui.operations.RefusedEdit
@@ -44,7 +48,11 @@ data class FormChoices(
     val hasManager: Boolean,
     /** Recent titles, each with the last category it was filed under. */
     val titles: Map<String, String>,
-    val suppliers: List<String>
+    /** By title (accents and case aside), the category of its first expense, voided ones aside. */
+    val firstCategories: Map<String, String> = emptyMap(),
+    val suppliers: List<String>,
+    /** Products a purchase can bring in. */
+    val stock: StockData = StockData()
 )
 
 data class ExpenseFormState(
@@ -131,13 +139,47 @@ class ExpenseFormViewModel @Inject constructor(
                         .map { it.content }
                         .distinctBy { it.title }
                         .associate { it.title to it.categoryId },
-                    suppliers = data.expenses.mapNotNull { it.content.supplier }.distinct()
+                    firstCategories =
+                    data.expenses
+                        .filter { it.voiding == null }
+                        .asReversed()
+                        .distinctBy { it.content.title.trim().searchable() }
+                        .associate { it.content.title.trim().searchable() to it.content.categoryId },
+                    suppliers = data.expenses.mapNotNull { it.content.supplier }.distinct(),
+                    stock = data.stock
                 )
             val usual = data.expenses.firstOrNull { it.authorId == me }?.content?.categoryId
             val category =
                 state.form.categoryId ?: usual?.takeIf { id -> choices.categories.any { it.id == id } }
-            state.copy(choices = choices, form = state.form.copy(categoryId = category))
+            state.copy(choices = choices, form = withPreset(state.form.copy(categoryId = category), data))
         }
+    }
+
+    /** Opened from a product: the purchase starts with it, named after it. Once only. */
+    private fun withPreset(form: ExpenseForm, data: VillaData): ExpenseForm {
+        if (saved.get<Boolean>(PRESET_DONE) == true) return form
+        if (saved.get<Boolean>(FROM_SHOPPING) == true) return withBasket(form, data)
+        val itemId = saved.get<String>(STOCK_ITEM_ID) ?: return form
+        val item = data.stock.item(itemId)?.takeIf { !it.isArchived } ?: return form
+        saved[PRESET_DONE] = true
+        if (form.stock.any { it.itemId == itemId }) return form
+        return form.copy(
+            title = form.title.ifBlank { item.name },
+            stock = form.stock + PurchaseLine(item.id, item.name, item.content.unit)
+        )
+    }
+
+    /** Opened from the shopping list: the ticked lines, with the quantities asked for. Once only. */
+    private fun withBasket(form: ExpenseForm, data: VillaData): ExpenseForm {
+        saved[PRESET_DONE] = true
+        val (products, free) = data.stock.boughtLines()
+        val lines = form.stock + products.filter { line -> form.stock.none { it.itemId == line.itemId } }
+        val names = products.map { it.itemName } + free.map { it.label }
+        return form.copy(
+            title = form.title.ifBlank { names.singleOrNull().orEmpty() },
+            stock = lines,
+            settles = (form.settles + free).distinctBy { it.shoppingItemId }
+        )
     }
 
     /** Shows the latest version known, unless the same version is already being edited. */
@@ -183,6 +225,44 @@ class ExpenseFormViewModel @Inject constructor(
         edit { copy(title = title, categoryId = category ?: categoryId) }
     }
 
+    /**
+     * A product picked from the title menu names the expense and files it like its first purchase; a new one also receives it in stock,
+     * with its quantity left to fill (the line can be removed).
+     */
+    fun useProduct(itemId: String) {
+        val choices = state.value.choices ?: return
+        val item = choices.stock.item(itemId)?.takeIf { !it.isArchived } ?: return
+        // Benja's rule: a product already bought keeps the category chosen the first time; a new one
+        // keeps whatever the user chose.
+        val category =
+            choices.firstCategories[item.name.trim().searchable()]
+                ?.takeIf { id -> choices.categories.any { it.id == id } }
+        val receives = state.value.isNew
+        edit {
+            copy(
+                title = item.name,
+                categoryId = category ?: categoryId,
+                stock =
+                if (!receives) {
+                    stock
+                } else {
+                    // A product picked before for the title, still without quantity, gives way to this one.
+                    val kept = stock.filterNot {
+                        it.itemName == title &&
+                            it.quantity.isBlank() &&
+                            it.itemId != itemId
+                    }
+                    if (kept.any { it.itemId == itemId }) {
+                        kept
+                    } else {
+                        kept +
+                            PurchaseLine(item.id, item.name, item.content.unit)
+                    }
+                }
+            )
+        }
+    }
+
     fun submit() {
         val villaId = session.villa?.id ?: return
         val (form, _, _, _, original) = state.value
@@ -223,6 +303,13 @@ class ExpenseFormViewModel @Inject constructor(
     companion object {
         /** Name of the route argument. */
         const val EXPENSE_ID = "expenseId"
+
+        /** A purchase opened from this product. */
+        const val STOCK_ITEM_ID = "stockItemId"
+
+        /** A purchase of the lines ticked on the shopping list. */
+        const val FROM_SHOPPING = "fromShopping"
+        private const val PRESET_DONE = "presetDone"
         private const val FORM = "form"
         private const val VERSION = "version"
     }

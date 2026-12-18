@@ -22,10 +22,12 @@ import tn.villaflow.app.domain.ReportExports
 import tn.villaflow.app.domain.ReportFilter
 import tn.villaflow.app.domain.ReportSource
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.StockReport
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.domain.authors
 import tn.villaflow.app.domain.report
+import tn.villaflow.app.domain.stockReport
 import tn.villaflow.app.ui.VillaListViewModel
 
 private const val MONTHS_BEFORE = 2L
@@ -59,6 +61,9 @@ data class ReportsState(
             Span.CUSTOM -> chosen ?: Period.of(month)
         }
     val report: Report? by lazy { data?.report(period, filter, today) }
+
+    /** Not filtered: a movement of stock has no category, source or amount of its own. */
+    val stock: StockReport? by lazy { data?.stockReport(period)?.takeUnless { it.isEmpty } }
     val authors: List<Pair<String, String>> get() = data?.authors().orEmpty()
 }
 

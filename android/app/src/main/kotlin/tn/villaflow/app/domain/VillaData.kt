@@ -2,6 +2,7 @@ package tn.villaflow.app.domain
 
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 data class LoggedChange(val id: String, val operation: OperationRef, val change: Change)
 
@@ -24,7 +25,9 @@ data class VillaSnapshot(
     val notifications: List<Notification>,
     val readAt: Instant,
     /** The last one published. Null until the server knows one. */
-    val rate: ExchangeRate? = null
+    val rate: ExchangeRate? = null,
+    val stock: StockData = StockData(),
+    val stockChanges: List<StockChange> = emptyList()
 ) {
     val operationIds: Set<String>
         get() =
@@ -32,6 +35,7 @@ data class VillaSnapshot(
                 expenses.mapNotNullTo(this) { it.operationId }
                 movements.mapNotNullTo(this) { it.operationId }
                 reimbursements.mapNotNullTo(this) { it.operationId }
+                stock.movements.mapNotNullTo(this) { it.operationId }
             }
 }
 
@@ -57,7 +61,9 @@ data class VillaData(
     val queue: List<QueuedOperation>,
     val readAt: Instant,
     /** The last one published, for what is true today: balances and what is due. */
-    val rate: ExchangeRate? = null
+    val rate: ExchangeRate? = null,
+    val stock: StockData = StockData(),
+    val stockChanges: List<StockChange> = emptyList()
 ) {
     val waiting: List<QueuedOperation> get() = queue.filter { it.state == QueueState.PENDING }
     val refused: List<QueuedOperation> get() = queue.filter { it.state == QueueState.REFUSED }
@@ -93,7 +99,9 @@ fun VillaSnapshot.with(queue: List<QueuedOperation>): VillaData {
             notifications = notifications,
             queue = unknown.filter { it.state != QueueState.SYNCED },
             readAt = readAt,
-            rate = rate
+            rate = rate,
+            stock = stock,
+            stockChanges = stockChanges
         )
     val data = unknown.filter { it.state != QueueState.REFUSED }.fold(start, VillaData::plus)
     return data.copy(
@@ -123,6 +131,23 @@ private fun VillaData.plus(queued: QueuedOperation): VillaData {
             copy(movements = movements + queued.movement(content, author, local))
         }
         is NewOperation.OfReimbursement -> plusReimbursement(operation, queued, author, local)
+        is NewOperation.OfStockMovement -> plusStockMovement(operation.form, queued, author, local)
+        is NewOperation.OfShoppingItem ->
+            copy(stock = stock.plusShopping(operation.form, author, queued.createdAt, local))
+        is NewOperation.OfStockReception -> {
+            val form = operation.form
+            copy(
+                stock = stock.plusReception(
+                    form.lines,
+                    LocalDate.parse(form.date),
+                    form.expenseId,
+                    queued.id,
+                    author,
+                    queued.createdAt,
+                    local
+                )
+            )
+        }
     }
 }
 
@@ -146,7 +171,22 @@ private fun VillaData.plusExpense(
             operationId = queued.id,
             local = local
         )
-    val added = copy(expenses = expenses + expense)
+    val added =
+        copy(
+            expenses = expenses + expense,
+            stock = stock.plusReception(
+                operation.form.stock,
+                content.date,
+                queued.id,
+                queued.id,
+                author,
+                queued.createdAt,
+                local
+            ).settling(
+                operation.form.stock.mapNotNull { it.shoppingItemId } +
+                    operation.form.settles.map { it.shoppingItemId }
+            )
+        )
     return when (content.source) {
         FundingSource.CASHBOX -> {
             val out =
@@ -236,3 +276,32 @@ private fun QueuedOperation.movement(
     operationId = id,
     local = local
 )
+
+private fun VillaData.plusStockMovement(
+    form: StockMovementForm,
+    queued: QueuedOperation,
+    author: String,
+    local: LocalState
+): VillaData {
+    // The server's version arrived: the phone's own guess goes.
+    if (stock.movements.any { it.operationId == queued.id }) return this
+    val before = stock.quantity(form.itemId)
+    val (direction, quantity, after) = form.preview(before) ?: return this
+    val movement =
+        StockMovement(
+            id = queued.id,
+            itemId = form.itemId,
+            kind = form.kind,
+            reason = form.reason,
+            direction = direction,
+            quantity = quantity,
+            before = before,
+            after = after,
+            date = LocalDate.parse(form.date),
+            comment = form.comment.trim().ifEmpty { null },
+            author = author,
+            createdAt = queued.createdAt,
+            local = local
+        )
+    return copy(stock = stock.copy(movements = stock.movements + movement))
+}

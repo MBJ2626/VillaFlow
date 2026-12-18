@@ -22,6 +22,7 @@ import com.google.firebase.FirebaseApp
 import tn.villaflow.app.MainActivity
 import tn.villaflow.app.R
 import tn.villaflow.app.data.operationRef
+import tn.villaflow.app.data.productOf
 import tn.villaflow.app.domain.NotificationSubject
 import tn.villaflow.app.domain.NotificationType
 import tn.villaflow.app.domain.subjectOf
@@ -88,7 +89,8 @@ fun Intent.tappedNotification(): TappedNotification? {
     val id = getStringExtra(NOTIFICATION_ID) ?: return null
     val type = NotificationType.of(getStringExtra(TYPE))
     val operation = operationRef(getStringExtra(ENTITY_TYPE), getStringExtra(ENTITY_ID))
-    return TappedNotification(id, subjectOf(type, operation, villaToday()))
+    val product = productOf(getStringExtra(ENTITY_TYPE), getStringExtra(ENTITY_ID))
+    return TappedNotification(id, subjectOf(type, operation, villaToday(), product))
 }
 
 private const val PREFERENCES = "notifications"

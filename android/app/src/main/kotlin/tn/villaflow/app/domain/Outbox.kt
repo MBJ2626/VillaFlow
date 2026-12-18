@@ -13,6 +13,7 @@ class OperationSender @Inject constructor(
     private val expenses: ExpenseRepository,
     private val cash: CashRepository,
     private val advances: AdvanceRepository,
+    private val stock: StockRepository,
     private val receipts: ReceiptQueue
 ) {
     suspend fun send(villaId: String, operation: NewOperation) {
@@ -21,12 +22,31 @@ class OperationSender @Inject constructor(
             when (operation) {
                 is NewOperation.OfExpense -> {
                     val content = operation.form.content() ?: throw AppException(AppError.AMOUNT_INVALID)
-                    OperationRef(OperationType.EXPENSE, expenses.saveNew(villaId, content, id).id)
+                    val lines = operation.form.stock
+                    val settles = operation.form.settles
+                    val saved =
+                        if (lines.isEmpty() && settles.isEmpty()) {
+                            expenses.saveNew(villaId, content, id)
+                        } else {
+                            // Same promise as saveNew: a queued purchase corrected since is updated.
+                            val first = stock.purchase(villaId, content, lines, id, settles)
+                            if (first.content == content ||
+                                first.version > 1
+                            ) {
+                                first
+                            } else {
+                                expenses.update(first, content)
+                            }
+                        }
+                    OperationRef(OperationType.EXPENSE, saved.id)
                 }
                 is NewOperation.OfMovement -> {
                     val content = operation.form.content() ?: throw AppException(AppError.AMOUNT_INVALID)
                     OperationRef(OperationType.CASHBOX_TRANSACTION, cash.saveNew(villaId, content, id).id)
                 }
+                is NewOperation.OfStockMovement -> return stock.record(operation.form)
+                is NewOperation.OfStockReception -> return stock.receive(operation.form)
+                is NewOperation.OfShoppingItem -> return stock.addShopping(villaId, operation.form)
                 is NewOperation.OfReimbursement -> {
                     val (content, parts) = operation.form.content() to operation.form.allocations()
                     OperationRef(

@@ -131,7 +131,7 @@ class ExpenseRepositoriesTest {
             """{"id":"2","entity_type":"expense","entity_id":"e","action":"void","old_values":{"status":"active"},"new_values":{"status":"voided"},
                 "reason":"Doublon","created_at":"2026-12-16T10:00:00+00:00","profiles":{"full_name":"Sami"}}"""
         val (cancelled, changed) =
-            listOf(void, update).map { json.decodeFromString<ChangeRow>(it).toDomain().change }
+            listOf(void, update).map { json.decodeFromString<ChangeRow>(it).toDomain()!!.change }
         assertEquals(ChangeAction.VOID, cancelled.action)
         assertEquals("Doublon", cancelled.reason)
         assertEquals(emptyList<FieldChange>(), cancelled.fields)

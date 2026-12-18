@@ -58,7 +58,7 @@ Si l'un d'eux n'est pas disponible, le signaler au début de la session au lieu 
 | Base locale | `supabase start` (ports 553xx) |
 | Appliquer migrations + seed | `supabase db reset` |
 | Tests base | `supabase test db` (après `supabase db reset`, le seed est testé) |
-| Test de concurrence | `supabase/scripts/concurrency.sh`, puis `supabase db reset` |
+| Test de concurrence | `supabase/scripts/concurrency.sh` (caisse) et `supabase/scripts/stock-concurrency.sh` (stock), chacun suivi de `supabase db reset` |
 | Trajet d'une notification | `supabase/scripts/push.sh` (faux serveur Google), puis `supabase db reset` |
 | Attaque de l'API | `node supabase/scripts/security.mjs`, entre deux `supabase db reset` |
 | Sauvegarde et restauration | `supabase/scripts/backup.sh`, entre deux `supabase db reset` |

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,7 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,6 +62,7 @@ import tn.villaflow.app.domain.OperationType
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.StockMovementKind
 import tn.villaflow.app.domain.SyncState
 import tn.villaflow.app.domain.SyncStatus
 import tn.villaflow.app.ui.advances.AdvancesScreen
@@ -86,6 +92,15 @@ import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
+import tn.villaflow.app.ui.stocks.ShoppingListScreen
+import tn.villaflow.app.ui.stocks.StockBadgeViewModel
+import tn.villaflow.app.ui.stocks.StockCatalogScreen
+import tn.villaflow.app.ui.stocks.StockItemDetailScreen
+import tn.villaflow.app.ui.stocks.StockItemFormScreen
+import tn.villaflow.app.ui.stocks.StockMovementFormScreen
+import tn.villaflow.app.ui.stocks.StockMovementsScreen
+import tn.villaflow.app.ui.stocks.StockReceptionScreen
+import tn.villaflow.app.ui.stocks.StocksScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
 import tn.villaflow.app.ui.sync.SyncViewModel
@@ -138,7 +153,31 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object Advances
 
+@Serializable private data object Stocks
+
 @Serializable private data object History
+
+@Serializable private data class StockItemDetail(val itemId: String)
+
+/** A new product without an id, an edit with one. */
+@Serializable private data class StockItemEdit(val itemId: String? = null, val preset: String? = null)
+
+@Serializable private data object StockCatalog
+
+@Serializable private data object ShoppingList
+
+/** A new movement for [itemId], or the correction of a refused one. */
+@Serializable private data class StockMovementEdit(
+    val itemId: String? = null,
+    val kind: String? = null,
+    val queuedId: String? = null
+)
+
+@Serializable private data class StockMovements(val itemId: String)
+
+/** The products of an expense already entered, or the correction of a refused reception. */
+@Serializable
+private data class StockReceptionEdit(val expenseId: String? = null, val queuedId: String? = null)
 
 @Serializable private data object Settings
 
@@ -162,7 +201,15 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 @Serializable private data class ExpenseDetail(val expenseId: String)
 
 /** A new expense without an id, an edit with one. [queuedId] is one the server refused. */
-@Serializable private data class ExpenseEdit(val expenseId: String? = null, val queuedId: String? = null)
+@Serializable
+private data class ExpenseEdit(
+    val expenseId: String? = null,
+    val queuedId: String? = null,
+    /** A purchase that starts with this product. */
+    val stockItemId: String? = null,
+    /** A purchase of the lines ticked on the shopping list. */
+    val fromShopping: Boolean = false
+)
 
 /** A new movement of this type without an id, an edit with one. */
 @Serializable
@@ -184,7 +231,7 @@ private enum class Tab(val route: Any, @param:StringRes val label: Int, @param:D
     EXPENSES(Expenses, R.string.tab_expenses, R.drawable.ic_receipt),
     CASH(Cash, R.string.tab_cash, R.drawable.ic_wallet),
     ADVANCES(Advances, R.string.tab_advances, R.drawable.ic_person),
-    HISTORY(History, R.string.tab_history, R.drawable.ic_history)
+    STOCKS(Stocks, R.string.tab_stocks, R.drawable.ic_inventory)
 }
 
 @Composable
@@ -211,7 +258,7 @@ private fun VillaNavigation(
                 Column {
                     // The home screen says it next to its title.
                     if (selected != Tab.HOME) SyncStrip(sync.sync) { navigation.open(Sync) }
-                    TabBar(selected) { navigation.openTab(it) }
+                    TabBar(selected, onSelect = { navigation.openTab(it) })
                 }
             }
         },
@@ -232,13 +279,27 @@ private fun VillaNavigation(
 }
 
 @Composable
-private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, badge: StockBadgeViewModel = hiltViewModel()) {
+    val alerts by badge.count.collectAsStateWithLifecycle()
     NavigationBar {
         Tab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                icon = {
+                    if (tab == Tab.STOCKS && alerts > 0) {
+                        val described = pluralStringResource(R.plurals.stocks_badge, alerts, alerts)
+                        BadgedBox(
+                            badge = {
+                                Badge(Modifier.semantics { contentDescription = described }) {
+                                    Text(alerts.toString())
+                                }
+                            }
+                        ) { Icon(painterResource(tab.icon), contentDescription = null) }
+                    } else {
+                        Icon(painterResource(tab.icon), contentDescription = null)
+                    }
+                },
                 label = { Text(stringResource(tab.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             )
         }
@@ -277,7 +338,7 @@ private fun VillaNavHost(
                     onAddExpense = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
                     onCash = { navigation.openTab(Tab.CASH) },
                     onAdvances = { navigation.openTab(Tab.ADVANCES) },
-                    onHistory = { navigation.openTab(Tab.HISTORY) },
+                    onHistory = dropUnlessResumed { navigation.navigate(History) },
                     onOpen = { navigation.open(it.detail()) }
                 )
             )
@@ -292,8 +353,12 @@ private fun VillaNavHost(
             val id = entry.toRoute<ExpenseDetail>().expenseId
             ExpenseDetailScreen(
                 onBack = dropUnlessResumed(block = close),
-                onEdit = dropUnlessResumed { navigation.navigate(ExpenseEdit(id)) }
+                onEdit = dropUnlessResumed { navigation.navigate(ExpenseEdit(id)) },
+                onReceive = dropUnlessResumed { navigation.navigate(StockReceptionEdit(expenseId = id)) }
             )
+        }
+        composable<StockReceptionEdit> {
+            StockReceptionScreen(onClose = close, onSaved = { sent -> saved(R.string.reception_saved, sent) })
         }
         composable<ExpenseEdit> { entry ->
             val isNew = entry.toRoute<ExpenseEdit>().expenseId == null
@@ -304,7 +369,66 @@ private fun VillaNavHost(
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         cashAndAdvances(navigation, close, saved)
         notificationsAndReports(navigation, close)
-        composable<History> { HistoryScreen(onOpen = { navigation.open(it.detail()) }) }
+        composable<Stocks> {
+            StocksScreen(
+                onAdd = dropUnlessResumed { navigation.navigate(StockCatalog) },
+                onOpen = { navigation.open(StockItemDetail(it)) },
+                onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
+                onShopping = dropUnlessResumed { navigation.navigate(ShoppingList) }
+            )
+        }
+        composable<ShoppingList> {
+            ShoppingListScreen(
+                onBack = dropUnlessResumed(block = close),
+                onRecord = dropUnlessResumed { navigation.navigate(ExpenseEdit(fromShopping = true)) }
+            )
+        }
+        composable<StockItemDetail> { entry ->
+            val id = entry.toRoute<StockItemDetail>().itemId
+            StockItemDetailScreen(
+                onBack = dropUnlessResumed(block = close),
+                onEdit = dropUnlessResumed { navigation.navigate(StockItemEdit(id)) },
+                onMove = { kind: StockMovementKind -> navigation.navigate(StockMovementEdit(id, kind.name)) },
+                onAllMovements = dropUnlessResumed { navigation.navigate(StockMovements(id)) }
+            )
+        }
+        composable<StockMovementEdit> {
+            StockMovementFormScreen(
+                onClose = close,
+                onSaved = { sent -> saved(R.string.stock_movement_saved, sent) },
+                onPurchase = { itemId ->
+                    navigation.popBackStack()
+                    navigation.navigate(ExpenseEdit(stockItemId = itemId))
+                }
+            )
+        }
+        composable<StockMovements> {
+            StockMovementsScreen(onBack = dropUnlessResumed(block = close), onReversed = {
+                scope.launch { messages.showSnackbar(resources.getString(R.string.stock_reversed_done)) }
+            })
+        }
+        composable<StockCatalog> {
+            StockCatalogScreen(
+                onBack = dropUnlessResumed(block = close),
+                onPick = { navigation.navigate(StockItemEdit(preset = it)) },
+                onManual = dropUnlessResumed { navigation.navigate(StockItemEdit()) }
+            )
+        }
+        composable<StockItemEdit> {
+            StockItemFormScreen(onClose = close, onSaved = { isNew ->
+                close()
+                if (isNew) scope.launch { messages.showSnackbar(resources.getString(R.string.stocks_added)) }
+            })
+        }
+        composable<History> {
+            HistoryScreen(
+                onBack = dropUnlessResumed(block = close),
+                onOpen = { navigation.open(it.detail()) },
+                onOpenProduct = { navigation.open(StockItemDetail(it)) },
+                onOpenExpense = { navigation.open(ExpenseDetail(it)) },
+                onOpenShopping = { navigation.open(ShoppingList) }
+            )
+        }
         composable<Sync> {
             SyncScreen(
                 onBack = dropUnlessResumed(block = close),
@@ -318,7 +442,8 @@ private fun VillaNavHost(
                 onEditVilla = dropUnlessResumed { navigation.navigate(EditVilla) },
                 onInvite = dropUnlessResumed { navigation.navigate(Invite) },
                 onCategories = dropUnlessResumed { navigation.navigate(Categories) },
-                onNotifications = dropUnlessResumed { navigation.navigate(NotificationSettings) }
+                onNotifications = dropUnlessResumed { navigation.navigate(NotificationSettings) },
+                onHistory = dropUnlessResumed { navigation.navigate(History) }
             )
         }
         if (isOwner) {
@@ -396,6 +521,7 @@ private fun NavGraphBuilder.notificationsAndReports(navigation: NavHostControlle
 
 private fun NavHostController.open(subject: NotificationSubject) = when (subject) {
     NotificationSubject.OfCashbox -> openTab(Tab.CASH)
+    is NotificationSubject.OfProduct -> open(StockItemDetail(subject.itemId))
     is NotificationSubject.OfMonth -> open(Reports(subject.month.toString()))
     is NotificationSubject.OfOperation -> open(subject.operation.detail())
 }
@@ -422,8 +548,12 @@ private fun CashMovement.detail(): Any =
 /** The form of a refused operation, as it was filled in. */
 private fun NewOperation.correction(): Any = when (this) {
     is NewOperation.OfExpense -> ExpenseEdit(queuedId = operationId)
+    is NewOperation.OfStockReception -> StockReceptionEdit(queuedId = operationId)
     is NewOperation.OfMovement -> MovementEdit(queuedId = operationId)
     is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
+    is NewOperation.OfStockMovement -> StockMovementEdit(queuedId = operationId)
+    // Nothing to correct in a line: the list shows why it is missing.
+    is NewOperation.OfShoppingItem -> ShoppingList
 }
 
 /** Keeps one copy of each tab; Back returns to the home tab, then leaves the app. */

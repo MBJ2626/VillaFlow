@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.update
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.ChangeAction
 import tn.villaflow.app.domain.CurrentVilla
-import tn.villaflow.app.domain.JournalEntry
+import tn.villaflow.app.domain.HistoryEntry
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
-import tn.villaflow.app.domain.journal
+import tn.villaflow.app.domain.history
 import tn.villaflow.app.ui.VillaListViewModel
 
 data class HistoryState(
@@ -24,7 +24,7 @@ data class HistoryState(
     val action: ChangeAction? = null,
     val query: String = ""
 ) {
-    val entries: List<JournalEntry> = data?.journal(action, query).orEmpty()
+    val entries: List<HistoryEntry> = data?.history(action, query).orEmpty()
     val categories: List<Category> get() = data?.categories.orEmpty()
     val isFiltered: Boolean get() = action != null || query.isNotBlank()
 }

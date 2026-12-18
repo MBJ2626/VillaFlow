@@ -21,6 +21,7 @@ import tn.villaflow.app.FakeConnectivity
 import tn.villaflow.app.FakeExpenses
 import tn.villaflow.app.FakeReceipts
 import tn.villaflow.app.FakeSignals
+import tn.villaflow.app.FakeStock
 import tn.villaflow.app.FakeStore
 import tn.villaflow.app.FakeVillas
 import tn.villaflow.app.newExpense
@@ -43,7 +44,7 @@ class SynchronizerTest {
         val outbox =
             Outbox(
                 store,
-                OperationSender(expenses, FakeCash(), FakeAdvances(), receipts),
+                OperationSender(expenses, FakeCash(), FakeAdvances(), FakeStock(), receipts),
                 receipts,
                 connectivity,
                 {},
