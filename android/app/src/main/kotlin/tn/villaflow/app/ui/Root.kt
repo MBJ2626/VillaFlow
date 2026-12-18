@@ -86,6 +86,7 @@ import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
 import tn.villaflow.app.ui.settings.OpeningBalanceScreen
 import tn.villaflow.app.ui.settings.SettingsScreen
+import tn.villaflow.app.ui.stocks.StocksScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
 import tn.villaflow.app.ui.sync.SyncViewModel
@@ -138,6 +139,8 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object Advances
 
+@Serializable private data object Stocks
+
 @Serializable private data object History
 
 @Serializable private data object Settings
@@ -184,7 +187,7 @@ private enum class Tab(val route: Any, @param:StringRes val label: Int, @param:D
     EXPENSES(Expenses, R.string.tab_expenses, R.drawable.ic_receipt),
     CASH(Cash, R.string.tab_cash, R.drawable.ic_wallet),
     ADVANCES(Advances, R.string.tab_advances, R.drawable.ic_person),
-    HISTORY(History, R.string.tab_history, R.drawable.ic_history)
+    STOCKS(Stocks, R.string.tab_stocks, R.drawable.ic_inventory)
 }
 
 @Composable
@@ -277,7 +280,7 @@ private fun VillaNavHost(
                     onAddExpense = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
                     onCash = { navigation.openTab(Tab.CASH) },
                     onAdvances = { navigation.openTab(Tab.ADVANCES) },
-                    onHistory = { navigation.openTab(Tab.HISTORY) },
+                    onHistory = dropUnlessResumed { navigation.navigate(History) },
                     onOpen = { navigation.open(it.detail()) }
                 )
             )
@@ -304,7 +307,12 @@ private fun VillaNavHost(
         composable<Categories> { CategoriesScreen(session, dropUnlessResumed(block = close)) }
         cashAndAdvances(navigation, close, saved)
         notificationsAndReports(navigation, close)
-        composable<History> { HistoryScreen(onOpen = { navigation.open(it.detail()) }) }
+        composable<Stocks> { StocksScreen() }
+        composable<History> {
+            HistoryScreen(onBack = dropUnlessResumed(block = close), onOpen = {
+                navigation.open(it.detail())
+            })
+        }
         composable<Sync> {
             SyncScreen(
                 onBack = dropUnlessResumed(block = close),
@@ -318,7 +326,8 @@ private fun VillaNavHost(
                 onEditVilla = dropUnlessResumed { navigation.navigate(EditVilla) },
                 onInvite = dropUnlessResumed { navigation.navigate(Invite) },
                 onCategories = dropUnlessResumed { navigation.navigate(Categories) },
-                onNotifications = dropUnlessResumed { navigation.navigate(NotificationSettings) }
+                onNotifications = dropUnlessResumed { navigation.navigate(NotificationSettings) },
+                onHistory = dropUnlessResumed { navigation.navigate(History) }
             )
         }
         if (isOwner) {

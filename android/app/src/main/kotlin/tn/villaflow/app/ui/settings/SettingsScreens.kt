@@ -63,6 +63,7 @@ fun SettingsScreen(
     onInvite: () -> Unit,
     onCategories: () -> Unit,
     onNotifications: () -> Unit,
+    onHistory: () -> Unit,
     model: VillaViewModel = hiltViewModel()
 ) {
     val state by model.overview.collectAsStateWithLifecycle()
@@ -76,11 +77,20 @@ fun SettingsScreen(
             ActionRow(R.drawable.ic_label, stringResource(R.string.categories_title), onCategories)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ActionRow(R.drawable.ic_bell, stringResource(R.string.notifications_title), onNotifications)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ActionRow(
+                R.drawable.ic_history,
+                stringResource(R.string.settings_history),
+                stringResource(R.string.settings_history_detail),
+                onHistory
+            )
         }
         CurrencyCard()
         UpdateCard()
         SectionCard {
-            ActionRow(R.drawable.ic_logout, stringResource(R.string.sign_out)) { signingOut = true }
+            ActionRow(R.drawable.ic_logout, stringResource(R.string.sign_out), onClick = {
+                signingOut = true
+            })
         }
         Explanation(stringResource(R.string.version, BuildConfig.VERSION_NAME))
     }

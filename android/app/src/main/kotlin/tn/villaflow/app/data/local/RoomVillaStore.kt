@@ -169,7 +169,7 @@ class RoomVillaStore @Inject constructor(
             movements = of(Kind.MOVEMENT).map { it.read<MovementRow>().toDomain() },
             advances = of(Kind.ADVANCE).map { it.read<AdvanceRow>().toDomain() },
             reimbursements = of(Kind.REIMBURSEMENT).map { it.read<ReimbursementRow>().toDomain() },
-            changes = of(Kind.CHANGE).map { it.read<ChangeRow>().toDomain() },
+            changes = of(Kind.CHANGE).mapNotNull { it.read<ChangeRow>().toDomain() },
             comments =
             of(Kind.COMMENT).map { it.read<CommentRow>() }
                 .groupBy({ it.operationId }, { it.toDomain() })

@@ -61,14 +61,14 @@ internal data class ChangeRow(
     @SerialName("created_at") val createdAt: String,
     val profiles: NameRow
 ) {
-    fun toDomain() = LoggedChange(
-        id,
-        OperationRef(OperationType.entries.first { it.code == type }, operationId),
-        change()
-    )
+    /** Null for what this version cannot show yet, such as the stock events of a newer server. */
+    fun toDomain(): LoggedChange? {
+        val known = OperationType.entries.firstOrNull { it.code == type } ?: return null
+        val action = ChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
+        return LoggedChange(id, OperationRef(known, operationId), change(action))
+    }
 
-    private fun change(): Change {
-        val action = ChangeAction.entries.first { it.code == this.action }
+    private fun change(action: ChangeAction): Change {
         val fields =
             if (action == ChangeAction.UPDATE) {
                 readableColumns.filterKeys { it in old.orEmpty() }.map { (column, field) ->

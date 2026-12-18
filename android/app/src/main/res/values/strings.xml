@@ -7,7 +7,7 @@
     <string name="tab_expenses">Dépenses</string>
     <string name="tab_cash">Caisse</string>
     <string name="tab_advances">Avances</string>
-    <string name="tab_history">Historique</string>
+    <string name="tab_stocks">Stocks</string>
 
     <string name="back">Retour</string>
     <string name="cancel">Annuler</string>
@@ -61,6 +61,10 @@
     <string name="invite_submit">Envoyer l\'invitation</string>
 
     <string name="settings_title">Paramètres</string>
+    <string name="settings_history">Historique des activités</string>
+    <string name="settings_history_detail">Consulter les opérations et les modifications effectuées dans VillaFlow</string>
+    <string name="stocks_title">Stocks</string>
+    <string name="stocks_empty">Aucun produit suivi pour l\'instant. Les produits de la villa s\'afficheront ici.</string>
     <string name="settings_villa">Villa</string>
     <string name="settings_edit_villa">Modifier la villa</string>
     <string name="settings_threshold">Seuil de caisse faible</string>

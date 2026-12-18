@@ -273,7 +273,9 @@ Décisions de la phase 6 :
 
 ## 6. Écrans et navigation
 
-Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Historique**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses.
+Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Stocks**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses.
+
+> **Décision du 18/12/2026 (module Stocks, validée par Benja) :** l'onglet Stocks remplace l'onglet Historique choisi à la phase 0. L'historique garde ses données et ses fonctions ; il s'ouvre depuis Paramètres (« Historique des activités ») et depuis le lien « Voir tout » de l'Accueil.
 
 Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, devise d'affichage, notifications, langue, membres).
 
@@ -322,6 +324,17 @@ Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse 
 - Dépenses récurrentes
 - Interface arabe complète (RTL)
 - Calendrier d'entretien
+
+### Module Stocks (demande de Benja du 18/12/2026)
+
+Spécification « Module Stocks v1.0 », audit du 18/12/2026. Décisions validées par Benja :
+
+- Stocks remplace l'onglet Historique (voir §6).
+- Développement en local pendant le pilote ; migrations sur `villaflow-dev` seulement après le pilote, avec une sauvegarde juste avant.
+- Pas de filtre par auteur dans les mouvements (règle de non-surveillance) ; l'auteur reste affiché.
+- Un achat depuis Stocks propose les trois sources de financement du §4.1.
+- Un mouvement de stock ne porte jamais de montant : l'argent reste dans la dépense, à laquelle le mouvement se rattache. Pas de double comptabilisation.
+- « Préparer la villa » est la prochaine étape, hors de ce module.
 
 ### Hors périmètre
 

@@ -63,7 +63,11 @@ private val actions =
     )
 
 @Composable
-fun HistoryScreen(onOpen: (ListedOperation) -> Unit, model: HistoryViewModel = hiltViewModel()) {
+fun HistoryScreen(
+    onBack: () -> Unit,
+    onOpen: (ListedOperation) -> Unit,
+    model: HistoryViewModel = hiltViewModel()
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val reading by model.reading.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -78,6 +82,7 @@ fun HistoryScreen(onOpen: (ListedOperation) -> Unit, model: HistoryViewModel = h
         reading,
         model::refresh,
         search = search.takeIf { searching },
+        onBack = onBack,
         actions = {
             IconButton(onClick = {
                 if (searching) model.search("")

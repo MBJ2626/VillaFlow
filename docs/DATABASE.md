@@ -173,6 +173,20 @@ Migration `20261221090000_app_releases`.
 - `app_releases` : une ligne par version publiée (numéro, nom, ce qui change, obligatoire ou non, taille, empreinte). Le fichier est dans le bucket privé `releases`.
 - Lecture pour tout compte connecté. Écriture pour personne par l'API, `service_role` compris : `scripts/publish-release.sh` passe par le compte Supabase de Benja.
 
+### Module Stocks
+
+Migrations `20261222090000_stock_schema`, `20261222090100_stock_access`, `20261222090200_stock_activity` (lot 1 du module, décision du 18/12/2026).
+
+- `stock_categories` : 8 catégories par villa, créées par un trigger à la création de la villa (et par la migration pour les villas existantes). Distinctes des catégories de dépenses.
+- `stock_items` : produits. Unité fixe (`unit`, `roll`, `pack`, `bottle`, `liter`, `kg`, `box`, `bag`), décimales seulement pour `liter` et `kg`. Seuil ≥ 0, cible facultative. Archivés, jamais supprimés ; deux produits actifs ne partagent pas un nom.
+- `stock_movements` : jamais modifiés ni supprimés. Quantité > 0, sens dans `direction`, motif lié au type (`in`, `out`, `adjustment`), commentaire obligatoire pour un ajustement, `quantity_after = quantity_before ± quantity` et jamais négative. Une correction est un nouveau mouvement `reversal` qui nomme celui qu'il annule.
+- `stock_receptions` : un achat reçu en stock, avec son `expense_id`. **Aucune table de stock n'a de colonne de montant** : l'argent reste dans la dépense.
+- `shopping_items` : liste d'achats partagée, produit ou libellé libre ; « reçu » exige le lien vers la réception.
+- `v_stock_levels` : quantité calculée depuis les mouvements, statut (`out`, `low`, `available`) et quantité suggérée `max(0, cible − quantité)`.
+- Lecture par les membres de la villa ; aucune écriture directe, `service_role` compris. Les RPC arrivent avec les lots 2 à 5.
+- Historique : `activity_logs` accepte `stock_item`, `stock_movement`, `stock_reception`, `shopping_item` et l'action `archive`. Les mouvements d'une réception sont racontés par la réception.
+- **Ordre de mise en ligne :** l'app 0.7.1 s'arrête sur un type d'historique inconnu. La version qui les ignore (à partir du lot 1) doit être installée sur les deux téléphones avant que quelqu'un enregistre du stock.
+
 ### Codes d'erreur
 
 Les RPC renvoient `P0001` avec un code stable dans `message`, à traduire côté app :
