@@ -24,6 +24,7 @@ import tn.villaflow.app.data.MovementRow
 import tn.villaflow.app.data.NameRow
 import tn.villaflow.app.data.NotificationRow
 import tn.villaflow.app.data.OperationIdRow
+import tn.villaflow.app.data.PrepChecklistRow
 import tn.villaflow.app.data.PrepSessionRow
 import tn.villaflow.app.data.PrepTaskRow
 import tn.villaflow.app.data.RateRow
@@ -183,7 +184,8 @@ class RoomVillaStore @Inject constructor(
             prep =
             PrepData(
                 sessions = of(Kind.PREP_SESSION).mapNotNull { it.read<PrepSessionRow>().toDomain() },
-                tasks = of(Kind.PREP_TASK).mapNotNull { it.read<PrepTaskRow>().toDomain() }
+                tasks = of(Kind.PREP_TASK).mapNotNull { it.read<PrepTaskRow>().toDomain() },
+                checklist = of(Kind.PREP_CHECKLIST).map { it.read<PrepChecklistRow>().toDomain() }
             ),
             comments =
             of(Kind.COMMENT).map { it.read<CommentRow>() }

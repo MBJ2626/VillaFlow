@@ -11,7 +11,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
+import tn.villaflow.app.domain.ChecklistForm
 import tn.villaflow.app.domain.FlagReason
+import tn.villaflow.app.domain.MoveDirection
+import tn.villaflow.app.domain.PrepChecklistItem
 import tn.villaflow.app.domain.PrepForm
 import tn.villaflow.app.domain.PrepSession
 import tn.villaflow.app.domain.PrepState
@@ -63,7 +66,8 @@ internal data class PrepTaskRow(
     @SerialName("na_reason") val naReason: String? = null,
     @SerialName("flag_reason") val flagReason: String? = null,
     val note: String? = null,
-    val version: Int
+    val version: Int,
+    @SerialName("stock_item_id") val stockItemId: String? = null
 ) {
     /** Null for a state that a newer server knows and this version does not. An unknown flag still flags. */
     fun toDomain(): PrepTask? = PrepTask(
@@ -82,12 +86,37 @@ internal data class PrepTaskRow(
                 ?: FlagReason.OTHER
         },
         note = note,
-        version = version
+        version = version,
+        stockItemId = stockItemId
     )
 
     companion object {
         const val COLUMNS =
-            "id,session_id,zone,zone_order,sort_order,title,help,is_required,state,na_reason,flag_reason,note,version"
+            "id,session_id,zone,zone_order,sort_order,title,help,is_required,state,na_reason," +
+                "flag_reason,note,version,stock_item_id"
+    }
+}
+
+@Serializable
+internal data class PrepChecklistRow(
+    val id: String,
+    val zone: String,
+    @SerialName("zone_order") val zoneOrder: Int,
+    @SerialName("sort_order") val sortOrder: Int,
+    val title: String,
+    val help: String? = null,
+    @SerialName("is_required") val isRequired: Boolean,
+    @SerialName("stock_item_id") val stockItemId: String? = null,
+    @SerialName("is_active") val isActive: Boolean,
+    val version: Int
+) {
+    fun toDomain() = PrepChecklistItem(
+        id, zone, zoneOrder, sortOrder, title, help, isRequired, stockItemId, isActive, version
+    )
+
+    companion object {
+        const val COLUMNS =
+            "id,zone,zone_order,sort_order,title,help,is_required,stock_item_id,is_active,version"
     }
 }
 
@@ -162,6 +191,52 @@ class SupabasePreparationRepository(private val postgrest: Postgrest) : Preparat
     override suspend fun reopen(session: PrepSession) = call("reopen_preparation") {
         put("p_id", session.id)
         put("p_expected_version", session.version)
+    }
+
+    override suspend fun addChecklistItem(villaId: String, form: ChecklistForm, operationId: String) =
+        call("add_prep_checklist_item") {
+            put(
+                "p_payload",
+                buildJsonObject {
+                    put("property_id", villaId)
+                    putChecklist(form)
+                }
+            )
+            put("p_client_op_id", operationId)
+        }
+
+    override suspend fun updateChecklistItem(item: PrepChecklistItem, form: ChecklistForm) =
+        call("update_prep_checklist_item") {
+            put("p_id", item.id)
+            put("p_changes", buildJsonObject { putChecklist(form) })
+            put("p_expected_version", item.version)
+        }
+
+    override suspend fun deactivateChecklistItem(item: PrepChecklistItem) =
+        call("deactivate_prep_checklist_item") {
+            put("p_id", item.id)
+            put("p_expected_version", item.version)
+        }
+
+    override suspend fun moveChecklistItem(item: PrepChecklistItem, direction: MoveDirection) =
+        call("move_prep_checklist_item") {
+            put("p_id", item.id)
+            put("p_direction", direction.step)
+            put("p_expected_version", item.version)
+        }
+
+    override suspend fun moveChecklistZone(villaId: String, zone: String, direction: MoveDirection) =
+        call("move_prep_checklist_zone") {
+            put("p_property_id", villaId)
+            put("p_zone", zone)
+            put("p_direction", direction.step)
+        }
+
+    private fun JsonObjectBuilder.putChecklist(form: ChecklistForm) {
+        put("zone", form.zone.trim())
+        put("title", form.title.trim())
+        put("is_required", form.isRequired)
+        put("stock_item_id", form.stockItemId)
     }
 
     private fun JsonObjectBuilder.putForm(form: PrepForm) {

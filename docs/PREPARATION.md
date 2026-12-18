@@ -62,13 +62,21 @@ Créée pour chaque villa existante et à la création d'une villa. F = facultat
 
 **Ordre de mise en ligne** : la version de l'app qui contient ces écrans lit `prep_sessions` et `prep_tasks` à chaque synchronisation. Les migrations du lot 1 doivent donc être appliquées sur `villaflow-dev` avant de publier cette version, sinon la lecture de la villa échoue. La version 0.8.0 ignore ces tables et fonctionne avec ou sans elles.
 
+## Liste de la villa et Stocks (lot 3)
+
+- **Liste de préparation** (Paramètres, ouverte aux deux comptes) : les tâches actives, groupées par pièce. On peut ajouter une tâche, la renommer, la changer de pièce, la rendre facultative ou obligatoire, la lier à un produit du stock ou la délier. Les flèches montent ou descendent une tâche dans sa pièce, ou une pièce entière. « Retirer de la liste » désactive la tâche, sans suppression physique.
+- **Pas d'effet rétroactif** : une préparation copie la liste au démarrage. Un changement de la liste ne touche ni la préparation en cours ni les préparations passées ; l'écran le rappelle en haut.
+- **Niveau du produit** : une tâche liée à un produit affiche sa quantité et son niveau (Disponible, Stock faible, Épuisé), avec l'icône et les couleurs de Stocks. Le nom du produit n'est repris que si le titre de la tâche ne le dit pas déjà. Toucher le niveau ouvre la fiche du produit. Un produit archivé n'affiche plus rien.
+- **Ajouter aux achats** (depuis une pièce, pour les deux comptes) : si le produit a déjà une ligne « à acheter » ou « acheté », l'app ouvre cette ligne au lieu d'en créer une seconde. Sinon elle appelle `add_shopping_item`, avec la quantité qui ramène le produit à sa cible quand il en a une. Si l'autre téléphone vient d'ajouter le produit (`ALREADY_LISTED`), l'app relit la villa et ouvre sa ligne. Le gérant peut, dans la même fenêtre, marquer la tâche « à traiter : produit manquant ». Aucune dépense ni aucun mouvement de stock n'est créé.
+- **Réordonner** : `move_prep_checklist_item(p_id, p_direction, p_expected_version)` échange la tâche avec sa voisine dans la pièce ; `move_prep_checklist_zone(p_property_id, p_zone, p_direction)` échange une pièce avec la voisine. `p_direction` vaut −1 (monter) ou 1 (descendre).
+
 ## Découpage
 
 | Lot | Contenu | Statut |
 |---|---|---|
 | 1 | Base Supabase : tables, accès, RPC, historique, notifications, liste par défaut, tests pgTAP | Fait (local) |
 | 2 | Écrans Android : carte Accueil, démarrage avec check-in, liste par pièce, cocher, « à traiter », clôture ; préférences des deux notifications ; ligne « Villa prête » dans l'Historique | Fait (local) |
-| 3 | Édition de la liste de la villa dans l'app | À faire |
+| 3 | Liste de la villa dans l'app (ajouter, renommer, réordonner, facultative, retirer, lier un produit) ; niveau du produit et « Ajouter aux achats » sur une tâche | Fait (local) |
 | 4 | Photo facultative sur une tâche | À faire |
 
 Comme pour Stocks : développement en local, rien sur `villaflow-dev` sans l'accord de Benja.

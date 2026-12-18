@@ -28,10 +28,15 @@ import tn.villaflow.app.domain.PrepZone
 import tn.villaflow.app.domain.PreparationRepository
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.ShoppingTarget
+import tn.villaflow.app.domain.StockData
+import tn.villaflow.app.domain.StockRepository
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.TaskState
+import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.domain.closeSummary
 import tn.villaflow.app.domain.progress
+import tn.villaflow.app.domain.shoppingTarget
 import tn.villaflow.app.domain.zones
 import tn.villaflow.app.ui.SubmitViewModel
 
@@ -40,6 +45,20 @@ import tn.villaflow.app.ui.SubmitViewModel
  * task, and goes at once if the server refuses: the screen never claims what was not saved.
  */
 private data class Shown(val task: PrepTask, val baseVersion: Int, val sending: Boolean)
+
+/**
+ * The answer to "Ajouter aux achats" on a task: its product is now on the shopping list, either [added] by
+ * this tap or found there already ([lineId]).
+ */
+data class Shopped(val taskId: String, val itemId: String, val lineId: String?, val added: Boolean)
+
+private data class Seen(
+    val data: VillaData?,
+    val shown: Map<String, Shown>,
+    val error: AppError?,
+    val shopped: Shopped?,
+    val shopping: String?
+)
 
 data class PrepScreenState(
     val loaded: Boolean = false,
@@ -50,7 +69,12 @@ data class PrepScreenState(
     val sending: Set<String> = emptySet(),
     val rights: PrepRights = PrepRights(Role.OWNER),
     val today: LocalDate = LocalDate.MIN,
-    val error: AppError? = null
+    val error: AppError? = null,
+    /** For the level of the products the tasks point to. */
+    val stock: StockData = StockData(),
+    val shopped: Shopped? = null,
+    /** A product being put on the shopping list: its button waits. */
+    val shopping: String? = null
 ) {
     val zones: List<PrepZone> get() = tasks.zones()
     val progress: PrepProgress get() = tasks.progress()
@@ -72,7 +96,8 @@ class PrepSessionViewModel @Inject constructor(
     villa: CurrentVilla,
     private val sync: Synchronizer,
     private val repository: PreparationRepository,
-    session: SessionStore,
+    private val members: SessionStore,
+    private val stock: StockRepository,
     clock: Clock
 ) : SubmitViewModel() {
     private val askedSession: String? = handle["sessionId"]
@@ -83,7 +108,9 @@ class PrepSessionViewModel @Inject constructor(
 
     private val shown = MutableStateFlow<Map<String, Shown>>(emptyMap())
     private val error = MutableStateFlow<AppError?>(null)
-    private val rights = PrepRights(session.me?.role ?: Role.OWNER)
+    private val rights = PrepRights(members.me?.role ?: Role.OWNER)
+    private val shopped = MutableStateFlow<Shopped?>(null)
+    private val shopping = MutableStateFlow<String?>(null)
     private val today = LocalDate.now(clock)
 
     private val mutableState = MutableStateFlow(PrepScreenState(rights = rights, today = today))
@@ -91,8 +118,10 @@ class PrepSessionViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(villa.data, shown, error) { data, shown, error -> Triple(data, shown, error) }
-                .collect { (data, changes, error) ->
+            combine(villa.data, shown, error, shopped, shopping) { data, shown, error, shopped, shopping ->
+                Seen(data, shown, error, shopped, shopping)
+            }
+                .collect { (data, changes, error, shoppedNow, shoppingNow) ->
                     if (data == null) return@collect
                     val prep = data.prep
                     val current = sessionOf(prep)
@@ -111,7 +140,10 @@ class PrepSessionViewModel @Inject constructor(
                         sending = live.filterValues { it.sending }.keys,
                         rights = rights,
                         today = today,
-                        error = error
+                        error = error,
+                        stock = data.stock,
+                        shopped = shoppedNow,
+                        shopping = shoppingNow
                     )
                 }
         }
@@ -156,6 +188,57 @@ class PrepSessionViewModel @Inject constructor(
             } finally {
                 sync.refresh()
             }
+        }
+    }
+
+    /**
+     * Puts the task's product on the shopping list, or finds the line already there: the server keeps one
+     * open line per product. Never an expense nor a stock movement.
+     */
+    fun addToShopping(task: PrepTask) {
+        val itemId = task.stockItemId ?: return
+        val villaId = members.villa?.id ?: return
+        if (shopping.value != null) return
+        error.value = null
+        when (val target = state.value.stock.shoppingTarget(itemId, UUID.randomUUID().toString())) {
+            null -> return
+            is ShoppingTarget.Existing ->
+                shopped.value =
+                    Shopped(task.id, itemId, target.line.id, added = false)
+            is ShoppingTarget.New -> viewModelScope.launch {
+                shopping.value = task.id
+                try {
+                    stock.addShopping(villaId, target.form)
+                    shopped.value = Shopped(task.id, itemId, null, added = true)
+                } catch (e: AppException) {
+                    if (e.error == AppError.ALREADY_LISTED) {
+                        // The other phone listed it a moment ago: open that line.
+                        sync.refresh()
+                        val line = (
+                            state.value.stock.shoppingTarget(
+                                itemId,
+                                ""
+                            ) as? ShoppingTarget.Existing
+                            )?.line
+                        shopped.value = Shopped(task.id, itemId, line?.id, added = false)
+                    } else {
+                        error.value = e.error
+                    }
+                } finally {
+                    shopping.value = null
+                }
+                sync.refresh()
+            }
+        }
+    }
+
+    /** Closes the answer; the manager may also mark the task "à traiter" because the product is missing. */
+    fun forgetShopped(flagMissing: Boolean) {
+        val answer = shopped.value ?: return
+        shopped.value = null
+        val task = state.value.tasks.firstOrNull { it.id == answer.taskId } ?: return
+        if (flagMissing && state.value.canTick && task.flag != FlagReason.MISSING_PRODUCT) {
+            flag(task, FlagReason.MISSING_PRODUCT)
         }
     }
 

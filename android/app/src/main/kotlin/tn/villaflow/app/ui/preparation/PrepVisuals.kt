@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +29,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
@@ -40,9 +45,12 @@ import tn.villaflow.app.domain.HistoryEntry
 import tn.villaflow.app.domain.PrepChangeAction
 import tn.villaflow.app.domain.PrepProgress
 import tn.villaflow.app.domain.PrepSession
+import tn.villaflow.app.domain.TrackedItem
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.message
 import tn.villaflow.app.ui.operations.OperationTile
+import tn.villaflow.app.ui.stocks.quantityText
+import tn.villaflow.app.ui.stocks.visual
 import tn.villaflow.app.ui.theme.Tones
 import tn.villaflow.app.ui.time
 
@@ -198,4 +206,50 @@ fun PrepHistoryRow(entry: HistoryEntry.OfPreparation, onClick: () -> Unit) {
         }
         Explanation(change.at.time())
     }
+}
+
+/**
+ * "3 rouleaux · Stock faible": the quantity, then the level with its icon, never its colour alone. The
+ * product's name comes first when the task's [title] does not already say it.
+ */
+@Composable
+fun ProductLevelChip(product: TrackedItem, title: String, onClick: () -> Unit) {
+    val visual = product.level.visual
+    val tone = visual.tone.current
+    val quantity = quantityText(product.quantity, product.item.content.unit)
+    val level = stringResource(visual.label)
+    val described = stringResource(R.string.prep_product_chip, product.item.name, quantity, level)
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(
+                if (title.contains(product.item.name, ignoreCase = true)) {
+                    quantity
+                } else {
+                    stringResource(R.string.prep_product_chip_text, product.item.name, quantity)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        leadingIcon = {
+            Icon(
+                painterResource(visual.icon),
+                contentDescription = null,
+                tint = tone.content,
+                modifier = Modifier.size(16.dp)
+            )
+        },
+        trailingIcon = {
+            Text(
+                level,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = tone.content
+            )
+        },
+        colors = AssistChipDefaults.assistChipColors(containerColor = tone.container),
+        border = null,
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = described }
+    )
 }
