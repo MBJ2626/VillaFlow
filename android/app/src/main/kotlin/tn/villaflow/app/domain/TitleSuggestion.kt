@@ -45,3 +45,24 @@ fun titleSuggestions(
             .map { it.second }
     return (fromStock + fromPast).take(limit)
 }
+
+private val minorWords = setOf("et", "de", "des", "du", "la", "le", "les")
+
+private fun String.words() = searchable().split(Regex("[^a-z]+")).filter {
+    it.length > 1 && it !in minorWords
+}.toSet()
+
+/**
+ * The expense category a purchase of this product goes to: the one sharing the most words with its stock
+ * category ("Nettoyage" → "Nettoyage et ménage"), otherwise the consumables one. Null when none fits.
+ */
+fun expenseCategoryFor(stockCategory: StockCategory, categories: List<Category>): Category? {
+    val words = stockCategory.name.words()
+    val active = categories.filter { it.isActive }.sortedBy { it.sortOrder }
+    return active
+        .map { it to (it.name.words() intersect words).size }
+        .filter { it.second > 0 }
+        .maxByOrNull { it.second }
+        ?.first
+        ?: active.firstOrNull { "consommables" in it.name.words() }
+}

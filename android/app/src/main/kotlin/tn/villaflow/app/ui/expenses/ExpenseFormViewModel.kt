@@ -35,6 +35,7 @@ import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
+import tn.villaflow.app.domain.expenseCategoryFor
 import tn.villaflow.app.ui.SubmitViewModel
 import tn.villaflow.app.ui.operations.ReceiptDrafts
 import tn.villaflow.app.ui.operations.RefusedEdit
@@ -202,23 +203,38 @@ class ExpenseFormViewModel @Inject constructor(
     }
 
     /**
-     * A product picked from the title menu names the expense; a new one also receives it in stock,
+     * A product picked from the title menu names the expense and files it; a new one also receives it in stock,
      * with its quantity left to fill (the line can be removed).
      */
     fun useProduct(itemId: String) {
         val choices = state.value.choices ?: return
         val item = choices.stock.item(itemId)?.takeIf { !it.isArchived } ?: return
-        val category = choices.titles[item.name]?.takeIf { id -> choices.categories.any { it.id == id } }
+        // The category this name had last time, else the one matching the product's stock category.
+        val category =
+            choices.titles[item.name]?.takeIf { id -> choices.categories.any { it.id == id } }
+                ?: choices.stock.categories.firstOrNull { it.id == item.content.categoryId }
+                    ?.let { expenseCategoryFor(it, choices.categories) }?.id
         val receives = state.value.isNew
         edit {
             copy(
                 title = item.name,
                 categoryId = category ?: categoryId,
                 stock =
-                if (!receives || stock.any { it.itemId == itemId }) {
+                if (!receives) {
                     stock
                 } else {
-                    stock + PurchaseLine(item.id, item.name, item.content.unit)
+                    // A product picked before for the title, still without quantity, gives way to this one.
+                    val kept = stock.filterNot {
+                        it.itemName == title &&
+                            it.quantity.isBlank() &&
+                            it.itemId != itemId
+                    }
+                    if (kept.any { it.itemId == itemId }) {
+                        kept
+                    } else {
+                        kept +
+                            PurchaseLine(item.id, item.name, item.content.unit)
+                    }
                 }
             )
         }

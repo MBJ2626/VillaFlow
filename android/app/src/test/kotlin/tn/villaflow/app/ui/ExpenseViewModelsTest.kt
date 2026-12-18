@@ -23,6 +23,7 @@ import tn.villaflow.app.domain.Expense
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.QueueState
+import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockData
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
@@ -126,6 +127,56 @@ class ExpenseViewModelsTest {
         assertEquals("Chlore", typed.title)
         assertEquals("pool", typed.categoryId)
         assertEquals(listOf("chl" to StockUnit.KG), typed.stock.map { it.itemId to it.unit })
+    }
+
+    @Test
+    fun `a product never bought before is filed under the category of its stock shelf`() = runTest {
+        val pump =
+            StockItem(
+                "pump",
+                StockItemContent(
+                    "Pastilles",
+                    "shelf-pool",
+                    StockUnit.BOX,
+                    BigDecimal.ZERO,
+                    null,
+                    null,
+                    null,
+                    null
+                ),
+                false,
+                1,
+                Instant.parse("2026-12-18T09:00:00Z")
+            )
+        val shelves = listOf(StockCategory("shelf-pool", "Piscine", 5, true))
+        store.holds(villaWith(recent, "185.5").copy(stock = StockData(shelves, listOf(pump))))
+        val form = form()
+        form.edit { copy(categoryId = "garden") }
+        form.useProduct("pump")
+        assertEquals("pool", form.state.value.form.categoryId)
+    }
+
+    @Test
+    fun `picking another product for the title replaces the first one while it has no quantity`() = runTest {
+        fun product(id: String, name: String) = StockItem(
+            id,
+            StockItemContent(name, "shelf", StockUnit.UNIT, BigDecimal.ZERO, null, null, null, null),
+            false,
+            1,
+            Instant.parse("2026-12-18T09:00:00Z")
+        )
+        store.holds(
+            villaWith(recent, "185.5").copy(
+                stock = StockData(items = listOf(product("a", "Ampoules"), product("s", "Savon")))
+            )
+        )
+        val form = form()
+        form.useProduct("a")
+        form.useProduct("s")
+        assertEquals(listOf("s"), form.state.value.form.stock.map { it.itemId })
+        form.edit { copy(stock = stock.map { it.copy(quantity = "2") }) }
+        form.useProduct("a")
+        assertEquals(listOf("s", "a"), form.state.value.form.stock.map { it.itemId })
     }
 
     @Test

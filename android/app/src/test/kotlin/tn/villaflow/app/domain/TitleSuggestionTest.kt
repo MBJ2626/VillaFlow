@@ -58,3 +58,40 @@ class TitleSuggestionTest {
         assertEquals(emptyList<String>(), names("Savon"))
     }
 }
+
+class ExpenseCategoryForProductTest {
+    private val expenseCategories =
+        listOf(
+            "Eau et électricité",
+            "Entretien et réparations",
+            "Piscine",
+            "Jardinage et extérieurs",
+            "Nettoyage et ménage",
+            "Produits et consommables",
+            "Équipement et mobilier",
+            "Autres"
+        ).mapIndexed { index, name -> Category("e$index", name, null, index, true) }
+
+    private fun categoryFor(stockCategory: String, among: List<Category> = expenseCategories) =
+        expenseCategoryFor(StockCategory("s", stockCategory, 1, true), among)?.name
+
+    @Test
+    fun `a product brings the expense category of the same name`() {
+        assertEquals("Piscine", categoryFor("Piscine"))
+        assertEquals("Nettoyage et ménage", categoryFor("Nettoyage"))
+        assertEquals("Entretien et réparations", categoryFor("Entretien et petites réparations"))
+        assertEquals("Produits et consommables", categoryFor("Consommables"))
+        assertEquals("Autres", categoryFor("Autres"))
+    }
+
+    @Test
+    fun `other supplies are filed as consumables`() {
+        assertEquals("Produits et consommables", categoryFor("Hygiène et salle de bain"))
+        assertEquals("Produits et consommables", categoryFor("Linge et literie"))
+    }
+
+    @Test
+    fun `nothing is guessed when no category fits`() {
+        assertEquals(null, categoryFor("Linge et literie", expenseCategories.filter { it.name == "Piscine" }))
+    }
+}
