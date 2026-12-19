@@ -96,12 +96,14 @@ class PrepPhotosViewModelTest {
     }
 
     @Test
-    fun `the owner sees the photos but adds none`() = runTest {
+    fun `the owner adds photos too`() = runTest {
         val model = model(asManager = false)
         model.start("towels")
-        assertNull(model.state.value.taskId)
+        model.drafts.add(listOf("a"))
+        advanceUntilIdle()
         model.send()
-        assertTrue(phone.receipts.queued.isEmpty())
+        advanceUntilIdle()
+        assertEquals(listOf("TASK towels a"), phone.receipts.queued)
     }
 
     @Test

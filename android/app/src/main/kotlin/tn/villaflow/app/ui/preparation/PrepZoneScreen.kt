@@ -83,8 +83,7 @@ import tn.villaflow.app.ui.theme.Tones
 private enum class Editing { NOT_APPLICABLE, FLAG, NOTE, PHOTOS }
 
 /**
- * One room: its tasks, ticked in one gesture by the manager. The owner sees the same list without boxes to
- * tick. [onZone] moves to the previous or next room.
+ * One room: its tasks, ticked in one gesture by either member. [onZone] moves to the previous or next room.
  */
 @Composable
 fun PrepZoneScreen(
@@ -116,7 +115,6 @@ fun PrepZoneScreen(
         val index = zones.indexOfFirst { it.name == name }
         val zone = zones.getOrNull(index)
         zone?.progress?.let { ProgressLine(it) }
-        if (!state.canTick && session.isOpen) Explanation(stringResource(R.string.prep_owner_zone_help))
         PrepError(state.error)
         if (zone == null || zone.tasks.isEmpty()) {
             SectionCard { Explanation(stringResource(R.string.prep_no_tasks)) }
@@ -449,7 +447,7 @@ private fun PhotoLine(
     }
 }
 
-/** The manager chooses one or more photos, from the camera or the gallery. Never required. */
+/** A member chooses one or more photos, from the camera or the gallery. Never required. */
 @Composable
 private fun PhotosDialog(title: String, chosen: List<DraftReceipt>, model: PrepPhotosViewModel) {
     AlertDialog(
@@ -477,7 +475,7 @@ private fun PhotosDialog(title: String, chosen: List<DraftReceipt>, model: PrepP
     )
 }
 
-/** What the manager reads before marking the task "à traiter", if the product is missing. */
+/** What a member reads before marking the task "à traiter", if the product is missing. */
 @Composable
 private fun ShoppedDialog(
     answer: Shopped,

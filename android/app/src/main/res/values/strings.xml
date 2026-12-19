@@ -798,7 +798,6 @@
     <plurals name="prep_zone_remaining"><item quantity="one">%1$d tâche restante</item><item quantity="many">%1$d tâches restantes</item><item quantity="other">%1$d tâches restantes</item></plurals>
     <plurals name="prep_flagged_count"><item quantity="one">%1$d à traiter</item><item quantity="many">%1$d à traiter</item><item quantity="other">%1$d à traiter</item></plurals>
     <string name="prep_close">Marquer la villa prête</string>
-    <string name="prep_owner_help">Le gérant coche les tâches et marque la villa prête. Vous pouvez ajouter une tâche ou changer le check-in.</string>
     <string name="prep_close_title">Marquer la villa prête ?</string>
     <plurals name="prep_close_required_done"><item quantity="one">%1$d tâche obligatoire faite</item><item quantity="many">%1$d tâches obligatoires faites</item><item quantity="other">%1$d tâches obligatoires faites</item></plurals>
     <plurals name="prep_close_required_left"><item quantity="one">Il reste %1$d tâche obligatoire</item><item quantity="many">Il reste %1$d tâches obligatoires</item><item quantity="other">Il reste %1$d tâches obligatoires</item></plurals>
@@ -847,7 +846,7 @@
     <!-- Photos des tâches (lot 4) -->
     <string name="prep_menu_photos">Ajouter des photos</string>
     <string name="prep_photos_title">Photos de la tâche</string>
-    <string name="prep_photos_help">Facultatif. Le propriétaire les verra aussi.</string>
+    <string name="prep_photos_help">Facultatif. Les deux comptes les voient.</string>
     <string name="prep_photo_take">Prendre une photo</string>
     <string name="prep_photo">Photo de la tâche</string>
     <string name="prep_photo_open">Agrandir la photo</string>
@@ -861,7 +860,6 @@
     <string name="prep_field_note">Note (facultatif)</string>
     <string name="prep_start">Lancer la préparation</string>
 
-    <string name="prep_owner_zone_help">Le gérant coche les tâches. Elles se mettent à jour ici en direct.</string>
     <string name="prep_sending">Envoi…</string>
     <string name="prep_flag_badge">À traiter : %1$s</string>
     <string name="prep_task_na">Non applicable</string>

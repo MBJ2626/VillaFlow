@@ -164,7 +164,7 @@ private fun Header(session: PrepSession, state: PrepScreenState, onEdit: () -> U
         if (!session.isOpen) {
             session.closedAt?.let { Explanation(stringResource(R.string.prep_ready_since, it.label())) }
         }
-        if (session.isOpen && state.rights.canEditCheckin) {
+        if (session.isOpen) {
             TextButton(onClick = onEdit, modifier = Modifier.align(Alignment.End)) {
                 Icon(
                     painterResource(R.drawable.ic_edit),
@@ -292,9 +292,9 @@ private fun Actions(
     onReopen: () -> Unit
 ) {
     when {
-        state.rights.canClose && session.isOpen ->
+        session.isOpen ->
             PrimaryButton(stringResource(R.string.prep_close), onClose, busy = busy)
-        state.rights.canClose ->
+        else ->
             OutlinedButton(
                 onClick = onReopen,
                 enabled = !busy,
@@ -302,11 +302,10 @@ private fun Actions(
             ) {
                 Text(stringResource(R.string.prep_reopen))
             }
-        session.isOpen -> Explanation(stringResource(R.string.prep_owner_help))
     }
 }
 
-/** What the manager reads before marking the villa ready. A flagged task never blocks. */
+/** What a member reads before marking the villa ready. A flagged task never blocks. */
 @Composable
 private fun CloseDialog(summary: CloseSummary, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(

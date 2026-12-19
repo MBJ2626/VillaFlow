@@ -340,7 +340,7 @@ Spécification « Module Stocks v1.0 », audit du 18/12/2026. Décisions validé
 
 ### Module « Préparer la villa » (demande de Benja du 18/12/2026)
 
-Liste de tâches par pièce que le gérant parcourt avant chaque arrivée, avec une seule échéance : la date de check-in. Décisions et règles : [PREPARATION.md](PREPARATION.md). Écart avec la règle « mêmes droits » : seul le gérant coche et clôture, le propriétaire suit et peut ajouter des tâches ([SECURITY.md](SECURITY.md#philosophie-règle-produit-qui-a-valeur-de-règle-de-sécurité)).
+Liste de tâches par pièce que l'un ou l'autre compte parcourt avant chaque arrivée, avec une seule échéance : la date de check-in. Décisions et règles : [PREPARATION.md](PREPARATION.md). Les deux comptes ont les mêmes droits (choix 3B de l'audit du 19/12/2026).
 
 ### Hors périmètre
 

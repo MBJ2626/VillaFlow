@@ -74,7 +74,7 @@ Mise à jour depuis l'app :
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
 
-**Écart assumé, module « Préparer la villa » (décision de Benja du 18/12/2026, [PREPARATION.md](PREPARATION.md)).** Ici les deux rôles n'ont pas les mêmes droits : seul le gérant change l'état d'une tâche, la marque « à traiter », clôture et rouvre ; le propriétaire suit en lecture et peut ajouter des tâches. L'écart va dans le sens de l'autonomie du gérant : le propriétaire n'a ni bouton approuver / refuser, ni validation de la clôture, ni notation. Le refus est appliqué en base (`MANAGER_ONLY`).
+**Module « Préparer la villa » : mêmes droits pour les deux comptes.** L'écart du 18/12/2026, où seul le gérant cochait, signalait, clôturait et rouvrait, est supprimé par le choix 3B de Benja du 19/12/2026 ([PREPARATION.md](PREPARATION.md)). Depuis `20261225091000_prep_both_members.sql`, les RPC de préparation et la politique des photos de tâche ne vérifient plus que l'appartenance à la villa. Aucune des deux actions ne sert à valider le travail de l'autre : chacun fait les tâches, et l'autre est prévenu.
 
 ## Secrets et configuration
 

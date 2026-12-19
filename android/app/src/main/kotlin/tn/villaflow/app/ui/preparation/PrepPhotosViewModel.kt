@@ -24,7 +24,6 @@ import tn.villaflow.app.domain.PendingReceipt
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.ReceiptFiles
 import tn.villaflow.app.domain.ReceiptQueue
-import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.ui.operations.ReceiptDrafts
@@ -43,7 +42,7 @@ data class PhotosState(
 )
 
 /**
- * The optional photos of a preparation's tasks. The manager adds them; both members see them. They travel
+ * The optional photos of a preparation's tasks. Both members add them and see them (audit choice 3B, 19/12/2026). They travel
  * like receipts: compressed on the phone, then sent in the background, even after the screen is closed.
  */
 @HiltViewModel
@@ -72,8 +71,6 @@ class PrepPhotosViewModel @Inject constructor(
         handle[PHOTO_DRAFTS] = Json.encodeToString(chosen.value)
     }
 
-    private val isManager get() = members.me?.role == Role.MANAGER
-
     init {
         viewModelScope.launch {
             combine(villa.data.filterNotNull(), pending(), taskId, chosen) { data, pending, task, drafts ->
@@ -101,9 +98,8 @@ class PrepPhotosViewModel @Inject constructor(
         }
     }
 
-    /** The manager starts choosing photos for a task. */
+    /** A member starts choosing photos for a task. */
     fun start(task: String) {
-        if (!isManager) return
         taskId.value = task
         handle[PHOTO_TASK] = task
     }
@@ -113,7 +109,7 @@ class PrepPhotosViewModel @Inject constructor(
         val task = taskId.value ?: return
         val villaId = members.villa?.id ?: return
         val photos = chosen.value
-        if (!isManager || photos.isEmpty()) return
+        if (photos.isEmpty()) return
         queue.addTaskPhotos(villaId, task, photos)
         watched.update { it + task }
         close(keepFiles = true)

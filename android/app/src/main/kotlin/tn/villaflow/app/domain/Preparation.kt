@@ -114,14 +114,14 @@ fun List<PrepTask>.zones(): List<PrepZone> = ordered()
     .groupBy { it.zone }
     .map { (name, tasks) -> PrepZone(name, tasks) }
 
-/** What the manager reads before marking the villa ready. */
+/** What a member reads before marking the villa ready. */
 data class CloseSummary(
     val requiredDone: Int,
     val requiredLeft: Int,
     val optionalLeft: Int,
     val flagged: Int
 ) {
-    /** Flagged tasks never block: the owner is told how many remain. */
+    /** Flagged tasks never block: the other member is told how many remain. */
     val canClose: Boolean get() = requiredLeft == 0
 }
 
@@ -134,18 +134,6 @@ fun List<PrepTask>.closeSummary() = CloseSummary(
 
 /** Negative once the arrival is past. */
 fun PrepSession.daysUntilCheckin(today: LocalDate): Long = ChronoUnit.DAYS.between(today, checkinDate)
-
-/**
- * Who does what (decision of Benja, 18/12/2026). Both members start a preparation, move its check-in and
- * add tasks; only the manager ticks, flags, writes a note, closes and reopens. The owner follows.
- */
-data class PrepRights(val role: Role) {
-    val canTick: Boolean get() = role == Role.MANAGER
-    val canClose: Boolean get() = role == Role.MANAGER
-    val canStart: Boolean get() = true
-    val canAddTask: Boolean get() = true
-    val canEditCheckin: Boolean get() = true
-}
 
 /** The new preparation, or the one being changed. The check-in is required and never in the past. */
 data class PrepForm(

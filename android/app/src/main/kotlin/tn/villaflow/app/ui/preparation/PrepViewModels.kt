@@ -21,12 +21,10 @@ import tn.villaflow.app.domain.FlagReason
 import tn.villaflow.app.domain.PrepData
 import tn.villaflow.app.domain.PrepForm
 import tn.villaflow.app.domain.PrepProgress
-import tn.villaflow.app.domain.PrepRights
 import tn.villaflow.app.domain.PrepSession
 import tn.villaflow.app.domain.PrepTask
 import tn.villaflow.app.domain.PrepZone
 import tn.villaflow.app.domain.PreparationRepository
-import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.ShoppingTarget
 import tn.villaflow.app.domain.StockData
@@ -67,7 +65,6 @@ data class PrepScreenState(
     val tasks: List<PrepTask> = emptyList(),
     /** Tasks whose change the server has not confirmed yet. */
     val sending: Set<String> = emptySet(),
-    val rights: PrepRights = PrepRights(Role.OWNER),
     val today: LocalDate = LocalDate.MIN,
     val error: AppError? = null,
     /** For the level of the products the tasks point to. */
@@ -81,9 +78,9 @@ data class PrepScreenState(
     val flagged: List<PrepTask> get() = tasks.filter { it.isFlagged }
     val summary: CloseSummary get() = tasks.closeSummary()
 
-    /** Ticking, flagging and notes: the manager, on a preparation still in progress. */
-    val canTick: Boolean get() = rights.canTick && session?.isOpen == true
-    val canAdd: Boolean get() = rights.canAddTask && session?.isOpen == true
+    /** Both members tick, flag and write notes (audit choice 3B, 19/12/2026), while the preparation is open. */
+    val canTick: Boolean get() = session?.isOpen == true
+    val canAdd: Boolean get() = session?.isOpen == true
 }
 
 /**
@@ -108,12 +105,11 @@ class PrepSessionViewModel @Inject constructor(
 
     private val shown = MutableStateFlow<Map<String, Shown>>(emptyMap())
     private val error = MutableStateFlow<AppError?>(null)
-    private val rights = PrepRights(members.me?.role ?: Role.OWNER)
     private val shopped = MutableStateFlow<Shopped?>(null)
     private val shopping = MutableStateFlow<String?>(null)
     private val today = LocalDate.now(clock)
 
-    private val mutableState = MutableStateFlow(PrepScreenState(rights = rights, today = today))
+    private val mutableState = MutableStateFlow(PrepScreenState(today = today))
     val state: StateFlow<PrepScreenState> = mutableState.asStateFlow()
 
     init {
@@ -138,7 +134,6 @@ class PrepSessionViewModel @Inject constructor(
                         session = current,
                         tasks = server.map { live[it.id]?.task ?: it },
                         sending = live.filterValues { it.sending }.keys,
-                        rights = rights,
                         today = today,
                         error = error,
                         stock = data.stock,
@@ -232,7 +227,7 @@ class PrepSessionViewModel @Inject constructor(
         }
     }
 
-    /** Closes the answer; the manager may also mark the task "à traiter" because the product is missing. */
+    /** Closes the answer; the member may also mark the task "à traiter" because the product is missing. */
     fun forgetShopped(flagMissing: Boolean) {
         val answer = shopped.value ?: return
         shopped.value = null

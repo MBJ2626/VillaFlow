@@ -42,8 +42,9 @@ select throws_ok($$ insert into public.attachments
 -- Both members see them; nobody else does
 select t.login('owner');
 select is(t.photos(t.task('Serviettes propres')), 2, 'the owner sees the photos');
-select throws_ok($$ select t.photo(t.task('Serviettes propres')) $$, '42501', null,
-                 'the owner does not add task photos');
+select lives_ok($$ select t.photo(t.task('Serviettes propres')) $$,
+                'the owner adds task photos too (choice 3B, 19/12/2026)');
+select is(t.photos(t.task('Serviettes propres')), 3, 'three photos on the task');
 select lives_ok($$ insert into public.attachments (property_id, expense_id, storage_path, file_name, mime_type, file_size)
                    values (t.id('villa'), (t.expense('owner_direct', '20')).id, t.id('villa') || '/recu.jpg', 'recu.jpg',
                            'image/jpeg', 10) $$,
@@ -59,7 +60,7 @@ select t.login('manager');
 select public.set_prep_task_state(id, 'done', null, version) from public.prep_tasks
 where session_id = t.id('prep') and is_required and state = 'todo';
 select public.close_preparation(t.id('prep'), (select version from public.prep_sessions where id = t.id('prep')));
-select is(t.photos(t.task('Serviettes propres')), 2, 'closing keeps the photos');
+select is(t.photos(t.task('Serviettes propres')), 3, 'closing keeps the photos');
 select throws_ok($$ select t.photo(t.task('Serviettes propres')) $$, '42501', null,
                  'a ready preparation takes no new photo');
 
