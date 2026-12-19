@@ -85,6 +85,13 @@ class LocalReceiptFilesTest {
             bytes: ByteArray
         ) = Unit
 
+        override suspend fun uploadTaskPhoto(
+            villaId: String,
+            taskId: String,
+            photo: DraftReceipt,
+            bytes: ByteArray
+        ) = Unit
+
         override suspend fun link(receipt: Receipt) = ""
     }
 }
