@@ -11,7 +11,7 @@ Application Android collaborative de suivi des dépenses d'une villa en location
 | App | Android natif, Kotlin + Jetpack Compose, Material 3, MVVM, Hilt, Room, WorkManager |
 | Backend | Supabase : Postgres (RLS + fonctions RPC), Auth (login + mot de passe), Realtime, Storage, Edge Functions |
 | Push | Firebase Cloud Messaging |
-| Tests | pgTAP (base), JUnit / MockK / Turbine (Kotlin), tests UI Compose |
+| Tests | pgTAP (base), JUnit / Turbine / ktor-client-mock (Kotlin), tests UI Compose |
 
 ## Structure du dépôt
 
