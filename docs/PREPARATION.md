@@ -81,9 +81,9 @@ Créée pour chaque villa existante et à la création d'une villa. F = facultat
 
 | Lot | Contenu | Statut |
 |---|---|---|
-| 1 | Base Supabase : tables, accès, RPC, historique, notifications, liste par défaut, tests pgTAP | Fait (local) |
-| 2 | Écrans Android : carte Accueil, démarrage avec check-in, liste par pièce, cocher, « à traiter », clôture ; préférences des deux notifications ; ligne « Villa prête » dans l'Historique | Fait (local) |
-| 3 | Liste de la villa dans l'app (ajouter, renommer, réordonner, facultative, retirer, lier un produit) ; niveau du produit et « Ajouter aux achats » sur une tâche | Fait (local) |
-| 4 | Photos facultatives sur une tâche (appareil photo ou galerie), vues par les deux comptes | Fait (local) |
+| 1 | Base Supabase : tables, accès, RPC, historique, notifications, liste par défaut, tests pgTAP | En service (0.9.0) |
+| 2 | Écrans Android : carte Accueil, démarrage avec check-in, liste par pièce, cocher, « à traiter », clôture ; préférences des deux notifications ; ligne « Villa prête » dans l'Historique | En service (0.9.0) |
+| 3 | Liste de la villa dans l'app (ajouter, renommer, réordonner, facultative, retirer, lier un produit) ; niveau du produit et « Ajouter aux achats » sur une tâche | En service (0.9.0) |
+| 4 | Photos facultatives sur une tâche (appareil photo ou galerie), vues par les deux comptes | En service (0.9.0) |
 
 Comme pour Stocks : développement en local, rien sur `villaflow-dev` sans l'accord de Benja.
