@@ -194,7 +194,7 @@ Migrations `20261222090000_stock_schema`, `20261222090100_stock_access`, `202612
 
 ### Module Préparer la villa
 
-Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261223090000_prep_schema` à `20261223090600_prep_realtime`, en local seulement.
+Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261225090000_prep_schema` à `20261225090600_prep_realtime`, en local seulement. Ces migrations s'appelaient `20261223…` jusqu'au 19/12/2026 : elles ont été renommées pour passer après `20261224090000_void_purchase_stock.sql`, déjà appliquée sur `villaflow-dev`. Elles n'avaient été appliquées que sur des bases locales.
 
 - `prep_checklist_items` : la liste de la villa (modèle), par zone (`zone`, `zone_order`, `sort_order`), titre, aide, `is_required`, lien facultatif vers un produit du stock (`stock_item_id`), `is_active`, `version`. La liste par défaut (29 tâches) est créée par un trigger à la création de la villa et par la migration pour les villas existantes (`private.add_prep_checklist`).
 - `prep_sessions` : une préparation. `checkin_date` obligatoire, `checkin_time` facultative, `state` (`in_progress`, `ready`), `closed_by`/`closed_at` remplis seulement quand elle est prête. Index unique partiel : une seule préparation `in_progress` par villa.
@@ -204,9 +204,9 @@ Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, mig
   - ouvertes aux deux rôles : `start_preparation(p_payload, p_client_op_id)` (copie le modèle actif), `update_preparation(p_id, p_changes, p_expected_version)` (titre, check-in, note), `add_prep_task(p_payload, p_client_op_id)`, `add_prep_checklist_item(p_payload, p_client_op_id)`, `update_prep_checklist_item(p_id, p_changes, p_expected_version)`, `deactivate_prep_checklist_item(p_id, p_expected_version)`, `move_prep_checklist_item(p_id, p_direction, p_expected_version)`, `move_prep_checklist_zone(p_property_id, p_zone, p_direction)` ;
   - réservées au gérant (`MANAGER_ONLY` sinon) : `set_prep_task_state(p_id, p_state, p_na_reason, p_expected_version)`, `flag_prep_task(p_id, p_flag_reason, p_expected_version)` (raison vide = retirer), `update_prep_task_note(p_id, p_note, p_expected_version)`, `close_preparation(p_id, p_expected_version)` (refus `REQUIRED_TASKS_LEFT`), `reopen_preparation(p_id, p_expected_version)`.
   - Les créations sont idempotentes par `client_op_id`. Aucune RPC de ce module ne passe par la file hors ligne.
-- Historique : `activity_logs` accepte `prep_session`, `prep_task` et les actions `close`, `reopen`. Depuis `20261223090700_prep_activity_quiet.sql`, seules la clôture et la réouverture d'une préparation y sont écrites ; les tâches n'y figurent plus. L'app 0.8.0 ignore ces lignes (type inconnu) sans s'arrêter.
+- Historique : `activity_logs` accepte `prep_session`, `prep_task` et les actions `close`, `reopen`. Depuis `20261225090700_prep_activity_quiet.sql`, seules la clôture et la réouverture d'une préparation y sont écrites ; les tâches n'y figurent plus. L'app 0.8.0 ignore ces lignes (type inconnu) sans s'arrêter.
 - Notifications : types `prep_ready` (clôture, au propriétaire) et `prep_flagged` (nouvelle tâche « à traiter »), aussi dans `notification_preferences`. L'app 0.8.0 affiche un type inconnu avec son titre et son texte.
-- Temps réel (`20261223090600_prep_realtime`, décision de Benja du 18/12/2026) : les trois tables sont dans la publication `supabase_realtime`, pour qu'une tâche cochée apparaisse aussitôt sur l'autre téléphone. Les politiques `members_read` filtrent les événements par villa (tests `10_realtime` et `20_preparation`).
+- Temps réel (`20261225090600_prep_realtime`, décision de Benja du 18/12/2026) : les trois tables sont dans la publication `supabase_realtime`, pour qu'une tâche cochée apparaisse aussitôt sur l'autre téléphone. Les politiques `members_read` filtrent les événements par villa (tests `10_realtime` et `20_preparation`).
 
 ### Codes d'erreur
 

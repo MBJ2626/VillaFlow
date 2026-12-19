@@ -59,7 +59,9 @@ class ExpenseDetailViewModel @Inject constructor(
             FiledExpense(
                 it,
                 data.categories,
-                data.stock.movements.filter { m -> m.expenseId == it.id || m.expenseId == it.operationId },
+                data.stock.movements.filter { m ->
+                    m.reversesId == null && (m.expenseId == it.id || m.expenseId == it.operationId)
+                },
                 data.stock
             ),
             it.local

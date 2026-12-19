@@ -336,6 +336,7 @@ Spécification « Module Stocks v1.0 », audit du 18/12/2026. Décisions validé
 - Un mouvement de stock ne porte jamais de montant : l'argent reste dans la dépense, à laquelle le mouvement se rattache. Pas de double comptabilisation.
 - « Préparer la villa » est la prochaine étape, hors de ce module.
 - Ajout d'un produit (demande du 18/12/2026, remplace la saisie libre de la spécification §5) : l'app propose une liste prête, rangée par catégorie (hygiène, nettoyage, consommables, cuisine, piscine, entretien, linge). On choisit un produit et on saisit seulement la quantité et le seuil ; nom, unité, cible et emplacement restent modifiables en option. Un produit absent de la liste s'ajoute à la main. La liste vit dans l'app (`domain/StockCatalog.kt`) ; un produit déjà suivi n'y apparaît plus.
+- Annuler un achat (décision de Benja du 19/12/2026, audit) : annuler la dépense retire aussi du stock les produits reçus avec elle, par un mouvement inverse de chaque entrée, daté du jour et portant le motif de l'annulation. Si une partie de ces produits a déjà été utilisée, l'annulation est refusée (`PURCHASE_STOCK_USED`) : on corrige d'abord le stock par un ajustement. L'entrée d'un achat ne s'annule toujours pas seule (`GENERATED_MOVEMENT`).
 
 ### Module « Préparer la villa » (demande de Benja du 18/12/2026)
 
@@ -378,3 +379,16 @@ Liste de tâches par pièce que le gérant parcourt avant chaque arrivée, avec 
 | Langue | Français, prêt pour l'arabe |
 | Budgets | Lot 2 |
 | Paiement bancaire, revenus locatifs | Hors périmètre |
+
+### Décisions de l'audit du 19/12/2026
+
+Choix de Benja sur les six questions de l'audit (« 1A 2A 3B 4A 5B 6B ») :
+
+| Sujet | Décision |
+|---|---|
+| Annuler un achat de stock | Retire ses produits du stock (voir Module Stocks) |
+| « Villa prête » avec des tâches signalées | Reste permis : seule une tâche obligatoire encore à faire bloque |
+| Qui coche les tâches de préparation | Le gérant **et** le propriétaire (à appliquer dans « Préparer la villa ») |
+| Montant d'une dépense payée par la caisse modifié | La sortie de caisse liée est corrigée directement, sans contre-écriture ; l'historique garde l'ancien et le nouveau montant |
+| Inscriptions fermées sur `villaflow-dev` | Benja le vérifie lui-même dans Supabase ; pas d'essai de restauration en ligne pour l'instant |
+| Ordre des travaux | Corrections de l'audit d'abord ; « Préparer la villa » attend |

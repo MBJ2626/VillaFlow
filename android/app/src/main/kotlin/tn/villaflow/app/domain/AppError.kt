@@ -42,6 +42,9 @@ enum class AppError {
     NAME_TAKEN,
     ALREADY_ARCHIVED,
     STOCK_INSUFFICIENT,
+
+    /** Cancelling a purchase would take out of the stock products already used. */
+    PURCHASE_STOCK_USED,
     LINES_REQUIRED,
     ITEM_REPEATED,
     ALREADY_LISTED,
