@@ -55,7 +55,11 @@ import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.FlagReason
 import tn.villaflow.app.domain.PrepTask
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingState
 import tn.villaflow.app.domain.TaskState
+import tn.villaflow.app.domain.TrackedItem
+import tn.villaflow.app.domain.levelOf
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.FormField
@@ -75,6 +79,9 @@ private enum class Editing { NOT_APPLICABLE, FLAG, NOTE }
 fun PrepZoneScreen(
     onBack: () -> Unit,
     onZone: (sessionId: String, zone: String) -> Unit,
+    onProduct: (itemId: String) -> Unit,
+    /** Null opens the whole list. */
+    onShoppingLine: (lineId: String?) -> Unit,
     model: PrepSessionViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -105,6 +112,18 @@ fun PrepZoneScreen(
                     if (position > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     TaskRow(
                         task = task,
+                        product = state.stock.levelOf(task.stockItemId),
+                        listed =
+                        task.stockItemId?.let { id ->
+                            state.stock.shopping.any {
+                                it.itemId == id &&
+                                    it.isOpen
+                            }
+                        } ==
+                            true,
+                        shopping = state.shopping == task.id,
+                        onProduct = onProduct,
+                        onShop = { model.addToShopping(task) },
                         canTick = state.canTick,
                         sending = task.id in state.sending,
                         onToggle = { model.toggle(task) },
@@ -193,6 +212,19 @@ fun PrepZoneScreen(
             onDismiss = close
         )
     }
+    state.shopped?.let { answer ->
+        ShoppedDialog(
+            answer = answer,
+            name = state.stock.item(answer.itemId)?.name.orEmpty(),
+            line = answer.lineId?.let { id -> state.stock.shopping.firstOrNull { it.id == id } },
+            canFlag = state.canTick && state.tasks.firstOrNull { it.id == answer.taskId }?.flag == null,
+            onDone = model::forgetShopped,
+            onOpenList = { flag ->
+                model.forgetShopped(flag)
+                onShoppingLine(answer.lineId)
+            }
+        )
+    }
     if (adding) {
         AddTaskDialog(
             zones = state.zones.map { it.name },
@@ -208,6 +240,11 @@ fun PrepZoneScreen(
 @Composable
 private fun TaskRow(
     task: PrepTask,
+    product: TrackedItem?,
+    listed: Boolean,
+    shopping: Boolean,
+    onProduct: (String) -> Unit,
+    onShop: () -> Unit,
     canTick: Boolean,
     sending: Boolean,
     onToggle: () -> Unit,
@@ -232,58 +269,169 @@ private fun TaskRow(
     } else {
         Modifier
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .semantics(mergeDescendants = true) {
-                stateDescription = if (sending) "$stateWords, $sendingWords" else stateWords
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            rowModifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .semantics(mergeDescendants = true) {
+                    stateDescription = if (sending) "$stateWords, $sendingWords" else stateWords
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                if (canTick) {
-                    TriStateCheckbox(state = toggleState, onClick = null)
-                } else {
-                    ReadOnlyState(task.state)
+            Row(
+                rowModifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    if (canTick) {
+                        TriStateCheckbox(state = toggleState, onClick = null)
+                    } else {
+                        ReadOnlyState(task.state)
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        task.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.LineThrough.takeIf {
+                            task.state ==
+                                TaskState.NOT_APPLICABLE
+                        },
+                        color = if (task.state == TaskState.TODO) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                    task.help?.let { Explanation(it) }
+                    Details(task, sending)
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    task.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    textDecoration = TextDecoration.LineThrough.takeIf {
-                        task.state ==
-                            TaskState.NOT_APPLICABLE
-                    },
-                    color = if (task.state == TaskState.TODO) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+            if (canTick) {
+                TaskMenu(
+                    task,
+                    enabled = !sending,
+                    onEdit = onEdit,
+                    onClearFlag = onClearFlag,
+                    onBackToDo = onBackToDo
                 )
-                task.help?.let { Explanation(it) }
-                Details(task, sending)
+            } else {
+                Spacer(Modifier.width(12.dp))
             }
         }
-        if (canTick) {
-            TaskMenu(
-                task,
-                enabled = !sending,
-                onEdit = onEdit,
-                onClearFlag = onClearFlag,
-                onBackToDo = onBackToDo
-            )
-        } else {
-            Spacer(Modifier.width(12.dp))
+        if (product != null) {
+            ProductLine(product, task.title, listed, shopping, { onProduct(product.item.id) }, onShop)
         }
     }
+}
+
+/**
+ * The product a task is about, as the stock has it now: tapping the level opens its sheet. The button puts
+ * it on the shopping list, or shows that it is there already.
+ */
+@Composable
+private fun ProductLine(
+    product: TrackedItem,
+    title: String,
+    listed: Boolean,
+    shopping: Boolean,
+    onProduct: () -> Unit,
+    onShop: () -> Unit
+) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 60.dp, end = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        ProductLevelChip(product, title, onProduct)
+        TextButton(onClick = onShop, enabled = !shopping, modifier = Modifier.heightIn(min = 48.dp)) {
+            if (shopping) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    painterResource(R.drawable.ic_cart),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(if (listed) R.string.prep_shop_listed else R.string.prep_shop_add))
+        }
+    }
+}
+
+/** What the manager reads before marking the task "à traiter", if the product is missing. */
+@Composable
+private fun ShoppedDialog(
+    answer: Shopped,
+    name: String,
+    line: ShoppingItem?,
+    canFlag: Boolean,
+    onDone: (flagMissing: Boolean) -> Unit,
+    onOpenList: (flagMissing: Boolean) -> Unit
+) {
+    var flag by rememberSaveable { mutableStateOf(true) }
+    AlertDialog(
+        onDismissRequest = { onDone(false) },
+        title = {
+            Text(
+                stringResource(
+                    if (answer.added) R.string.prep_shop_added_title else R.string.prep_shop_already_title
+                )
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    when {
+                        answer.added -> stringResource(R.string.prep_shop_added_text, name)
+                        line?.state == ShoppingState.BOUGHT -> stringResource(
+                            R.string.prep_shop_bought_text,
+                            name
+                        )
+                        else -> stringResource(R.string.prep_shop_to_buy_text, name)
+                    }
+                )
+                if (canFlag) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = flag, role = Role.Switch) { flag = it },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(stringResource(R.string.prep_shop_flag), modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = flag, onCheckedChange = null)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDone(canFlag && flag)
+            }) { Text(stringResource(R.string.prep_shop_done)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { onOpenList(canFlag && flag) }) {
+                Text(
+                    stringResource(
+                        if (answer.lineId !=
+                            null
+                        ) {
+                            R.string.prep_shop_open_line
+                        } else {
+                            R.string.prep_shop_open_list
+                        }
+                    )
+                )
+            }
+        }
+    )
 }
 
 @Composable

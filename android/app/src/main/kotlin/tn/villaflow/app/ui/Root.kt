@@ -88,6 +88,7 @@ import tn.villaflow.app.ui.notifications.NotificationsScreen
 import tn.villaflow.app.ui.onboarding.NameScreen
 import tn.villaflow.app.ui.onboarding.VillaChoiceScreen
 import tn.villaflow.app.ui.preparation.PrepBoardScreen
+import tn.villaflow.app.ui.preparation.PrepChecklistScreen
 import tn.villaflow.app.ui.preparation.PrepFormScreen
 import tn.villaflow.app.ui.preparation.PrepPastScreen
 import tn.villaflow.app.ui.preparation.PrepZoneScreen
@@ -168,7 +169,7 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 
 @Serializable private data object StockCatalog
 
-@Serializable private data object ShoppingList
+@Serializable private data class ShoppingList(val lineId: String? = null)
 
 /** A new movement for [itemId], or the correction of a refused one. */
 @Serializable private data class StockMovementEdit(
@@ -192,6 +193,8 @@ private data class StockReceptionEdit(val expenseId: String? = null, val queuedI
 @Serializable private data class PrepEdit(val sessionId: String? = null)
 
 @Serializable private data object PrepPast
+
+@Serializable private data object PrepChecklist
 
 @Serializable private data object Settings
 
@@ -392,13 +395,14 @@ private fun VillaNavHost(
                 onAdd = dropUnlessResumed { navigation.navigate(StockCatalog) },
                 onOpen = { navigation.open(StockItemDetail(it)) },
                 onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
-                onShopping = dropUnlessResumed { navigation.navigate(ShoppingList) }
+                onShopping = dropUnlessResumed { navigation.navigate(ShoppingList()) }
             )
         }
-        composable<ShoppingList> {
+        composable<ShoppingList> { entry ->
             ShoppingListScreen(
                 onBack = dropUnlessResumed(block = close),
-                onRecord = dropUnlessResumed { navigation.navigate(ExpenseEdit(fromShopping = true)) }
+                onRecord = dropUnlessResumed { navigation.navigate(ExpenseEdit(fromShopping = true)) },
+                openLine = entry.toRoute<ShoppingList>().lineId
             )
         }
         composable<StockItemDetail> { entry ->
@@ -444,7 +448,7 @@ private fun VillaNavHost(
                 onOpen = { navigation.open(it.detail()) },
                 onOpenProduct = { navigation.open(StockItemDetail(it)) },
                 onOpenExpense = { navigation.open(ExpenseDetail(it)) },
-                onOpenShopping = { navigation.open(ShoppingList) },
+                onOpenShopping = { navigation.open(ShoppingList()) },
                 onOpenPreparation = { navigation.open(PrepBoard(it)) }
             )
         }
@@ -462,7 +466,8 @@ private fun VillaNavHost(
                 onInvite = dropUnlessResumed { navigation.navigate(Invite) },
                 onCategories = dropUnlessResumed { navigation.navigate(Categories) },
                 onNotifications = dropUnlessResumed { navigation.navigate(NotificationSettings) },
-                onHistory = dropUnlessResumed { navigation.navigate(History) }
+                onHistory = dropUnlessResumed { navigation.navigate(History) },
+                onPrepChecklist = dropUnlessResumed { navigation.navigate(PrepChecklist) }
             )
         }
         if (isOwner) {
@@ -531,6 +536,8 @@ private fun NavGraphBuilder.preparation(navigation: NavHostController, close: ()
     composable<PrepZone> {
         PrepZoneScreen(
             onBack = dropUnlessResumed(block = close),
+            onProduct = { navigation.open(StockItemDetail(it)) },
+            onShoppingLine = { navigation.open(ShoppingList(it)) },
             // The next room takes the place of this one: Back returns to the board.
             onZone = { session, zone ->
                 navigation.navigate(PrepZone(session, zone)) {
@@ -543,6 +550,11 @@ private fun NavGraphBuilder.preparation(navigation: NavHostController, close: ()
         PrepFormScreen(onClose = close, onSaved = { started ->
             close()
             if (started != null) navigation.open(PrepBoard(started))
+        })
+    }
+    composable<PrepChecklist> {
+        PrepChecklistScreen(onBack = dropUnlessResumed(block = close), onProduct = {
+            navigation.open(StockItemDetail(it))
         })
     }
     composable<PrepPast> {
@@ -603,7 +615,7 @@ private fun NewOperation.correction(): Any = when (this) {
     is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
     is NewOperation.OfStockMovement -> StockMovementEdit(queuedId = operationId)
     // Nothing to correct in a line: the list shows why it is missing.
-    is NewOperation.OfShoppingItem -> ShoppingList
+    is NewOperation.OfShoppingItem -> ShoppingList()
 }
 
 /** Keeps one copy of each tab; Back returns to the home tab, then leaves the app. */

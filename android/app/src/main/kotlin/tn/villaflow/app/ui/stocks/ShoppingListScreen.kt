@@ -72,12 +72,14 @@ private const val PRODUCTS_OFFERED = 5
 fun ShoppingListScreen(
     onBack: () -> Unit,
     onRecord: () -> Unit,
+    /** A line to open at once: the one a preparation task found already listed. */
+    openLine: String? = null,
     model: ShoppingListViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val submit by model.submit.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
-    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingId by rememberSaveable { mutableStateOf(openLine) }
     TitledScreen(stringResource(R.string.shopping_title), onBack) {
         if (!state.loaded) return@TitledScreen LoadingRow()
         Explanation(stringResource(R.string.shopping_help))

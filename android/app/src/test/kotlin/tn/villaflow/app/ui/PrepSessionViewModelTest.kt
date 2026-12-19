@@ -1,6 +1,7 @@
 package tn.villaflow.app.ui
 
 import androidx.lifecycle.SavedStateHandle
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -18,17 +19,28 @@ import tn.villaflow.app.Recorder
 import tn.villaflow.app.clockAt
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.AppException
+import tn.villaflow.app.domain.ChecklistForm
 import tn.villaflow.app.domain.FlagReason
+import tn.villaflow.app.domain.MoveDirection
+import tn.villaflow.app.domain.PrepChecklistItem
 import tn.villaflow.app.domain.PrepData
 import tn.villaflow.app.domain.PrepForm
 import tn.villaflow.app.domain.PrepSession
 import tn.villaflow.app.domain.PrepState
 import tn.villaflow.app.domain.PrepTask
 import tn.villaflow.app.domain.PreparationRepository
+import tn.villaflow.app.domain.ShoppingItem
+import tn.villaflow.app.domain.ShoppingPriority
+import tn.villaflow.app.domain.ShoppingState
+import tn.villaflow.app.domain.StockData
+import tn.villaflow.app.domain.StockItem
+import tn.villaflow.app.domain.StockItemContent
+import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.domain.TaskState
 import tn.villaflow.app.manager
 import tn.villaflow.app.snapshot
 import tn.villaflow.app.ui.preparation.PrepSessionViewModel
+import tn.villaflow.app.ui.preparation.Shopped
 import tn.villaflow.app.villa
 
 /** Answers when the test says so, to see the screen while a change is on its way. */
@@ -62,6 +74,20 @@ private class FakePreparation :
     override suspend fun close(session: PrepSession) = record("close ${session.id}")
 
     override suspend fun reopen(session: PrepSession) = record("reopen ${session.id}")
+
+    override suspend fun addChecklistItem(villaId: String, form: ChecklistForm, operationId: String) =
+        record("checklist-add ${form.zone} ${form.title}")
+
+    override suspend fun updateChecklistItem(item: PrepChecklistItem, form: ChecklistForm) =
+        record("checklist-update ${item.id}")
+
+    override suspend fun deactivateChecklistItem(item: PrepChecklistItem) = record("checklist-off ${item.id}")
+
+    override suspend fun moveChecklistItem(item: PrepChecklistItem, direction: MoveDirection) =
+        record("checklist-move ${item.id} $direction")
+
+    override suspend fun moveChecklistZone(villaId: String, zone: String, direction: MoveDirection) =
+        record("checklist-zone $zone $direction")
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -82,9 +108,33 @@ class PrepSessionViewModelTest {
     private val towels = PrepTask(
         "towels", "s1", "Chambre", 1, 1, "Serviettes", null, true, TaskState.TODO, null, null, null, 1
     )
+    private val soap = StockItem(
+        "soap",
+        StockItemContent("Savon", "hyg", StockUnit.BOTTLE, BigDecimal.ONE, null, null, null, null),
+        isArchived = false,
+        version = 1,
+        createdAt = Instant.parse("2026-12-01T08:00:00Z")
+    )
+    private val soapTask = PrepTask(
+        "soap-task", "s1", "Salle de bain", 2, 1, "Savon", null, true, TaskState.TODO, null, null, null, 1,
+        stockItemId = "soap"
+    )
     private val phone = Phone().apply {
         store.holds(snapshot().copy(prep = PrepData(listOf(session), listOf(towels))))
     }
+
+    /** The bathroom's soap task, and the shopping list as it stands. */
+    private fun withSoap(vararg lines: ShoppingItem) = phone.store.holds(
+        phone.store.onServer.copy(
+            prep = PrepData(listOf(session), listOf(towels, soapTask)),
+            stock = StockData(items = listOf(soap), shopping = lines.toList())
+        )
+    )
+
+    private fun listed(state: ShoppingState) = ShoppingItem(
+        "line", "soap", null, null, StockUnit.BOTTLE, ShoppingPriority.NORMAL, null, state, 1, "Karim",
+        Instant.parse("2026-12-18T08:00:00Z")
+    )
     private val repository = FakePreparation()
 
     private fun TestScope.model(asManager: Boolean = true): PrepSessionViewModel {
@@ -96,6 +146,7 @@ class PrepSessionViewModelTest {
             app.sync,
             repository,
             app.session,
+            phone.stock,
             clock
         ).also { advanceUntilIdle() }
     }
@@ -149,5 +200,64 @@ class PrepSessionViewModelTest {
     @Test
     fun `the manager ticks while the preparation is in progress`() = runTest {
         assertTrue(model().state.value.canTick)
+    }
+
+    @Test
+    fun `adding a product not listed yet puts it on the shopping list, and nothing else`() = runTest {
+        withSoap()
+        val model = model()
+        model.addToShopping(soapTask)
+        advanceUntilIdle()
+        assertEquals(1, phone.stock.calls.size)
+        assertTrue(phone.stock.calls.single().startsWith("shop "))
+        assertTrue(phone.stock.calls.single().contains(" soap "))
+        assertEquals(Shopped("soap-task", "soap", null, added = true), model.state.value.shopped)
+        assertTrue(repository.calls.isEmpty(), "no flag until the manager says so")
+    }
+
+    @Test
+    fun `a product already listed opens its line instead of a second one`() = runTest {
+        withSoap(listed(ShoppingState.BOUGHT))
+        val model = model()
+        model.addToShopping(soapTask)
+        advanceUntilIdle()
+        assertTrue(phone.stock.calls.isEmpty())
+        assertEquals(Shopped("soap-task", "soap", "line", added = false), model.state.value.shopped)
+    }
+
+    @Test
+    fun `listed by the other phone a moment ago, the line is opened`() = runTest {
+        withSoap()
+        val model = model()
+        phone.stock.failure = AppError.ALREADY_LISTED
+        model.addToShopping(soapTask)
+        advanceUntilIdle()
+        val shopped = model.state.value.shopped!!
+        assertFalse(shopped.added)
+        assertEquals(null, model.state.value.error, "not an error: the product is on the list")
+    }
+
+    @Test
+    fun `the manager may mark the task to see to, because the product is missing`() = runTest {
+        withSoap()
+        val model = model()
+        model.addToShopping(soapTask)
+        advanceUntilIdle()
+        model.forgetShopped(flagMissing = true)
+        advanceUntilIdle()
+        assertEquals(listOf("flag soap-task MISSING_PRODUCT"), repository.calls)
+        assertEquals(null, model.state.value.shopped)
+    }
+
+    @Test
+    fun `the owner adds to the shopping list but never flags a task`() = runTest {
+        withSoap()
+        val model = model(asManager = false)
+        model.addToShopping(soapTask)
+        advanceUntilIdle()
+        model.forgetShopped(flagMissing = true)
+        advanceUntilIdle()
+        assertEquals(1, phone.stock.calls.size)
+        assertTrue(repository.calls.isEmpty())
     }
 }

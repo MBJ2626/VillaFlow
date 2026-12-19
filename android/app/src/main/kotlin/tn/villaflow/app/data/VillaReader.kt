@@ -59,6 +59,9 @@ internal enum class Kind(
     PREP_SESSION("prep_sessions", PrepSessionRow.COLUMNS),
     PREP_TASK("prep_tasks", PrepTaskRow.COLUMNS),
 
+    /** Deactivated items included: they stay readable, and the list shows the active ones. */
+    PREP_CHECKLIST("prep_checklist_items", PrepChecklistRow.COLUMNS),
+
     /** The last one only, and the same for every villa. */
     RATE("exchange_rates", "id:rate_date,rate_date,rate")
 }

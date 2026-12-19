@@ -47,13 +47,20 @@ data class PrepTask(
     val naReason: String?,
     val flag: FlagReason?,
     val note: String?,
-    val version: Int
+    val version: Int,
+    /** The product of the stock this task is about, copied from the checklist at the start. */
+    val stockItemId: String? = null
 ) {
     val isFlagged: Boolean get() = flag != null
 }
 
 /** What the server holds of the preparations of the villa. */
-data class PrepData(val sessions: List<PrepSession> = emptyList(), val tasks: List<PrepTask> = emptyList()) {
+data class PrepData(
+    val sessions: List<PrepSession> = emptyList(),
+    val tasks: List<PrepTask> = emptyList(),
+    /** The villa's checklist, deactivated items included. */
+    val checklist: List<PrepChecklistItem> = emptyList()
+) {
     /** At most one: the server refuses a second. */
     val open: PrepSession? get() = sessions.firstOrNull { it.isOpen }
 
@@ -176,6 +183,52 @@ data class PrepChange(
     val at: Instant
 )
 
+/**
+ * One task of the villa's checklist, the model each new preparation copies. Never deleted: deactivated.
+ * A change only reaches the preparations started after it.
+ */
+data class PrepChecklistItem(
+    val id: String,
+    val zone: String,
+    val zoneOrder: Int,
+    val sortOrder: Int,
+    val title: String,
+    val help: String?,
+    val isRequired: Boolean,
+    val stockItemId: String?,
+    val isActive: Boolean,
+    val version: Int
+)
+
+/** A room of the checklist and its active tasks, in order. */
+data class ChecklistZone(val name: String, val items: List<PrepChecklistItem>)
+
+fun List<PrepChecklistItem>.activeZones(): List<ChecklistZone> = filter { it.isActive }
+    .sortedWith(compareBy({ it.zoneOrder }, { it.sortOrder }, { it.title }))
+    .groupBy { it.zone }
+    .map { (name, items) -> ChecklistZone(name, items) }
+
+/** Adding or changing a task of the checklist. */
+data class ChecklistForm(
+    val zone: String = "",
+    val title: String = "",
+    val isRequired: Boolean = true,
+    val stockItemId: String? = null
+) {
+    fun error(): AppError? = when {
+        title.isBlank() -> AppError.TITLE_REQUIRED
+        zone.isBlank() -> AppError.ZONE_REQUIRED
+        else -> null
+    }
+
+    companion object {
+        fun of(item: PrepChecklistItem) =
+            ChecklistForm(item.zone, item.title, item.isRequired, item.stockItemId)
+    }
+}
+
+enum class MoveDirection(val step: Int) { UP(-1), DOWN(1) }
+
 /** Every function throws [AppException] when it fails. Online only: ticking needs the network. */
 interface PreparationRepository {
     /** With an [operationId] already known, the server returns what it holds and creates nothing. */
@@ -205,4 +258,16 @@ interface PreparationRepository {
 
     /** Manager only. */
     suspend fun reopen(session: PrepSession)
+
+    /** Both members. With an [operationId] already known, the server adds nothing. */
+    suspend fun addChecklistItem(villaId: String, form: ChecklistForm, operationId: String)
+
+    suspend fun updateChecklistItem(item: PrepChecklistItem, form: ChecklistForm)
+
+    suspend fun deactivateChecklistItem(item: PrepChecklistItem)
+
+    /** Inside its room; at the top or the bottom nothing changes. */
+    suspend fun moveChecklistItem(item: PrepChecklistItem, direction: MoveDirection)
+
+    suspend fun moveChecklistZone(villaId: String, zone: String, direction: MoveDirection)
 }
