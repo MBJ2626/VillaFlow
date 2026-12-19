@@ -117,7 +117,27 @@ select throws_ok(format($$ select t.receive(%L, t.lines(t.id('soap')::text, '1')
 select public.void_expense(t.id('earlier'), 'Doublon');
 select throws_ok($$ select t.receive(t.id('earlier'), t.lines(t.id('paper')::text, '1')) $$, 'P0001',
                  'ALREADY_VOIDED', 'nothing is received with a cancelled expense');
-select is(t.quantity(t.id('paper')), 20.000, 'cancelling an expense leaves its products in the stock');
+select is(t.quantity(t.id('paper')), 14.000, 'cancelling a purchase takes its products out of the stock');
+select is((select reason || '/' || direction || '/' || quantity::text || '/' || coalesce(comment, '')
+           from public.stock_movements where expense_id = t.id('earlier') and reverses_id is not null),
+          'reversal/out/6.000/Doublon', 'by a reversal of each entry, with the reason of the cancellation');
+select is(t.count(format('select count(*) from public.stock_movements where expense_id = %L', t.id('earlier'))),
+          2::bigint, 'the entry stays, next to its reversal');
+select is(t.count(format($$select count(*) from public.activity_logs where entity_type = 'stock_movement'
+                            and entity_id = (select id from public.stock_movements
+                                             where expense_id = %L and reverses_id is not null)$$,
+                         t.id('earlier'))), 1::bigint, 'the reversal enters the history');
+
+-- Products already used: the purchase stays as it is
+select t.save('used', (t.purchase('cashbox', '9', t.lines(t.id('soap')::text, '4'))).id);
+select public.record_stock_movement(jsonb_build_object('stock_item_id', t.id('soap'), 'kind', 'out',
+  'reason', 'consumption', 'quantity', '8', 'movement_date', current_date::text), gen_random_uuid());
+select set_config('t.before_used', t.balance()::text, false);
+select throws_ok($$ select public.void_expense(t.id('used'), 'Erreur') $$, 'P0001',
+                 'PURCHASE_STOCK_USED', 'a purchase whose products were used is not cancelled');
+select is((select status from public.expenses where id = t.id('used')), 'active', 'the expense stays');
+select is(t.balance()::text, current_setting('t.before_used'), 'and so does its cash outflow');
+select is(t.quantity(t.id('soap')), 1.000, 'and the stock');
 select t.login('owner');
 select (public.archive_stock_item(t.id('chlorine'), (select version from public.stock_items where id = t.id('chlorine')))).status;
 select throws_ok($$ select t.receive(t.id('ticket'), t.lines(t.id('chlorine')::text, '1')) $$, 'P0001',
