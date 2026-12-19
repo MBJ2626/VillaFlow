@@ -195,7 +195,7 @@ Migrations `20261222090000_stock_schema`, `20261222090100_stock_access`, `202612
 
 ### Module Préparer la villa
 
-Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261225090000_prep_schema` à `20261225090600_prep_realtime`, en local seulement. Ces migrations s'appelaient `20261223…` jusqu'au 19/12/2026 : elles ont été renommées pour passer après `20261224090000_void_purchase_stock.sql`, déjà appliquée sur `villaflow-dev`. Elles n'avaient été appliquées que sur des bases locales.
+Décisions de Benja du 18/12/2026 : [PREPARATION.md](PREPARATION.md). Lot 1, migrations `20261225090000_prep_schema` à `20261225090600_prep_realtime`, appliquées sur `villaflow-dev` le 19/12/2026 avec celles des lots 3 et 4 et du choix 3B (jusqu'à `20261225091000_prep_both_members`). Ces migrations s'appelaient `20261223…` jusqu'au 19/12/2026 : elles ont été renommées pour passer après `20261224090000_void_purchase_stock.sql`, déjà appliquée sur `villaflow-dev`. Elles n'avaient été appliquées que sur des bases locales.
 
 - `prep_checklist_items` : la liste de la villa (modèle), par zone (`zone`, `zone_order`, `sort_order`), titre, aide, `is_required`, lien facultatif vers un produit du stock (`stock_item_id`), `is_active`, `version`. La liste par défaut (29 tâches) est créée par un trigger à la création de la villa et par la migration pour les villas existantes (`private.add_prep_checklist`).
 - `prep_sessions` : une préparation. `checkin_date` obligatoire, `checkin_time` facultative, `state` (`in_progress`, `ready`), `closed_by`/`closed_at` remplis seulement quand elle est prête. Index unique partiel : une seule préparation `in_progress` par villa.
