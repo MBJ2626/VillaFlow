@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import tn.villaflow.app.domain.Category
 import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.Dashboard
+import tn.villaflow.app.domain.PrepData
 import tn.villaflow.app.domain.SessionStore
 import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.VillaData
@@ -29,6 +30,7 @@ data class HomeState(
     val board: Dashboard? = data?.dashboard(YearMonth.from(today))
     val overview: VillaOverview? get() = data?.overview
     val categories: List<Category> get() = data?.categories.orEmpty()
+    val prep: PrepData get() = data?.prep ?: PrepData()
     val unread: Int get() = data?.notifications.orEmpty().count { !it.isRead }
     val isCashLow: Boolean
         get() = board != null && lowThreshold != null && board.cashBalance < lowThreshold

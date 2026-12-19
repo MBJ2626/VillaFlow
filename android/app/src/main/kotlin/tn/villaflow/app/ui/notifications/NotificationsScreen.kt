@@ -155,5 +155,7 @@ val NotificationType?.visual: NotificationVisual
             NotificationType.COMMENT_ADDED -> NotificationVisual(R.drawable.ic_comment, Tones.TEAL)
             NotificationType.MONTHLY_REPORT -> NotificationVisual(R.drawable.ic_chart, Tones.VIOLET)
             NotificationType.STOCK_LOW -> NotificationVisual(R.drawable.ic_inventory, Tones.AMBER)
+            NotificationType.PREP_READY -> NotificationVisual(R.drawable.ic_checklist, Tones.GREEN)
+            NotificationType.PREP_FLAGGED -> NotificationVisual(R.drawable.ic_flag, Tones.AMBER)
             null -> NotificationVisual(R.drawable.ic_bell, Tones.BLUE)
         }

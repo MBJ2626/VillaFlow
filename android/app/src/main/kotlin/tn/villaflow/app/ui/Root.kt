@@ -87,6 +87,10 @@ import tn.villaflow.app.ui.notifications.NotificationSettingsScreen
 import tn.villaflow.app.ui.notifications.NotificationsScreen
 import tn.villaflow.app.ui.onboarding.NameScreen
 import tn.villaflow.app.ui.onboarding.VillaChoiceScreen
+import tn.villaflow.app.ui.preparation.PrepBoardScreen
+import tn.villaflow.app.ui.preparation.PrepFormScreen
+import tn.villaflow.app.ui.preparation.PrepPastScreen
+import tn.villaflow.app.ui.preparation.PrepZoneScreen
 import tn.villaflow.app.ui.reports.ReportsScreen
 import tn.villaflow.app.ui.settings.EditVillaScreen
 import tn.villaflow.app.ui.settings.InviteScreen
@@ -178,6 +182,16 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 /** The products of an expense already entered, or the correction of a refused reception. */
 @Serializable
 private data class StockReceptionEdit(val expenseId: String? = null, val queuedId: String? = null)
+
+/** One preparation, by its id or by the id of one of its tasks; with neither, the one in progress. */
+@Serializable private data class PrepBoard(val sessionId: String? = null, val taskId: String? = null)
+
+@Serializable private data class PrepZone(val sessionId: String, val zone: String)
+
+/** A new preparation without an id, a change of its arrival with one. */
+@Serializable private data class PrepEdit(val sessionId: String? = null)
+
+@Serializable private data object PrepPast
 
 @Serializable private data object Settings
 
@@ -339,10 +353,14 @@ private fun VillaNavHost(
                     onCash = { navigation.openTab(Tab.CASH) },
                     onAdvances = { navigation.openTab(Tab.ADVANCES) },
                     onHistory = dropUnlessResumed { navigation.navigate(History) },
-                    onOpen = { navigation.open(it.detail()) }
+                    onOpen = { navigation.open(it.detail()) },
+                    onPreparation = { navigation.open(PrepBoard(it)) },
+                    onNewPreparation = dropUnlessResumed { navigation.navigate(PrepEdit()) },
+                    onPastPreparations = dropUnlessResumed { navigation.navigate(PrepPast) }
                 )
             )
         }
+        preparation(navigation, close)
         composable<Expenses> {
             ExpenseListScreen(
                 onAdd = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
@@ -426,7 +444,8 @@ private fun VillaNavHost(
                 onOpen = { navigation.open(it.detail()) },
                 onOpenProduct = { navigation.open(StockItemDetail(it)) },
                 onOpenExpense = { navigation.open(ExpenseDetail(it)) },
-                onOpenShopping = { navigation.open(ShoppingList) }
+                onOpenShopping = { navigation.open(ShoppingList) },
+                onOpenPreparation = { navigation.open(PrepBoard(it)) }
             )
         }
         composable<Sync> {
@@ -501,6 +520,36 @@ private fun NavGraphBuilder.cashAndAdvances(
     }
 }
 
+private fun NavGraphBuilder.preparation(navigation: NavHostController, close: () -> Unit) {
+    composable<PrepBoard> {
+        PrepBoardScreen(
+            onBack = dropUnlessResumed(block = close),
+            onZone = { session, zone -> navigation.open(PrepZone(session, zone)) },
+            onEdit = { navigation.open(PrepEdit(it)) }
+        )
+    }
+    composable<PrepZone> {
+        PrepZoneScreen(
+            onBack = dropUnlessResumed(block = close),
+            // The next room takes the place of this one: Back returns to the board.
+            onZone = { session, zone ->
+                navigation.navigate(PrepZone(session, zone)) {
+                    popUpTo<PrepZone> { inclusive = true }
+                }
+            }
+        )
+    }
+    composable<PrepEdit> {
+        PrepFormScreen(onClose = close, onSaved = { started ->
+            close()
+            if (started != null) navigation.open(PrepBoard(started))
+        })
+    }
+    composable<PrepPast> {
+        PrepPastScreen(onBack = dropUnlessResumed(block = close), onOpen = { navigation.open(PrepBoard(it)) })
+    }
+}
+
 private fun NavGraphBuilder.notificationsAndReports(navigation: NavHostController, close: () -> Unit) {
     composable<Notifications> {
         NotificationsScreen(
@@ -524,6 +573,7 @@ private fun NavHostController.open(subject: NotificationSubject) = when (subject
     is NotificationSubject.OfProduct -> open(StockItemDetail(subject.itemId))
     is NotificationSubject.OfMonth -> open(Reports(subject.month.toString()))
     is NotificationSubject.OfOperation -> open(subject.operation.detail())
+    is NotificationSubject.OfPreparation -> open(PrepBoard(subject.prep.sessionId, subject.prep.taskId))
 }
 
 /** A second tap on the same row does not open it twice. */

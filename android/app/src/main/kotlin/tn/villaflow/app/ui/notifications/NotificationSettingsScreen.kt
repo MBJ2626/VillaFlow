@@ -113,6 +113,8 @@ private val NotificationType.label: Int
             NotificationType.COMMENT_ADDED -> R.string.notification_type_comment
             NotificationType.MONTHLY_REPORT -> R.string.notification_type_report
             NotificationType.STOCK_LOW -> R.string.notification_type_stock_low
+            NotificationType.PREP_READY -> R.string.notification_type_prep_ready
+            NotificationType.PREP_FLAGGED -> R.string.notification_type_prep_flagged
         }
 
 @get:StringRes
@@ -122,5 +124,7 @@ private val NotificationType.detail: Int?
             NotificationType.CASH_LOW -> R.string.notification_type_cash_low_detail
             NotificationType.MONTHLY_REPORT -> R.string.notification_type_report_detail
             NotificationType.STOCK_LOW -> R.string.notification_type_stock_low_detail
+            NotificationType.PREP_READY -> R.string.notification_type_prep_ready_detail
+            NotificationType.PREP_FLAGGED -> R.string.notification_type_prep_flagged_detail
             else -> null
         }

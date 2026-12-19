@@ -56,6 +56,13 @@ sealed interface HistoryEntry {
         val expenseId: String? get() = lines.firstNotNullOfOrNull { it.second.expenseId }
     }
 
+    /** A preparation marked ready, or reopened. */
+    data class OfPreparation(val change: PrepChange, val session: PrepSession) : HistoryEntry {
+        override val id get() = change.id
+        override val at get() = change.at
+        val action: ChangeAction get() = ChangeAction.UPDATE
+    }
+
     /** A line added to the shopping list, or taken off it. Ticks are not told. */
     data class OfShopping(val change: StockChange, val line: ShoppingItem, val name: String) : HistoryEntry {
         override val id get() = change.id
@@ -93,9 +100,15 @@ fun VillaData.history(action: ChangeAction?, query: String): List<HistoryEntry> 
         (action == null || entry.action == action) &&
             (words.isEmpty() || words in entry.item.name.searchable())
     }
+    val preparations = prepChanges.mapNotNull { change ->
+        prep.session(change.sessionId)?.let { HistoryEntry.OfPreparation(change, it) }
+    }.filter { entry ->
+        (action == null || entry.action == action) &&
+            (words.isEmpty() || words in entry.session.title.searchable())
+    }
     return (
         journal(action, query).map { HistoryEntry.OfOperation(it) } +
-            stockEntries.map { HistoryEntry.OfStock(it) } + receptions + shopping
+            stockEntries.map { HistoryEntry.OfStock(it) } + receptions + shopping + preparations
         )
         .sortedWith(compareBy<HistoryEntry>({ it.at }, { it.id }).reversed())
 }

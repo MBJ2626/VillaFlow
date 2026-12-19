@@ -16,6 +16,8 @@ import tn.villaflow.app.domain.LoggedChange
 import tn.villaflow.app.domain.OperationField
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
+import tn.villaflow.app.domain.PrepChange
+import tn.villaflow.app.domain.PrepChangeAction
 import tn.villaflow.app.domain.Receipt
 import tn.villaflow.app.domain.StockChange
 import tn.villaflow.app.domain.StockChangeAction
@@ -117,6 +119,14 @@ internal data class ChangeRow(
                 )
             else -> null
         }
+    }
+
+    /** Null for anything but a preparation or one of its tasks, or an action this version does not know. */
+    /** Only the closing and the reopening of a preparation: anything else about one is not told. */
+    fun toPrepChange(): PrepChange? {
+        if (type != "prep_session") return null
+        val action = PrepChangeAction.entries.firstOrNull { it.code == this.action } ?: return null
+        return PrepChange(id, operationId, action, profiles.fullName, createdAt.toInstant())
     }
 
     private fun change(action: ChangeAction): Change {

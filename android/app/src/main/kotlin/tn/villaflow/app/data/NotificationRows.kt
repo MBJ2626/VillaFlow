@@ -15,6 +15,7 @@ import tn.villaflow.app.domain.NotificationRepository
 import tn.villaflow.app.domain.NotificationType
 import tn.villaflow.app.domain.OperationRef
 import tn.villaflow.app.domain.OperationType
+import tn.villaflow.app.domain.prepOf
 
 @Serializable
 internal data class NotificationRow(
@@ -35,7 +36,8 @@ internal data class NotificationRow(
         operation = operationRef(entityType, entityId),
         createdAt = createdAt.toInstant(),
         isRead = readAt != null,
-        productId = productOf(entityType, entityId)
+        productId = productOf(entityType, entityId),
+        prep = prepOf(entityType, entityId)
     )
 
     companion object {

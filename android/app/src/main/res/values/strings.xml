@@ -747,4 +747,120 @@
         <item quantity="many">%1$d mouvements de caisse</item>
         <item quantity="other">%1$d mouvements de caisse</item>
     </plurals>
+    <!-- Préparer la villa -->
+    <string name="error_manager_only">Seul le gérant peut faire ce changement.</string>
+    <string name="error_checkin_date_required">Indiquez la date d\'arrivée.</string>
+    <string name="error_checkin_date_past">La date d\'arrivée ne peut pas être passée.</string>
+    <string name="error_date_invalid">Cette date n\'est pas valide.</string>
+    <string name="error_time_invalid">Cette heure n\'est pas valide.</string>
+    <string name="error_zone_required">Choisissez la pièce de la tâche.</string>
+    <string name="error_preparation_already_open">Une préparation est déjà en cours. Elle s\'affiche à jour.</string>
+    <string name="error_preparation_closed">Cette préparation est terminée. Rouvrez-la pour la modifier.</string>
+    <string name="error_preparation_not_closed">Cette préparation est encore en cours.</string>
+    <string name="error_required_tasks_left">Il reste des tâches obligatoires à faire.</string>
+    <string name="error_flag_reason_invalid">Choisissez une raison.</string>
+    <string name="error_prep_conflict">L\'autre téléphone vient de modifier cette tâche. Voici la version à jour.</string>
+    <string name="error_prep_not_found">Cette préparation est introuvable.</string>
+
+    <string name="prep_flag_missing_product">Produit manquant</string>
+    <string name="prep_flag_repair">Réparation</string>
+    <string name="prep_flag_intervention">Intervention à prévoir</string>
+    <string name="prep_flag_other">Autre</string>
+
+    <string name="prep_checkin_at">%1$s à %2$s</string>
+    <string name="prep_checkin_today">aujourd\'hui</string>
+    <string name="prep_checkin_tomorrow">demain</string>
+    <plurals name="prep_checkin_in"><item quantity="one">dans %1$d jour</item><item quantity="many">dans %1$d jours</item><item quantity="other">dans %1$d jours</item></plurals>
+    <plurals name="prep_checkin_past"><item quantity="one">il y a %1$d jour</item><item quantity="many">il y a %1$d jours</item><item quantity="other">il y a %1$d jours</item></plurals>
+    <plurals name="prep_progress"><item quantity="one">%1$d sur %2$d tâche obligatoire</item><item quantity="many">%1$d sur %2$d tâches obligatoires</item><item quantity="other">%1$d sur %2$d tâches obligatoires</item></plurals>
+    <string name="prep_no_required">Aucune tâche obligatoire</string>
+    <string name="prep_state_in_progress">En cours</string>
+    <string name="prep_state_ready">Villa prête</string>
+
+
+    <string name="journal_prep_ready">Villa prête, préparée par %1$s</string>
+    <string name="journal_prep_reopened">Préparation rouverte par %1$s</string>
+    <string name="journal_prep_detail">%1$s · pour le %2$s</string>
+
+    <string name="prep_title">Préparation</string>
+    <string name="prep_progress_title">Avancement</string>
+    <string name="prep_add_task">Ajouter une tâche</string>
+    <string name="prep_reopen_title">Rouvrir la préparation ?</string>
+    <string name="prep_reopen_text">La villa ne sera plus indiquée comme prête. Les tâches faites le restent.</string>
+    <string name="prep_reopen">Rouvrir</string>
+    <string name="prep_arrival">Arrivée</string>
+    <string name="prep_ready_since">Villa prête depuis le %1$s</string>
+    <string name="prep_edit_arrival">Modifier le check-in</string>
+    <string name="prep_flagged_title">À traiter (%1$d)</string>
+    <string name="prep_no_tasks">Aucune tâche pour l\'instant.</string>
+    <string name="prep_zones_title">Pièces</string>
+    <string name="prep_zone_done">Tout est fait</string>
+    <plurals name="prep_zone_remaining"><item quantity="one">%1$d tâche restante</item><item quantity="many">%1$d tâches restantes</item><item quantity="other">%1$d tâches restantes</item></plurals>
+    <plurals name="prep_flagged_count"><item quantity="one">%1$d à traiter</item><item quantity="many">%1$d à traiter</item><item quantity="other">%1$d à traiter</item></plurals>
+    <string name="prep_close">Marquer la villa prête</string>
+    <string name="prep_owner_help">Le gérant coche les tâches et marque la villa prête. Vous pouvez ajouter une tâche ou changer le check-in.</string>
+    <string name="prep_close_title">Marquer la villa prête ?</string>
+    <plurals name="prep_close_required_done"><item quantity="one">%1$d tâche obligatoire faite</item><item quantity="many">%1$d tâches obligatoires faites</item><item quantity="other">%1$d tâches obligatoires faites</item></plurals>
+    <plurals name="prep_close_required_left"><item quantity="one">Il reste %1$d tâche obligatoire</item><item quantity="many">Il reste %1$d tâches obligatoires</item><item quantity="other">Il reste %1$d tâches obligatoires</item></plurals>
+    <plurals name="prep_close_optional_left"><item quantity="one">%1$d tâche facultative non faite</item><item quantity="many">%1$d tâches facultatives non faites</item><item quantity="other">%1$d tâches facultatives non faites</item></plurals>
+    <plurals name="prep_close_flagged"><item quantity="one">%1$d point à traiter, il n\'empêche pas de terminer</item><item quantity="many">%1$d points à traiter, ils n\'empêchent pas de terminer</item><item quantity="other">%1$d points à traiter, ils n\'empêchent pas de terminer</item></plurals>
+    <string name="prep_close_confirm">Villa prête</string>
+    <string name="prep_new_title">Nouvelle préparation</string>
+    <string name="prep_edit_title">Modifier la préparation</string>
+    <string name="prep_new_help">La liste des tâches est copiée depuis la liste type de la villa.</string>
+    <string name="prep_field_checkin">Date d\'arrivée</string>
+    <string name="prep_field_choose">Choisir</string>
+    <string name="prep_field_time">Heure d\'arrivée</string>
+    <string name="prep_field_optional">Facultatif</string>
+    <string name="prep_field_time_clear">Retirer l\'heure</string>
+    <string name="prep_field_title">Titre</string>
+    <string name="prep_field_title_help">Vous pouvez le changer, par exemple avec le nom des arrivants</string>
+    <string name="prep_default_title">Préparation de la villa</string>
+    <string name="prep_field_note">Note (facultatif)</string>
+    <string name="prep_start">Lancer la préparation</string>
+
+    <string name="prep_owner_zone_help">Le gérant coche les tâches. Elles se mettent à jour ici en direct.</string>
+    <string name="prep_sending">Envoi…</string>
+    <string name="prep_flag_badge">À traiter : %1$s</string>
+    <string name="prep_task_na">Non applicable</string>
+    <string name="prep_optional">Facultatif</string>
+    <string name="prep_na_because">Raison : %1$s</string>
+    <string name="prep_note_shown">Note : %1$s</string>
+    <string name="prep_task_menu">Actions pour %1$s</string>
+    <string name="prep_menu_back_to_do">Remettre à faire</string>
+    <string name="prep_menu_na">Non applicable</string>
+    <string name="prep_menu_flag">Mettre à traiter</string>
+    <string name="prep_menu_flag_change">Changer la raison</string>
+    <string name="prep_menu_unflag">Retirer des points à traiter</string>
+    <string name="prep_menu_note_add">Ajouter une note</string>
+    <string name="prep_menu_note_edit">Modifier la note</string>
+    <string name="prep_na_title">Non applicable</string>
+    <string name="prep_na_reason">Raison (facultatif)</string>
+    <string name="prep_na_confirm">Confirmer</string>
+    <string name="prep_note_title">Note</string>
+    <string name="prep_note_label">Note sur la tâche</string>
+    <string name="prep_flag_title">Mettre à traiter</string>
+    <string name="prep_flag_help">La tâche reste dans la liste. Ce point n\'empêche pas de marquer la villa prête.</string>
+    <string name="prep_flag_confirm">Mettre à traiter</string>
+    <string name="prep_field_task">Tâche</string>
+    <string name="prep_field_zone">Pièce</string>
+    <string name="prep_field_required">Obligatoire</string>
+    <string name="prep_add_confirm">Ajouter</string>
+    <string name="prep_task_todo">À faire</string>
+    <string name="prep_task_done">Fait</string>
+
+    <string name="prep_card_title">Préparation</string>
+    <string name="prep_past">Précédentes</string>
+    <string name="prep_card_none">Aucune arrivée en préparation.</string>
+    <string name="prep_card_arrival">%1$s · %2$s</string>
+    <string name="prep_resume">Reprendre</string>
+    <string name="prep_past_title">Préparations précédentes</string>
+    <string name="prep_past_empty">Aucune préparation terminée pour l\'instant.</string>
+    <string name="prep_past_arrival">Arrivée le %1$s</string>
+    <string name="prep_past_done">%1$d/%2$d tâches obligatoires faites</string>
+
+    <string name="notification_type_prep_ready">Villa prête</string>
+    <string name="notification_type_prep_ready_detail">Quand une préparation est terminée</string>
+    <string name="notification_type_prep_flagged">Point à traiter</string>
+    <string name="notification_type_prep_flagged_detail">Quand une tâche de préparation est mise à traiter</string>
 </resources>

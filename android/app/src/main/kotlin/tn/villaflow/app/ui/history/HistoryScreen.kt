@@ -55,6 +55,7 @@ import tn.villaflow.app.ui.operations.OperationTile
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
 import tn.villaflow.app.ui.operations.sentence
+import tn.villaflow.app.ui.preparation.PrepHistoryRow
 import tn.villaflow.app.ui.relativeTo
 import tn.villaflow.app.ui.signed
 import tn.villaflow.app.ui.stocks.label
@@ -77,6 +78,7 @@ fun HistoryScreen(
     onOpenProduct: (String) -> Unit,
     onOpenExpense: (String) -> Unit,
     onOpenShopping: () -> Unit,
+    onOpenPreparation: (String) -> Unit,
     model: HistoryViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -139,6 +141,9 @@ fun HistoryScreen(
                     }
                     is HistoryEntry.OfShopping -> ShoppingRow(entry) {
                         entry.line.itemId?.let(onOpenProduct) ?: onOpenShopping()
+                    }
+                    is HistoryEntry.OfPreparation -> PrepHistoryRow(entry) {
+                        onOpenPreparation(entry.session.id)
                     }
                 }
             }

@@ -55,6 +55,10 @@ internal enum class Kind(
     /** Received and cancelled lines included: their history refers to them. */
     SHOPPING("shopping_items", ShoppingItemRow.COLUMNS),
 
+    /** Closed ones included: the home screen offers the earlier preparations. */
+    PREP_SESSION("prep_sessions", PrepSessionRow.COLUMNS),
+    PREP_TASK("prep_tasks", PrepTaskRow.COLUMNS),
+
     /** The last one only, and the same for every villa. */
     RATE("exchange_rates", "id:rate_date,rate_date,rate")
 }

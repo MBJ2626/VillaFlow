@@ -71,6 +71,7 @@ import tn.villaflow.app.ui.operations.ListedOperationRow
 import tn.villaflow.app.ui.operations.OperationTile
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
+import tn.villaflow.app.ui.preparation.PrepCard
 import tn.villaflow.app.ui.sync.SyncPill
 import tn.villaflow.app.ui.theme.ChartColors
 import tn.villaflow.app.ui.theme.Tones
@@ -87,7 +88,10 @@ data class HomeActions(
     val onCash: () -> Unit,
     val onAdvances: () -> Unit,
     val onHistory: () -> Unit,
-    val onOpen: (ListedOperation) -> Unit
+    val onOpen: (ListedOperation) -> Unit,
+    val onPreparation: (String) -> Unit,
+    val onNewPreparation: () -> Unit,
+    val onPastPreparations: () -> Unit
 )
 
 @Composable
@@ -124,10 +128,14 @@ fun HomeScreen(
                 if (pillBelow) SyncPill(sync, actions.onSync)
                 val overview = state.overview
                 if (session.me.role == Role.OWNER && overview != null) SetupCard(overview, actions)
+                // An arrival being prepared comes first; otherwise the way to start one waits below.
+                val preparing = state.prep.open != null
+                if (preparing) Preparation(state, actions)
                 Month(board)
                 Balances(board, state, actions)
                 RateNote(Modifier.padding(horizontal = 4.dp))
                 Breakdown(board.categories, actions.onReports)
+                if (!preparing) Preparation(state, actions)
             }
         }
         item(key = "latest") {
@@ -147,6 +155,17 @@ fun HomeScreen(
             ListedOperationRow(operation, state.categories, state.today) { actions.onOpen(operation) }
         }
     }
+}
+
+@Composable
+private fun Preparation(state: HomeState, actions: HomeActions) {
+    PrepCard(
+        state.prep,
+        state.today,
+        onOpen = actions.onPreparation,
+        onStart = actions.onNewPreparation,
+        onPast = actions.onPastPreparations
+    )
 }
 
 @Composable
