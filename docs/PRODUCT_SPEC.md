@@ -338,6 +338,10 @@ Spécification « Module Stocks v1.0 », audit du 18/12/2026. Décisions validé
 - Ajout d'un produit (demande du 18/12/2026, remplace la saisie libre de la spécification §5) : l'app propose une liste prête, rangée par catégorie (hygiène, nettoyage, consommables, cuisine, piscine, entretien, linge). On choisit un produit et on saisit seulement la quantité et le seuil ; nom, unité, cible et emplacement restent modifiables en option. Un produit absent de la liste s'ajoute à la main. La liste vit dans l'app (`domain/StockCatalog.kt`) ; un produit déjà suivi n'y apparaît plus.
 - Annuler un achat (décision de Benja du 19/12/2026, audit) : annuler la dépense retire aussi du stock les produits reçus avec elle, par un mouvement inverse de chaque entrée, daté du jour et portant le motif de l'annulation. Si une partie de ces produits a déjà été utilisée, l'annulation est refusée (`PURCHASE_STOCK_USED`) : on corrige d'abord le stock par un ajustement. L'entrée d'un achat ne s'annule toujours pas seule (`GENERATED_MOVEMENT`).
 
+### Module « Préparer la villa » (demande de Benja du 18/12/2026)
+
+Liste de tâches par pièce que le gérant parcourt avant chaque arrivée, avec une seule échéance : la date de check-in. Décisions et règles : [PREPARATION.md](PREPARATION.md). Écart avec la règle « mêmes droits » : seul le gérant coche et clôture, le propriétaire suit et peut ajouter des tâches ([SECURITY.md](SECURITY.md#philosophie-règle-produit-qui-a-valeur-de-règle-de-sécurité)).
+
 ### Hors périmètre
 
 - Validation obligatoire, notation ou surveillance du gérant
