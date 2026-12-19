@@ -47,6 +47,7 @@ val AppError.message: Int
             AppError.NAME_TAKEN -> R.string.error_name_taken
             AppError.ALREADY_ARCHIVED -> R.string.error_already_archived
             AppError.STOCK_INSUFFICIENT -> R.string.error_stock_insufficient
+            AppError.PURCHASE_STOCK_USED -> R.string.error_purchase_stock_used
             AppError.LINES_REQUIRED -> R.string.error_lines_required
             AppError.ITEM_REPEATED -> R.string.error_item_repeated
             AppError.ALREADY_LISTED -> R.string.error_already_listed

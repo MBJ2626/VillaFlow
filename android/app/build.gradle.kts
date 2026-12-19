@@ -117,6 +117,12 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
+// With AGP 9, ktlintCheck only reaches the per-variant source sets, which are empty: the code lives in
+// main, test and androidTest.
+tasks.named("ktlintCheck") {
+    dependsOn("ktlintMainSourceSetCheck", "ktlintTestSourceSetCheck", "ktlintAndroidTestSourceSetCheck")
+}
+
 dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.splashscreen)

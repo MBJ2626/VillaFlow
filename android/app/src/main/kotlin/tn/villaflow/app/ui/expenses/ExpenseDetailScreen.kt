@@ -45,7 +45,7 @@ fun ExpenseDetailScreen(
         title = stringResource(R.string.detail_title),
         editLabel = stringResource(R.string.expense_edit),
         model = model,
-        texts = { it.expense.voidTexts(resources, money) },
+        texts = { it.expense.voidTexts(resources, money, withStock = it.received.isNotEmpty()) },
         isActive = { it.expense.voiding == null },
         onBack = onBack,
         onEdit = onEdit,
@@ -57,7 +57,7 @@ fun ExpenseDetailScreen(
     }
 }
 
-private fun Expense.voidTexts(resources: Resources, money: MoneyText) = VoidTexts(
+private fun Expense.voidTexts(resources: Resources, money: MoneyText, withStock: Boolean) = VoidTexts(
     action = R.string.void_action,
     title = R.string.void_title,
     text =
@@ -65,7 +65,7 @@ private fun Expense.voidTexts(resources: Resources, money: MoneyText) = VoidText
         FundingSource.CASHBOX -> resources.getString(R.string.void_text_cashbox, money.full(this.money))
         FundingSource.MANAGER_PERSONAL -> resources.getString(R.string.void_text_manager)
         FundingSource.OWNER_DIRECT -> resources.getString(R.string.void_text_owner)
-    },
+    }.let { if (withStock) resources.getString(R.string.void_text_stock) + " " + it else it },
     keep = R.string.void_keep
 )
 
@@ -120,9 +120,23 @@ private fun Received(filed: FiledExpense, onReceive: () -> Unit) {
                 Text(
                     "+" + quantityText(movement.quantity, item?.content?.unit ?: StockUnit.UNIT),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = if (filed.stock.isReversed(
+                            movement.id
+                        )
+                    ) {
+                        TextDecoration.LineThrough
+                    } else {
+                        null
+                    }
                 )
             }
+        }
+        if (filed.received.any {
+                filed.stock.isReversed(it.id)
+            }
+        ) {
+            Explanation(stringResource(R.string.received_reversed))
         }
     }
     if (filed.canReceive) {
