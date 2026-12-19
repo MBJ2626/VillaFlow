@@ -89,7 +89,7 @@ select is((select count(*)::int from public.prep_tasks where session_id = t.id('
           'the open preparation keeps its own list');
 select ok((t.task('Serviettes propres')).id is not null, 'with the old title');
 
--- Owner adds a task, but does not tick
+-- Owner adds a task and deals with it: since choice 3B (19/12/2026) both members have the same rights
 select t.save('owner_task', (public.add_prep_task(jsonb_build_object(
   'session_id', t.id('prep'), 'zone', 'Salon', 'title', 'Mettre des fleurs'), gen_random_uuid())).id);
 select is((select created_by from public.prep_tasks where id = t.id('owner_task')), t.id('owner'),
@@ -98,16 +98,20 @@ select is((select zone_order || '/' || sort_order from public.prep_tasks where i
           '2/4', 'at the end of its room');
 select is((select count(*)::int from public.activity_logs where entity_type = 'prep_task'
            and entity_id = t.id('owner_task')), 0, 'an added task is not in the history');
-select throws_ok($$ select public.set_prep_task_state(t.id('owner_task'), 'done', null,
-                      t.version(t.id('owner_task'))) $$,
-                 'P0001', 'MANAGER_ONLY', 'the owner does not tick a task');
-select throws_ok($$ select public.flag_prep_task(t.id('owner_task'), 'repair', t.version(t.id('owner_task'))) $$,
-                 'P0001', 'MANAGER_ONLY', 'nor flags it');
-select throws_ok($$ select public.update_prep_task_note(t.id('owner_task'), 'Note',
-                      t.version(t.id('owner_task'))) $$,
-                 'P0001', 'MANAGER_ONLY', 'nor writes its note');
+select is((public.set_prep_task_state(t.id('owner_task'), 'done', null,
+            t.version(t.id('owner_task')))).done_by, t.id('owner'), 'the owner ticks a task');
+select is((public.flag_prep_task(t.id('owner_task'), 'repair', t.version(t.id('owner_task')))).flagged,
+          true, 'flags it');
+select is((select count(*)::int from t.notes('prep_flagged', 'manager') where entity_id = t.id('owner_task')),
+          1, 'and the manager is told');
+select is((select count(*)::int from t.notes('prep_flagged', 'owner') where entity_id = t.id('owner_task')),
+          0, 'not the owner who flagged it');
+select is((public.flag_prep_task(t.id('owner_task'), null, t.version(t.id('owner_task')))).flagged,
+          false, 'takes the flag off');
+select is((public.update_prep_task_note(t.id('owner_task'), 'Des roses',
+            t.version(t.id('owner_task')))).note, 'Des roses', 'writes its note');
 select throws_ok($$ select public.close_preparation(t.id('prep'), t.session_version()) $$,
-                 'P0001', 'MANAGER_ONLY', 'nor closes the preparation');
+                 'P0001', 'REQUIRED_TASKS_LEFT', 'and may close once the required tasks are dealt with');
 select lives_ok($$ select public.update_preparation(t.id('prep'),
                       jsonb_build_object('checkin_date', t.checkin(4)), t.session_version()) $$,
                 'the owner may move the check-in');
@@ -148,10 +152,11 @@ select is((public.flag_prep_task(t.id('soap'), 'missing_product', t.version(t.id
 select is((select count(*)::int from t.notes('prep_flagged', 'owner') where entity_id = t.id('soap')), 1, 'the owner is told');
 select is((select body from t.notes('prep_flagged', 'owner')),
           'Salle de bain · Savon et produits d''accueil : produit manquant.', 'with the room and the reason');
-select is((select count(*)::int from t.notes('prep_flagged', 'manager')), 0, 'not the manager who flagged it');
+select is((select count(*)::int from t.notes('prep_flagged', 'manager') where entity_id = t.id('soap')), 0,
+          'not the manager who flagged it');
 select lives_ok($$ select public.flag_prep_task(t.id('soap'), 'other', t.version(t.id('soap'))) $$,
                 'the reason can change');
-select is((select count(*)::int from t.notes('prep_flagged')), 1,
+select is((select count(*)::int from t.notes('prep_flagged') where entity_id = t.id('soap')), 1,
           'without telling the owner again');
 select is((public.update_prep_task_note(t.id('soap'), ' Plus de gel douche ', t.version(t.id('soap')))).note,
           'Plus de gel douche', 'the manager writes a note');
@@ -198,15 +203,17 @@ select throws_ok($$ select public.add_prep_task(jsonb_build_object(
 
 -- Reopening
 select t.login('owner');
-select throws_ok($$ select public.reopen_preparation(t.id('prep'), t.session_version()) $$,
-                 'P0001', 'MANAGER_ONLY', 'the owner does not reopen');
-select t.login('manager');
 select is((public.reopen_preparation(t.id('prep'), t.session_version())).state, 'in_progress',
-          'the manager reopens');
+          'the owner reopens too');
 select is((select count(*)::int from public.activity_logs where entity_type = 'prep_session'
            and entity_id = t.id('prep') and action = 'reopen'), 1, 'the reopening is in the history');
 select throws_ok($$ select public.reopen_preparation(t.id('prep'), t.session_version()) $$,
                  'P0001', 'PREPARATION_NOT_CLOSED', 'an open preparation is not reopened');
+select is((public.close_preparation(t.id('prep'), t.session_version())).closed_by, t.id('owner'),
+          'the owner closes too');
+select is((select count(*)::int from t.notes('prep_ready', 'manager')), 1, 'and the manager is told');
+select is((public.reopen_preparation(t.id('prep'), t.session_version())).state, 'in_progress',
+          'reopened for what follows');
 
 -- Reading and writing directly
 select t.login('stranger');

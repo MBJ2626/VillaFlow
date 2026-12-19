@@ -34,6 +34,7 @@ Toutes les permissions sont appliquées **côté serveur** (RLS + fonctions RPC)
 
 - RLS activée sur toutes les tables : `select` autorisé aux membres actifs de la villa ; `insert/update/delete` **refusés** sur les tables financières (écriture via RPC `security definer` uniquement).
 - Storage : bucket privé `attachments/{property_id}/…`, politiques basées sur l'appartenance.
+- Photos des tâches de préparation : une ligne `attachments` avec `prep_task_id` n'est acceptée que du gérant, sur une tâche de sa villa dont la préparation est en cours. Le propriétaire et les personnes extérieures sont refusés. Les reçus des opérations restent ouverts aux deux membres.
 - Edge Functions avec la clé de service uniquement côté serveur ; aucune clé sensible dans l'APK.
 - Révocation : retrait d'un membre ⇒ statut `removed`, RLS le bloque immédiatement, tokens FCM supprimés.
 - Sauvegardes quotidiennes + procédure de restauration testée avant lancement (offre Supabase à vérifier au moment du lancement ; le plan gratuit met les projets inactifs en pause et n'inclut pas de sauvegardes).
@@ -73,7 +74,7 @@ Mise à jour depuis l'app :
 
 Les permissions ne différencient propriétaire et gérant **que sur l'administration** de l'espace (paramètres, membres, catégories si le réglage l'interdit). Aucune fonctionnalité de validation, de notation ou de surveillance ne doit être introduite, y compris sous forme de journal « d'audit » ciblant le gérant. L'historique est commun et neutre.
 
-**Écart assumé, module « Préparer la villa » (décision de Benja du 18/12/2026, [PREPARATION.md](PREPARATION.md)).** Ici les deux rôles n'ont pas les mêmes droits : seul le gérant change l'état d'une tâche, la marque « à traiter », clôture et rouvre ; le propriétaire suit en lecture et peut ajouter des tâches. L'écart va dans le sens de l'autonomie du gérant : le propriétaire n'a ni bouton approuver / refuser, ni validation de la clôture, ni notation. Le refus est appliqué en base (`MANAGER_ONLY`).
+**Module « Préparer la villa » : mêmes droits pour les deux comptes.** L'écart du 18/12/2026, où seul le gérant cochait, signalait, clôturait et rouvrait, est supprimé par le choix 3B de Benja du 19/12/2026 ([PREPARATION.md](PREPARATION.md)). Depuis `20261225091000_prep_both_members.sql`, les RPC de préparation et la politique des photos de tâche ne vérifient plus que l'appartenance à la villa. Aucune des deux actions ne sert à valider le travail de l'autre : chacun fait les tâches, et l'autre est prévenu.
 
 ## Secrets et configuration
 

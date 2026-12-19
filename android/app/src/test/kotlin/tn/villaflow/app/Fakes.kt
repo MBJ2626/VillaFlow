@@ -543,6 +543,10 @@ class FakeReceipts :
         receipts.forEach { queued += "${operation.type} ${operation.id} ${it.id}" }
     }
 
+    override fun addTaskPhotos(villaId: String, taskId: String, photos: List<DraftReceipt>) {
+        photos.forEach { queued += "TASK $taskId ${it.id}" }
+    }
+
     override fun pending(operationId: String) = pending
 
     override fun retry(operationId: String) = Unit

@@ -144,6 +144,9 @@ interface ReceiptStorage {
     /** Harmless when repeated: the receipt id names both the file and its row. */
     suspend fun upload(villaId: String, operation: OperationRef, receipt: DraftReceipt, bytes: ByteArray)
 
+    /** The same for a photo of a preparation task. Manager only, while the preparation is in progress. */
+    suspend fun uploadTaskPhoto(villaId: String, taskId: String, photo: DraftReceipt, bytes: ByteArray)
+
     /** A link that stops working after an hour. */
     suspend fun link(receipt: Receipt): String
 }
@@ -222,6 +225,9 @@ data class PendingReceipt(val receipt: DraftReceipt, val state: UploadState)
 /** Sends receipts in the background, even when the app is closed or the network comes and goes. */
 interface ReceiptQueue {
     fun add(villaId: String, operation: OperationRef, receipts: List<DraftReceipt>)
+
+    /** Photos of a preparation task. [pending] follows them by the task's id. */
+    fun addTaskPhotos(villaId: String, taskId: String, photos: List<DraftReceipt>)
 
     /** What has not reached the server yet. */
     fun pending(operationId: String): Flow<List<PendingReceipt>>

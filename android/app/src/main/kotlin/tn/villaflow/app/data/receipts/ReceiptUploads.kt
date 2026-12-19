@@ -44,7 +44,9 @@ internal data class Upload(
     // The stored name dates from when only expenses had receipts: uploads still waiting use it.
     @SerialName("expenseId") val operationId: String,
     val receipt: DraftReceipt,
-    val type: OperationType = OperationType.EXPENSE
+    val type: OperationType = OperationType.EXPENSE,
+    /** A photo of a preparation task: [operationId] is the task's id and [type] does not count. */
+    val prepTask: Boolean = false
 )
 
 private const val UPLOAD = "upload"
@@ -66,6 +68,16 @@ class WorkManagerReceiptQueue @Inject constructor(
             val kept = files.draft(receipt).renameTo(files.upload(receipt))
             if (kept || files.upload(receipt).exists()) {
                 enqueue(Upload(userId, villaId, operation.id, receipt, operation.type))
+            }
+        }
+    }
+
+    override fun addTaskPhotos(villaId: String, taskId: String, photos: List<DraftReceipt>) {
+        val userId = auth.currentUserOrNull()?.id ?: return
+        photos.forEach { photo ->
+            val kept = files.draft(photo).renameTo(files.upload(photo))
+            if (kept || files.upload(photo).exists()) {
+                enqueue(Upload(userId, villaId, taskId, photo, prepTask = true))
             }
         }
     }
@@ -135,12 +147,16 @@ class ReceiptUploadWorker(context: Context, parameters: WorkerParameters) :
 
         return try {
             val bytes = withContext(Dispatchers.IO) { file.readBytes() }
-            needs.storage().upload(
-                upload.villaId,
-                OperationRef(upload.type, upload.operationId),
-                upload.receipt,
-                bytes
-            )
+            if (upload.prepTask) {
+                needs.storage().uploadTaskPhoto(upload.villaId, upload.operationId, upload.receipt, bytes)
+            } else {
+                needs.storage().upload(
+                    upload.villaId,
+                    OperationRef(upload.type, upload.operationId),
+                    upload.receipt,
+                    bytes
+                )
+            }
             file.delete()
             Result.success()
         } catch (e: AppException) {

@@ -189,11 +189,11 @@ class PrepSessionViewModelTest {
     }
 
     @Test
-    fun `the owner sees the tasks without ticking them`() = runTest {
+    fun `the owner ticks and adds tasks like the manager`() = runTest {
         val state = model(asManager = false).state.value
         assertTrue(state.loaded)
         assertEquals(listOf("towels"), state.tasks.map { it.id })
-        assertFalse(state.canTick)
+        assertTrue(state.canTick)
         assertTrue(state.canAdd)
     }
 
@@ -250,7 +250,7 @@ class PrepSessionViewModelTest {
     }
 
     @Test
-    fun `the owner adds to the shopping list but never flags a task`() = runTest {
+    fun `the owner may mark the task to see to as well`() = runTest {
         withSoap()
         val model = model(asManager = false)
         model.addToShopping(soapTask)
@@ -258,6 +258,6 @@ class PrepSessionViewModelTest {
         model.forgetShopped(flagMissing = true)
         advanceUntilIdle()
         assertEquals(1, phone.stock.calls.size)
-        assertTrue(repository.calls.isEmpty())
+        assertEquals(listOf("flag soap-task MISSING_PRODUCT"), repository.calls)
     }
 }

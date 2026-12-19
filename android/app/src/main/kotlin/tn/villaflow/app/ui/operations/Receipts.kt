@@ -85,9 +85,18 @@ private const val MAX_ZOOM = 5f
 private const val PDF_PAGE_WIDTH = 2000
 private val thumbnail = 88.dp
 
-/** [prominent] where the receipt is what people start with, as for an expense. */
+/**
+ * [prominent] where the receipt is what people start with, as for an expense. Without [documents], photos
+ * only: no PDF.
+ */
 @Composable
-fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts, prominent: Boolean = true) {
+fun ReceiptPicker(
+    receipts: List<DraftReceipt>,
+    drafts: ReceiptDrafts,
+    prominent: Boolean = true,
+    documents: Boolean = true,
+    takeText: String = stringResource(R.string.receipt_take)
+) {
     val (importing, error) = drafts.state.collectAsStateWithLifecycle().value
     // Kept across a restart: Android may close the app while the camera is open.
     var photo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,7 +108,7 @@ fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts, prominent
         rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
             drafts.add(uris.map { it.toString() })
         }
-    val documents =
+    val pdfs =
         rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris ->
             drafts.add(uris.map { it.toString() })
         }
@@ -143,11 +152,11 @@ fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts, prominent
         val cameraButton = Modifier.fillMaxWidth().heightIn(min = if (prominent) 52.dp else 48.dp)
         if (prominent) {
             Button(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
-                IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take))
+                IconAndText(R.drawable.ic_camera, takeText)
             }
         } else {
             OutlinedButton(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
-                IconAndText(R.drawable.ic_camera, stringResource(R.string.receipt_take))
+                IconAndText(R.drawable.ic_camera, takeText)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,12 +166,14 @@ fun ReceiptPicker(receipts: List<DraftReceipt>, drafts: ReceiptDrafts, prominent
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
             ) { IconAndText(R.drawable.ic_image, stringResource(R.string.receipt_gallery)) }
-            OutlinedButton(
-                onClick = { documents.launch(arrayOf(PDF)) },
-                enabled = !importing,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) { IconAndText(R.drawable.ic_document, stringResource(R.string.receipt_pdf)) }
+            if (documents) {
+                OutlinedButton(
+                    onClick = { pdfs.launch(arrayOf(PDF)) },
+                    enabled = !importing,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) { IconAndText(R.drawable.ic_document, stringResource(R.string.receipt_pdf)) }
+            }
         }
         if (importing) {
             Text(stringResource(R.string.receipt_preparing), style = MaterialTheme.typography.bodySmall)

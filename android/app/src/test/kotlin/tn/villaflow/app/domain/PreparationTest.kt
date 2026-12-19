@@ -112,29 +112,6 @@ class PreparationTest {
     }
 
     @Nested
-    inner class Rights {
-        @Test
-        fun `the manager ticks and closes`() {
-            val rights = PrepRights(Role.MANAGER)
-            assertTrue(rights.canTick)
-            assertTrue(rights.canClose)
-            assertTrue(rights.canAddTask)
-            assertTrue(rights.canEditCheckin)
-            assertTrue(rights.canStart)
-        }
-
-        @Test
-        fun `the owner follows, adds tasks and moves the check-in`() {
-            val rights = PrepRights(Role.OWNER)
-            assertFalse(rights.canTick)
-            assertFalse(rights.canClose)
-            assertTrue(rights.canAddTask)
-            assertTrue(rights.canEditCheckin)
-            assertTrue(rights.canStart)
-        }
-    }
-
-    @Nested
     inner class Form {
         @Test
         fun `the check-in is required`() {

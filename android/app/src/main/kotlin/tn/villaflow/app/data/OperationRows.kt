@@ -31,9 +31,11 @@ internal data class ReceiptRow(
     @SerialName("created_at") val createdAt: String,
     @SerialName("expense_id") val expenseId: String? = null,
     @SerialName("cashbox_transaction_id") val movementId: String? = null,
-    @SerialName("reimbursement_id") val reimbursementId: String? = null
+    @SerialName("reimbursement_id") val reimbursementId: String? = null,
+    @SerialName("prep_task_id") val prepTaskId: String? = null
 ) {
-    val operationId: String? get() = expenseId ?: movementId ?: reimbursementId
+    /** The operation, or the preparation task for a photo. */
+    val operationId: String? get() = expenseId ?: movementId ?: reimbursementId ?: prepTaskId
 
     fun toDomain() = Receipt(id, fileName, mimeType, path)
 }
