@@ -15,7 +15,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +50,7 @@ import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.theme.Tones
 
@@ -84,7 +84,7 @@ fun PrepBoardScreen(
         Flagged(state.flagged) { onZone(session.id, it.zone) }
         Zones(state.zones) { onZone(session.id, it.name) }
         if (state.canAdd) {
-            OutlinedButton(
+            VillaOutlinedButton(
                 onClick = {
                     model.forgetError()
                     adding = true
@@ -295,7 +295,7 @@ private fun Actions(
         session.isOpen ->
             PrimaryButton(stringResource(R.string.prep_close), onClose, busy = busy)
         else ->
-            OutlinedButton(
+            VillaOutlinedButton(
                 onClick = onReopen,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

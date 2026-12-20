@@ -18,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,6 +60,8 @@ import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaButton
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 private const val PRODUCTS_OFFERED = 5
 
@@ -84,7 +85,7 @@ fun ShoppingListScreen(
         if (!state.loaded) return@TitledScreen LoadingRow()
         Explanation(stringResource(R.string.shopping_help))
         if (state.canRecord) {
-            Button(onClick = onRecord, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            VillaButton(onClick = onRecord, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Icon(
                     painterResource(R.drawable.ic_cart),
                     contentDescription = null,
@@ -97,7 +98,7 @@ fun ShoppingListScreen(
                 )
             }
         }
-        OutlinedButton(
+        VillaOutlinedButton(
             onClick = {
                 model.forgetError()
                 adding = true
@@ -431,7 +432,7 @@ private fun EditDialog(
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.shopping_priority))
                 }
-                OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth()) {
+                VillaOutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.shopping_remove))
                 }
                 Explanation(stringResource(R.string.shopping_remove_help))

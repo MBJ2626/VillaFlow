@@ -536,6 +536,11 @@
 
     <!-- Devise -->
     <string name="currency_euro">€</string>
+    <string name="theme_title">Thème</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_system">Automatique</string>
+    <string name="theme_text">Automatique suit le réglage du téléphone. Ce choix ne vaut que pour ce téléphone.</string>
     <string name="currency_title">Devise d\'affichage</string>
     <string name="currency_dinars">Dinar (DT)</string>
     <string name="currency_euros">Euro (€)</string>
@@ -548,7 +553,29 @@
     <string name="rate_operations">Chaque opération est convertie au cours de sa date.</string>
 
     <!-- Accueil -->
-    <string name="home_month">Dépenses de %1$s</string>
+    <string name="home_hello">Bonjour %1$s</string>
+    <string name="home_owner_role">propriétaire</string>
+    <string name="home_to_handle">À traiter</string>
+    <string name="home_nothing_urgent">Rien d\'urgent pour le moment.</string>
+    <string name="home_arrival">Arrivée %1$s</string>
+    <string name="home_resume_prep">Reprendre la préparation</string>
+    <plurals name="home_restock"><item quantity="one">%1$d produit à racheter</item><item quantity="many">%1$d produits à racheter</item><item quantity="other">%1$d produits à racheter</item></plurals>
+    <string name="home_restock_low">%1$s (faible)</string>
+    <string name="home_restock_out">%1$s (épuisé)</string>
+    <string name="home_action_expense">Dépense</string>
+    <string name="home_action_cash">Caisse</string>
+    <string name="home_action_purchase">Achat</string>
+    <string name="home_action_prepare">Préparer</string>
+    <string name="home_spent">Dépensé en %1$s</string>
+    <string name="home_paid">Payé en %1$s</string>
+    <string name="home_month_empty">Aucune dépense ce mois-ci.</string>
+    <string name="home_reimburse">Rembourser %1$s</string>
+    <string name="home_reimburse_any">Rembourser</string>
+    <string name="home_nothing_due">Rien à rembourser</string>
+    <string name="home_cash_villa">Caisse de la villa</string>
+    <string name="home_top_up">Recharger</string>
+    <string name="home_threshold">seuil %1$s</string>
+    <string name="home_new_prep">Préparer une arrivée</string>
     <plurals name="home_count">
         <item quantity="one">%1$d dépense</item>
         <item quantity="many">%1$d dépenses</item>
@@ -562,7 +589,6 @@
     <string name="home_advances">Avances, reste dû</string>
     <string name="home_advanced">Avancé : %1$s</string>
     <string name="home_reimbursed">Remboursé : %1$s</string>
-    <string name="home_breakdown">Répartition du mois</string>
     <string name="home_other_categories">Autres</string>
     <string name="home_latest">Dernières opérations</string>
     <string name="home_see_all">Voir tout</string>

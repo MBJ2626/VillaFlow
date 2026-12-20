@@ -2,18 +2,27 @@ package tn.villaflow.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -28,12 +37,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -109,6 +121,8 @@ import tn.villaflow.app.ui.stocks.StocksScreen
 import tn.villaflow.app.ui.sync.SyncScreen
 import tn.villaflow.app.ui.sync.SyncStrip
 import tn.villaflow.app.ui.sync.SyncViewModel
+import tn.villaflow.app.ui.theme.OutlineWidth
+import tn.villaflow.app.ui.theme.VillaTheme
 import tn.villaflow.app.ui.update.UpdateDialog
 
 /** The session alone decides which part of the app is visible. */
@@ -298,28 +312,70 @@ private fun VillaNavigation(
 @Composable
 private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, badge: StockBadgeViewModel = hiltViewModel()) {
     val alerts by badge.count.collectAsStateWithLifecycle()
-    NavigationBar {
-        Tab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                icon = {
-                    if (tab == Tab.STOCKS && alerts > 0) {
-                        val described = pluralStringResource(R.plurals.stocks_badge, alerts, alerts)
-                        BadgedBox(
-                            badge = {
-                                Badge(Modifier.semantics { contentDescription = described }) {
-                                    Text(alerts.toString())
-                                }
-                            }
-                        ) { Icon(painterResource(tab.icon), contentDescription = null) }
-                    } else {
-                        Icon(painterResource(tab.icon), contentDescription = null)
+    val villa = VillaTheme.colors
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+        Column {
+            HorizontalDivider(thickness = OutlineWidth, color = villa.ink)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .selectableGroup()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Tab.entries.forEach { tab ->
+                    TabItem(tab, tab == selected, if (tab == Tab.STOCKS) alerts else 0, Modifier.weight(1f)) {
+                        onSelect(tab)
                     }
-                },
-                label = { Text(stringResource(tab.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            )
+                }
+            }
         }
+    }
+}
+
+/** The tab shown sits in the sun yellow, framed in ink, as on the boards. */
+@Composable
+private fun TabItem(tab: Tab, selected: Boolean, alerts: Int, modifier: Modifier, onClick: () -> Unit) {
+    val villa = VillaTheme.colors
+    val shape = MaterialTheme.shapes.medium
+    val content = if (selected) villa.onSun else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .then(
+                if (selected) {
+                    Modifier.background(
+                        villa.sun
+                    ).border(OutlineWidth, villa.ink, shape)
+                } else {
+                    Modifier
+                }
+            )
+            .selectable(selected, role = SemanticsRole.Tab, onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+    ) {
+        if (alerts > 0) {
+            val described = pluralStringResource(R.plurals.stocks_badge, alerts, alerts)
+            BadgedBox(
+                badge = {
+                    Badge(Modifier.semantics { contentDescription = described }) { Text(alerts.toString()) }
+                }
+            ) { Icon(painterResource(tab.icon), contentDescription = null, tint = content) }
+        } else {
+            Icon(painterResource(tab.icon), contentDescription = null, tint = content)
+        }
+        Text(
+            stringResource(tab.label),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -359,7 +415,11 @@ private fun VillaNavHost(
                     onOpen = { navigation.open(it.detail()) },
                     onPreparation = { navigation.open(PrepBoard(it)) },
                     onNewPreparation = dropUnlessResumed { navigation.navigate(PrepEdit()) },
-                    onPastPreparations = dropUnlessResumed { navigation.navigate(PrepPast) }
+                    onPastPreparations = dropUnlessResumed { navigation.navigate(PrepPast) },
+                    onStocks = { navigation.openTab(Tab.STOCKS) },
+                    onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
+                    onReimburse = dropUnlessResumed { navigation.navigate(ReimbursementEdit()) },
+                    onTopUp = dropUnlessResumed { navigation.navigate(MovementEdit()) }
                 )
             )
         }

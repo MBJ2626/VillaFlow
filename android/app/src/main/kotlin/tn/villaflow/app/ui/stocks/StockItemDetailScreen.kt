@@ -13,7 +13,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +39,7 @@ import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 private const val MOVEMENTS_SHOWN = 5
 
@@ -92,7 +92,7 @@ fun StockItemDetailScreen(
                 }
                 if (!detail.item.isArchived) {
                     MoveButtons(onMove)
-                    OutlinedButton(
+                    VillaOutlinedButton(
                         onClick = model::addToList,
                         enabled = !detail.onList,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -126,7 +126,7 @@ fun StockItemDetailScreen(
                 Movements(detail, onAllMovements)
                 ErrorMessage(submit.error)
                 if (!detail.item.isArchived) {
-                    OutlinedButton(onClick = { archiving = true }, modifier = Modifier.fillMaxWidth()) {
+                    VillaOutlinedButton(onClick = { archiving = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.stock_archive))
                     }
                     Explanation(stringResource(R.string.stock_archive_help))

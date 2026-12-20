@@ -49,7 +49,9 @@ import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.isLargeText
+import tn.villaflow.app.ui.components.villaTopBarColors
 import tn.villaflow.app.ui.theme.Tones
+import tn.villaflow.app.ui.theme.boldSlice
 
 private val listWidth = 560.dp
 
@@ -74,11 +76,12 @@ fun RefreshableScreen(
         bottomBar = bottomBar,
         topBar = {
             TopAppBar(
+                colors = villaTopBarColors(),
                 title = {
                     if (search == null) {
                         Text(
                             title,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.semantics { heading() }
@@ -139,7 +142,7 @@ fun <T> LazyListScope.cardRows(rows: List<T>, key: (T) -> String, row: @Composab
         Surface(
             shape = corners.copy(top, top, bottom, bottom),
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().boldSlice(first = index == 0, last = index == rows.lastIndex)
         ) {
             Column {
                 if (index > 0) {

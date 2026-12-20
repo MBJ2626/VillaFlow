@@ -25,7 +25,7 @@ class UpdateDialogTest {
     private var putOff = 0
 
     private fun show(state: UpdateState) = compose.setContent {
-        VillaFlowTheme { UpdateDialog(state, onStart = { started++ }, onLater = { putOff++ }) }
+        VillaFlowTheme(dark = false) { UpdateDialog(state, onStart = { started++ }, onLater = { putOff++ }) }
     }
 
     @Test
