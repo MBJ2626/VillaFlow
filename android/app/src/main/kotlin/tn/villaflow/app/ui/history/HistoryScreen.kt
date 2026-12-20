@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.cash.title
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
+import tn.villaflow.app.ui.components.VillaFilterChip
 import tn.villaflow.app.ui.day
 import tn.villaflow.app.ui.expenses.SearchField
 import tn.villaflow.app.ui.expenses.visual
@@ -158,7 +158,7 @@ private fun Filters(selected: ChangeAction?, onShow: (ChangeAction?) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         actions.forEach { (action, label) ->
-            FilterChip(
+            VillaFilterChip(
                 selected = action == selected,
                 onClick = { onShow(action) },
                 label = { Text(stringResource(label)) }

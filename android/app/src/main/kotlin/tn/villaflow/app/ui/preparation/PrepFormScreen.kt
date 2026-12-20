@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +49,7 @@ import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 /**
  * A short form: the check-in is the only thing required. [onSaved] gets the id of a preparation just
@@ -196,7 +196,7 @@ private fun PickerButton(
     isError: Boolean = false,
     onClick: () -> Unit
 ) {
-    OutlinedButton(
+    VillaOutlinedButton(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),

@@ -44,6 +44,7 @@ import tn.villaflow.app.data.VillaReader
 import tn.villaflow.app.data.local.LocalDatabase
 import tn.villaflow.app.data.local.RoomVillaStore
 import tn.villaflow.app.data.local.SavedCurrencyChoices
+import tn.villaflow.app.data.local.SavedThemeChoices
 import tn.villaflow.app.data.local.readEverythingAgain
 import tn.villaflow.app.data.receipts.LocalReceiptFiles
 import tn.villaflow.app.data.receipts.WorkManagerReceiptQueue
@@ -72,6 +73,7 @@ import tn.villaflow.app.domain.ReceiptStorage
 import tn.villaflow.app.domain.Releases
 import tn.villaflow.app.domain.ReportExports
 import tn.villaflow.app.domain.StockRepository
+import tn.villaflow.app.domain.ThemeChoices
 import tn.villaflow.app.domain.VillaRepository
 import tn.villaflow.app.domain.VillaStore
 import tn.villaflow.app.export.ReportFiles
@@ -97,6 +99,9 @@ interface AppModule {
 
     @Binds
     fun currencyChoices(choices: SavedCurrencyChoices): CurrencyChoices
+
+    @Binds
+    fun themeChoices(choices: SavedThemeChoices): ThemeChoices
 
     @Binds
     fun connectivity(connectivity: AndroidConnectivity): Connectivity

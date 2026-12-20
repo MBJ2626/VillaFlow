@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.MoneyText
 import tn.villaflow.app.ui.components.Explanation
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.Fact
 import tn.villaflow.app.ui.operations.OperationDetailScreen
@@ -140,7 +140,7 @@ private fun Received(filed: FiledExpense, onReceive: () -> Unit) {
         }
     }
     if (filed.canReceive) {
-        OutlinedButton(onClick = onReceive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        VillaOutlinedButton(onClick = onReceive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
                 stringResource(
                     if (filed.received.isEmpty()) R.string.received_add else R.string.received_more

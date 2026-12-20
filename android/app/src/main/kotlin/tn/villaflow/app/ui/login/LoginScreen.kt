@@ -1,7 +1,5 @@
 package tn.villaflow.app.ui.login
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -29,17 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -64,22 +55,10 @@ fun LoginScreen(model: LoginViewModel = hiltViewModel()) {
     val signIn = { model.signIn(login, password.text.toString()) }
 
     Surface(Modifier.fillMaxSize()) {
-        val sky =
-            Brush.verticalGradient(
-                0f to MaterialTheme.colorScheme.primaryContainer,
-                0.5f to MaterialTheme.colorScheme.background
-            )
-        CenteredColumn(Modifier.background(sky).systemBarsPadding()) {
+        CenteredColumn(Modifier.systemBarsPadding()) {
             Brand()
             // Leaves room for the fields and the error above the keyboard.
-            if (!WindowInsets.isImeVisible) {
-                Image(
-                    painterResource(R.drawable.villa),
-                    contentDescription = null,
-                    contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
-                )
-            }
+            if (!WindowInsets.isImeVisible) SeaArch()
             FormField(
                 value = login,
                 onValueChange = { login = it },
@@ -102,14 +81,13 @@ private fun Brand() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Image(painterResource(R.drawable.logo), contentDescription = null, Modifier.size(120.dp, 80.dp))
+        ArchLogo()
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(color = colorResource(R.color.logo_house))) { append("Villa") }
-                withStyle(SpanStyle(color = colorResource(R.color.logo_wave))) { append("Flow") }
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground)) { append("Villa") }
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("Flow") }
             },
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold
+            style = MaterialTheme.typography.displaySmall
         )
         Text(
             stringResource(R.string.tagline),

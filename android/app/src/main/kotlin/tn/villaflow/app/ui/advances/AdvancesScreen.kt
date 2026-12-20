@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionCard
+import tn.villaflow.app.ui.components.VillaButton
 import tn.villaflow.app.ui.expenses.SourceBadge
 import tn.villaflow.app.ui.operations.OperationRow
 import tn.villaflow.app.ui.operations.RefreshableScreen
@@ -172,7 +172,7 @@ private fun Total(@StringRes label: Int, amount: BigDecimal, color: Color) {
 
 @Composable
 private fun ReimburseButton(onClick: () -> Unit) {
-    Button(
+    VillaButton(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)

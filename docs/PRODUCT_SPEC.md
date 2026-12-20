@@ -156,6 +156,11 @@ Chaque modification incrémente un champ `version` (verrou optimiste) : si l'aut
 - 10 dernières opérations
 - Indicateur de synchronisation (à jour / en attente / erreur)
 
+> **Décision du 20/12/2026 (Benja, direction graphique D et nouveau tableau de bord) :** l'Accueil dépend du rôle.
+> - **Gérant, « Aujourd'hui »** : caisse et reste dû, puis « À traiter » (préparation en cours, produits à racheter), quatre actions rapides (Dépense, Caisse, Achat, Préparer), le mois sur l'arche bleue (total, nombre de dépenses, mois précédent, sources) et les dernières opérations. Le bouton « + Dépense » flottant est remplacé par l'action rapide.
+> - **Propriétaire** : reste dû sur l'arche jaune avec « Rembourser », caisse face à son seuil avec « Recharger », « Payé en <mois> » par source, préparation en cours, produits à racheter, dernières opérations. Le bouton « + Dépense » flottant reste.
+> - La répartition par catégorie quitte l'Accueil : elle reste dans Rapports.
+
 ### 5.2 Ajouter une dépense
 
 Écran unique, objectif **< 1 minute** :
@@ -273,11 +278,11 @@ Décisions de la phase 6 :
 
 ## 6. Écrans et navigation
 
-Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Stocks**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses.
+Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse · Avances · Stocks**, avec bouton flottant « + » (dépense) sur Accueil et Dépenses (sur l'Accueil du gérant, l'action rapide « Dépense » en tient lieu depuis le 20/12/2026).
 
 > **Décision du 18/12/2026 (module Stocks, validée par Benja) :** l'onglet Stocks remplace l'onglet Historique choisi à la phase 0. L'historique garde ses données et ses fonctions ; il s'ouvre depuis Paramètres (« Historique des activités ») et depuis le lien « Voir tout » de l'Accueil.
 
-Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, devise d'affichage, notifications, langue, membres).
+Écrans secondaires : connexion (login + mot de passe), création de la villa, invitation du gérant, détail d'opération (avec justificatifs et commentaires), formulaire dépense, formulaire mouvement de caisse, formulaire remboursement, visionneuse de justificatif, rapports, catégories, notifications, « À corriger », paramètres (villa, thème, devise d'affichage, notifications, langue, membres).
 
 ### Principes UX/UI
 
@@ -286,7 +291,8 @@ Barre de navigation inférieure à 5 onglets : **Accueil · Dépenses · Caisse 
 - Source de financement toujours visible par une couleur + une icône + un libellé (jamais la couleur seule).
 - Devise TND, format `1 250,500 DT`. Chacun peut choisir un affichage en euros, format `372,24 €` (décision de Benja, 17/12/2026, voir « Affichage en euros »).
 - Français au lancement ; textes externalisés et mises en page compatibles **arabe / RTL** dès le départ.
-- Mode sombre suivant le système.
+- Thème clair, sombre ou automatique (suit le téléphone), au choix dans Paramètres, pour ce téléphone seulement (demande de Benja, 20/12/2026). Automatique par défaut.
+- Identité visuelle : direction D « Bleu Sidi Bou Saïd », voir [DESIGN.md](DESIGN.md).
 - Aucun bouton d'approbation, aucun indicateur de « suspicion ».
 
 ### Affichage en euros (ajout du 17/12/2026, demande de Benja)

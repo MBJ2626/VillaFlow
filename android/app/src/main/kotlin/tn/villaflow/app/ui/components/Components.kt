@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +35,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.ui.message
+import tn.villaflow.app.ui.theme.bold
 
 /** Keeps forms readable on tablets and in landscape. */
 private val contentWidth = 480.dp
@@ -66,6 +68,14 @@ private const val LARGE_TEXT = 1.2f
 /** With text this large, what sits side by side goes one below the other. */
 @Composable
 fun isLargeText(): Boolean = LocalDensity.current.fontScale > LARGE_TEXT
+
+/** The bar above a screen, on the lime-washed background, without the tint Material adds when scrolling. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun villaTopBarColors(): TopAppBarColors = TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.colorScheme.background,
+    scrolledContainerColor = MaterialTheme.colorScheme.background
+)
 
 /** A screen with a title. Its content scrolls and stays above the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,8 +93,13 @@ fun TitledScreen(
         floatingActionButton = floatingAction,
         topBar = {
             TopAppBar(
+                colors = villaTopBarColors(),
                 title = {
-                    Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() }
+                    )
                 },
                 navigationIcon = {
                     if (onBack != null) {
@@ -122,7 +137,7 @@ fun SectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().bold(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
@@ -163,7 +178,7 @@ fun PrimaryButton(
     enabled: Boolean = true
 ) {
     val busyLabel = stringResource(R.string.loading)
-    Button(
+    VillaButton(
         onClick = onClick,
         enabled = enabled && !busy,
         shape = MaterialTheme.shapes.medium,

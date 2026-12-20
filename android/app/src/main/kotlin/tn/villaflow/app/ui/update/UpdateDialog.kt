@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +34,7 @@ import tn.villaflow.app.domain.UpdateState
 import tn.villaflow.app.domain.UpdateStep
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
+import tn.villaflow.app.ui.components.VillaButton
 
 private const val MEGABYTE = 1_000_000f
 
@@ -76,10 +76,10 @@ fun UpdateDialog(state: UpdateState, onStart: () -> Unit, onLater: () -> Unit) {
             when (state.step) {
                 UpdateStep.OFFERED -> {
                     val label = if (state.error == null) R.string.update_start else R.string.retry
-                    Button(onStart) { Text(stringResource(label)) }
+                    VillaButton(onStart) { Text(stringResource(label)) }
                 }
                 UpdateStep.NOT_ALLOWED ->
-                    Button({ context.openInstallSettings() }) {
+                    VillaButton({ context.openInstallSettings() }) {
                         Text(stringResource(R.string.update_open_settings))
                     }
                 UpdateStep.DOWNLOADING -> Unit

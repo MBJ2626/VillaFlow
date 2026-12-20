@@ -67,6 +67,7 @@ Si l'un d'eux n'est pas disponible, le signaler au début de la session au lieu 
 | Parcours Android (émulateur) | `adb reverse tcp:55321 tcp:55321`, `supabase db reset`, puis `cd android && ./gradlew connectedDebugAndroidTest` |
 | Lint Android | `cd android && ./gradlew ktlintCheck lintDebug` (`ktlintFormat` corrige) |
 | Build APK debug | `cd android && ./gradlew assembleDebug` |
+| App sur l'émulateur avec la base locale | `scripts/emulator-demo.sh` (`--reset` remet les données de démo) |
 
 ## Conventions
 
