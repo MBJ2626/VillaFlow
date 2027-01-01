@@ -24,6 +24,7 @@ import tn.villaflow.app.domain.ShoppingItem
 import tn.villaflow.app.domain.ShoppingPriority
 import tn.villaflow.app.domain.ShoppingState
 import tn.villaflow.app.domain.StockCategory
+import tn.villaflow.app.domain.StockCountForm
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
 import tn.villaflow.app.domain.StockMovement
@@ -220,6 +221,38 @@ class SupabaseStockRepository(private val postgrest: Postgrest) : StockRepositor
                             )
                             put("movement_date", form.date)
                             put("comment", form.comment.trim().ifEmpty { null })
+                        }
+                    )
+                    put("p_client_op_id", form.operationId)
+                }
+            )
+        }
+    }
+
+    override suspend fun count(villaId: String, form: StockCountForm) {
+        serverCall {
+            postgrest.rpc(
+                "record_stock_count",
+                buildJsonObject {
+                    put(
+                        "p_payload",
+                        buildJsonObject {
+                            put("property_id", villaId)
+                            put("movement_date", form.date)
+                            put("comment", form.comment)
+                            put(
+                                "lines",
+                                JsonArray(
+                                    form.lines.map { line ->
+                                        val counted =
+                                            line.parsed ?: throw AppException(AppError.QUANTITY_INVALID)
+                                        buildJsonObject {
+                                            put("stock_item_id", line.itemId)
+                                            put("counted_quantity", counted.plain())
+                                        }
+                                    }
+                                )
+                            )
                         }
                     )
                     put("p_client_op_id", form.operationId)

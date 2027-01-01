@@ -137,7 +137,12 @@ private fun VillaData.plus(queued: QueuedOperation): VillaData {
             copy(movements = movements + queued.movement(content, author, local))
         }
         is NewOperation.OfReimbursement -> plusReimbursement(operation, queued, author, local)
-        is NewOperation.OfStockMovement -> plusStockMovement(operation.form, queued, author, local)
+        is NewOperation.OfStockMovement ->
+            plusStockMovement(operation.form, queued.id, queued.createdAt, author, local)
+        is NewOperation.OfStockCount ->
+            operation.form.movements().fold(this) { data, form ->
+                data.plusStockMovement(form, form.operationId, queued.createdAt, author, local)
+            }
         is NewOperation.OfShoppingItem ->
             copy(stock = stock.plusShopping(operation.form, author, queued.createdAt, local))
         is NewOperation.OfStockReception -> {
@@ -285,17 +290,18 @@ private fun QueuedOperation.movement(
 
 private fun VillaData.plusStockMovement(
     form: StockMovementForm,
-    queued: QueuedOperation,
+    id: String,
+    createdAt: Instant,
     author: String,
     local: LocalState
 ): VillaData {
     // The server's version arrived: the phone's own guess goes.
-    if (stock.movements.any { it.operationId == queued.id }) return this
+    if (stock.movements.any { it.operationId == id }) return this
     val before = stock.quantity(form.itemId)
     val (direction, quantity, after) = form.preview(before) ?: return this
     val movement =
         StockMovement(
-            id = queued.id,
+            id = id,
             itemId = form.itemId,
             kind = form.kind,
             reason = form.reason,
@@ -306,7 +312,7 @@ private fun VillaData.plusStockMovement(
             date = LocalDate.parse(form.date),
             comment = form.comment.trim().ifEmpty { null },
             author = author,
-            createdAt = queued.createdAt,
+            createdAt = createdAt,
             local = local
         )
     return copy(stock = stock.copy(movements = stock.movements + movement))

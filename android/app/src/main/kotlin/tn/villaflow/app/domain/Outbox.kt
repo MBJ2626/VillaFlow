@@ -45,6 +45,7 @@ class OperationSender @Inject constructor(
                     OperationRef(OperationType.CASHBOX_TRANSACTION, cash.saveNew(villaId, content, id).id)
                 }
                 is NewOperation.OfStockMovement -> return stock.record(operation.form)
+                is NewOperation.OfStockCount -> return stock.count(villaId, operation.form)
                 is NewOperation.OfStockReception -> return stock.receive(operation.form)
                 is NewOperation.OfShoppingItem -> return stock.addShopping(villaId, operation.form)
                 is NewOperation.OfReimbursement -> {

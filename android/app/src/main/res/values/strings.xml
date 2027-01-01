@@ -74,6 +74,24 @@
     <string name="stocks_all_categories">Toutes</string>
     <string name="stocks_no_match">Aucun produit ne correspond.</string>
     <string name="stocks_show_all">Voir tous les produits</string>
+    <string name="stock_count_open">Inventaire rapide</string>
+    <string name="stock_count_title">Inventaire rapide</string>
+    <string name="stock_count_help">Tapez ce que vous comptez. Un produit laissé vide ne change pas.</string>
+    <string name="stock_count_expected">Prévu : %1$s</string>
+    <string name="stock_count_counted">Compté</string>
+    <string name="stock_count_gap">Écart %1$s</string>
+    <string name="stock_count_same">Identique</string>
+    <plurals name="stock_count_review"><item quantity="one">Vérifier %1$d changement</item><item quantity="many">Vérifier %1$d changements</item><item quantity="other">Vérifier %1$d changements</item></plurals>
+    <string name="stock_count_review_none">Vérifier</string>
+    <string name="stock_count_nothing_typed">Tapez au moins une quantité différente du stock prévu.</string>
+    <string name="stock_count_invalid">Une quantité n\'est pas valable : corrigez-la avant de vérifier.</string>
+    <string name="stock_count_review_title">Vérifier l\'inventaire</string>
+    <string name="stock_count_review_help">Les quantités comptées remplacent le stock. Les dépenses et la caisse ne changent pas.</string>
+    <string name="stock_count_line">%1$s → %2$s</string>
+    <string name="stock_count_save">Enregistrer l\'inventaire</string>
+    <string name="stock_count_correct">Corriger</string>
+    <string name="stock_count_saved">Inventaire enregistré</string>
+    <string name="stock_count_empty">Aucun produit suivi : ajoutez d\'abord des produits au stock.</string>
     <string name="stocks_added">Produit ajouté</string>
     <string name="stock_level_available">Disponible</string>
     <string name="stock_level_low">Stock faible</string>

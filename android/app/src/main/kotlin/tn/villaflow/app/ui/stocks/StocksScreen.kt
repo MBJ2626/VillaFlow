@@ -54,6 +54,7 @@ fun StocksScreen(
     onOpen: (String) -> Unit,
     onPurchase: () -> Unit,
     onShopping: () -> Unit,
+    onCount: () -> Unit,
     model: StocksViewModel = hiltViewModel()
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -118,6 +119,21 @@ fun StocksScreen(
                     )
                     Text(
                         stringResource(R.string.purchase_record),
+                        Modifier.padding(start = 8.dp),
+                        maxLines = 1
+                    )
+                }
+                VillaOutlinedButton(
+                    onClick = onCount,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_checklist),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        stringResource(R.string.stock_count_open),
                         Modifier.padding(start = 8.dp),
                         maxLines = 1
                     )

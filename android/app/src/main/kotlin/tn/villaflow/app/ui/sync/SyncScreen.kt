@@ -164,6 +164,7 @@ private fun Entered(queued: QueuedOperation) {
 private fun NewOperation.summary(): Triple<String, String, String> {
     val (title, figure, date) = typed()
     if (this is NewOperation.OfStockMovement ||
+        this is NewOperation.OfStockCount ||
         this is NewOperation.OfStockReception ||
         this is NewOperation.OfShoppingItem
     ) {
@@ -182,6 +183,12 @@ private fun NewOperation.typed(): Triple<String, String, String> = when (this) {
         Triple(
             form.itemName,
             form.parsedQuantity()?.let { stockFigure(form, it) } ?: form.quantity,
+            form.date
+        )
+    is NewOperation.OfStockCount ->
+        Triple(
+            stringResource(R.string.stock_count_title),
+            pluralStringResource(R.plurals.products, form.lines.size, form.lines.size),
             form.date
         )
     is NewOperation.OfStockReception ->
