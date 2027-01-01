@@ -77,6 +77,26 @@ class PrepChecklistViewModel @Inject constructor(
         write { repository.moveChecklistZone(villaId, zone, direction) }
     }
 
+    /** A new room is its first task: the server has no room without one. */
+    fun addZone(name: String, firstTask: String) {
+        if (state.value.zones.any { it.name.equals(name.trim(), ignoreCase = true) }) {
+            return reject(AppError.ZONE_EXISTS)
+        }
+        save(null, ChecklistForm(zone = name.trim(), title = firstTask))
+    }
+
+    fun renameZone(zone: String, name: String) {
+        val villaId = session.villa?.id ?: return reject(AppError.NOT_A_MEMBER)
+        if (name.isBlank()) return reject(AppError.ZONE_REQUIRED)
+        if (name.trim() == zone) return
+        write { repository.renameChecklistZone(villaId, zone, name) }
+    }
+
+    fun removeZone(zone: String) {
+        val villaId = session.villa?.id ?: return reject(AppError.NOT_A_MEMBER)
+        write { repository.deactivateChecklistZone(villaId, zone) }
+    }
+
     fun forgetError() = reset()
 
     /** The next reading brings the server's version, and with it the new versions of the items. */

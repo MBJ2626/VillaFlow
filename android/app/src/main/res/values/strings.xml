@@ -803,6 +803,7 @@
     <string name="error_checkout_before_checkin">Le départ doit venir après l\'arrivée.</string>
     <string name="error_date_invalid">Cette date n\'est pas valide.</string>
     <string name="error_time_invalid">Cette heure n\'est pas valide.</string>
+    <string name="error_zone_exists">Une autre pièce porte déjà ce nom.</string>
     <string name="error_zone_required">Choisissez la pièce de la tâche.</string>
     <string name="error_preparation_already_open">Une préparation est déjà en cours. Elle s\'affiche à jour.</string>
     <string name="error_preparation_closed">Cette préparation est terminée. Rouvrez-la pour la modifier.</string>
@@ -888,6 +889,16 @@
     <string name="checklist_no_product">Aucun produit</string>
     <string name="checklist_no_products">Aucun produit dans le stock pour l’instant.</string>
     <string name="checklist_remove">Retirer de la liste</string>
+    <string name="checklist_zone_add">Ajouter une pièce</string>
+    <string name="checklist_zone_new_title">Nouvelle pièce</string>
+    <string name="checklist_zone_name">Nom de la pièce</string>
+    <string name="checklist_zone_first_task">Première tâche</string>
+    <string name="checklist_zone_first_task_help">Une pièce commence avec au moins une tâche.</string>
+    <string name="checklist_zone_edit">Modifier la pièce %1$s</string>
+    <string name="checklist_zone_edit_title">Modifier la pièce</string>
+    <string name="checklist_zone_remove">Supprimer la pièce</string>
+    <string name="checklist_zone_remove_title">Supprimer la pièce « %1$s » ?</string>
+    <plurals name="checklist_zone_remove_text"><item quantity="one">%1$d tâche quittera les prochaines préparations. Les préparations déjà commencées ou terminées la gardent.</item><item quantity="many">%1$d tâches quitteront les prochaines préparations. Les préparations déjà commencées ou terminées les gardent.</item><item quantity="other">%1$d tâches quitteront les prochaines préparations. Les préparations déjà commencées ou terminées les gardent.</item></plurals>
     <string name="checklist_remove_title">Retirer cette tâche ?</string>
     <string name="checklist_remove_text">« %1$s » ne sera plus dans les prochaines préparations. Les préparations déjà commencées la gardent.</string>
     <string name="prep_product_chip_text">%1$s · %2$s</string>

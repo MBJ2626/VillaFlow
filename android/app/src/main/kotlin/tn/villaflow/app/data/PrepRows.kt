@@ -251,6 +251,19 @@ class SupabasePreparationRepository(private val postgrest: Postgrest) : Preparat
             put("p_direction", direction.step)
         }
 
+    override suspend fun renameChecklistZone(villaId: String, zone: String, name: String) =
+        call("rename_prep_checklist_zone") {
+            put("p_property_id", villaId)
+            put("p_zone", zone)
+            put("p_name", name.trim())
+        }
+
+    override suspend fun deactivateChecklistZone(villaId: String, zone: String) =
+        call("deactivate_prep_checklist_zone") {
+            put("p_property_id", villaId)
+            put("p_zone", zone)
+        }
+
     private fun JsonObjectBuilder.putChecklist(form: ChecklistForm) {
         put("zone", form.zone.trim())
         put("title", form.title.trim())

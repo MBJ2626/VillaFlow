@@ -301,4 +301,10 @@ interface PreparationRepository {
     suspend fun moveChecklistItem(item: PrepChecklistItem, direction: MoveDirection)
 
     suspend fun moveChecklistZone(villaId: String, zone: String, direction: MoveDirection)
+
+    /** Every active task of the room takes the new name. Fails with ZONE_EXISTS for another room's name. */
+    suspend fun renameChecklistZone(villaId: String, zone: String, name: String)
+
+    /** Every active task of the room leaves the checklist, deactivated; started preparations keep theirs. */
+    suspend fun deactivateChecklistZone(villaId: String, zone: String)
 }
