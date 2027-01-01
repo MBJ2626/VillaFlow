@@ -56,6 +56,7 @@ fun PrepCard(
         }
         val tasks = prep.tasksOf(open.id)
         val flagged = tasks.count { it.isFlagged }
+        val dealt = tasks.count { it.isResolved }
         Column(
             Modifier.semantics(mergeDescendants = true) {
             },
@@ -76,13 +77,22 @@ fun PrepCard(
             }
         }
         ProgressLine(tasks.progress(), Modifier.padding(top = 4.dp))
-        if (flagged > 0) {
-            FlowRow {
-                PrepBadge(
-                    pluralStringResource(R.plurals.prep_flagged_count, flagged, flagged),
-                    R.drawable.ic_flag,
-                    Tones.AMBER
-                )
+        if (flagged > 0 || dealt > 0) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (flagged > 0) {
+                    PrepBadge(
+                        pluralStringResource(R.plurals.prep_flagged_count, flagged, flagged),
+                        R.drawable.ic_flag,
+                        Tones.AMBER
+                    )
+                }
+                if (dealt > 0) {
+                    PrepBadge(
+                        pluralStringResource(R.plurals.prep_dealt_count, dealt, dealt),
+                        R.drawable.ic_check,
+                        Tones.GREEN
+                    )
+                }
             }
         }
         VillaButton(onClick = { onOpen(open.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

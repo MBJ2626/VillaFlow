@@ -69,6 +69,8 @@ private class FakePreparation :
 
     override suspend fun flag(task: PrepTask, reason: FlagReason?) = record("flag ${task.id} $reason")
 
+    override suspend fun resolve(task: PrepTask) = record("resolve ${task.id}")
+
     override suspend fun setNote(task: PrepTask, note: String) = record("note ${task.id}")
 
     override suspend fun close(session: PrepSession) = record("close ${session.id}")
@@ -150,6 +152,28 @@ class PrepSessionViewModelTest {
             clock
         ).also { advanceUntilIdle() }
     }
+
+    @Test
+    fun `a point dealt with moves to the dealt ones at once, with who and when, also once closed`() =
+        runTest {
+            val flagged = towels.copy(flag = FlagReason.REPAIR)
+            phone.store.holds(
+                phone.store.onServer.copy(
+                    prep = PrepData(listOf(session.copy(state = PrepState.READY)), listOf(flagged))
+                )
+            )
+            val model = model()
+            assertTrue(model.state.value.canResolve)
+            model.resolve(model.state.value.tasks.single())
+            advanceUntilIdle()
+            val points = model.state.value.points
+            assertTrue(points.toDeal.isEmpty())
+            val dealt = points.dealt.single()
+            assertEquals(FlagReason.REPAIR, dealt.resolved)
+            assertEquals(manager.userId, dealt.resolvedBy)
+            assertEquals(Instant.parse("2026-12-18T09:00:00Z"), dealt.resolvedAt)
+            assertEquals(listOf("resolve towels"), repository.calls)
+        }
 
     @Test
     fun `a tick shows at once and is marked as being sent until the server answers`() = runTest {

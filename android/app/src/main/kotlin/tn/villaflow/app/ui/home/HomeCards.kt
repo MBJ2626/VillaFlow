@@ -245,6 +245,7 @@ fun PrepHero(session: PrepSession, state: HomeState, onOpen: (String) -> Unit) {
     val tasks = state.prep.tasksOf(session.id)
     val progress = tasks.progress()
     val flagged = tasks.count { it.isFlagged }
+    val dealt = tasks.count { it.isResolved }
     val shape = MaterialTheme.shapes.extraLarge
     Column(
         Modifier
@@ -293,9 +294,13 @@ fun PrepHero(session: PrepSession, state: HomeState, onOpen: (String) -> Unit) {
                 color = villa.onArchMuted
             )
         }
-        if (flagged > 0) {
+        val points = listOfNotNull(
+            pluralStringResource(R.plurals.prep_flagged_count, flagged, flagged).takeIf { flagged > 0 },
+            pluralStringResource(R.plurals.prep_dealt_count, dealt, dealt).takeIf { dealt > 0 }
+        )
+        if (points.isNotEmpty()) {
             Text(
-                pluralStringResource(R.plurals.prep_flagged_count, flagged, flagged),
+                points.joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge,
                 color = villa.sun
             )

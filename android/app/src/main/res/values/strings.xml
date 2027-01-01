@@ -842,6 +842,11 @@
     <string name="prep_ready_since">Villa prête depuis le %1$s</string>
     <string name="prep_edit_arrival">Modifier les dates</string>
     <string name="prep_flagged_title">À traiter (%1$d)</string>
+    <string name="prep_dealt_title">Traités (%1$d)</string>
+    <string name="prep_dealt_by">Traité par %1$s le %2$s</string>
+    <string name="prep_dealt_on">Traité le %1$s</string>
+    <string name="prep_resolve">Correction traitée</string>
+    <plurals name="prep_dealt_count"><item quantity="one">%1$d traité</item><item quantity="many">%1$d traités</item><item quantity="other">%1$d traités</item></plurals>
     <string name="prep_no_tasks">Aucune tâche pour l\'instant.</string>
     <string name="prep_zones_title">Pièces</string>
     <string name="prep_zone_done">Tout est fait</string>
@@ -926,7 +931,7 @@
     <string name="prep_menu_na">Non applicable</string>
     <string name="prep_menu_flag">Mettre à traiter</string>
     <string name="prep_menu_flag_change">Changer la raison</string>
-    <string name="prep_menu_unflag">Retirer des points à traiter</string>
+    <string name="prep_menu_unflag">Correction traitée</string>
     <string name="prep_menu_note_add">Ajouter une note</string>
     <string name="prep_menu_note_edit">Modifier la note</string>
     <string name="prep_na_title">Non applicable</string>

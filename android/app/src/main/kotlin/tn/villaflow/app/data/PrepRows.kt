@@ -72,7 +72,10 @@ internal data class PrepTaskRow(
     @SerialName("flag_reason") val flagReason: String? = null,
     val note: String? = null,
     val version: Int,
-    @SerialName("stock_item_id") val stockItemId: String? = null
+    @SerialName("stock_item_id") val stockItemId: String? = null,
+    @SerialName("resolved_reason") val resolvedReason: String? = null,
+    @SerialName("resolved_at") val resolvedAt: String? = null,
+    @SerialName("resolved_by") val resolvedBy: String? = null
 ) {
     /** Null for a state that a newer server knows and this version does not. An unknown flag still flags. */
     fun toDomain(): PrepTask? = PrepTask(
@@ -92,13 +95,19 @@ internal data class PrepTaskRow(
         },
         note = note,
         version = version,
-        stockItemId = stockItemId
+        stockItemId = stockItemId,
+        resolved = resolvedReason?.let { code ->
+            FlagReason.entries.firstOrNull { it.code == code }
+                ?: FlagReason.OTHER
+        },
+        resolvedAt = resolvedAt?.toInstant(),
+        resolvedBy = resolvedBy
     )
 
     companion object {
         const val COLUMNS =
             "id,session_id,zone,zone_order,sort_order,title,help,is_required,state,na_reason," +
-                "flag_reason,note,version,stock_item_id"
+                "flag_reason,note,version,stock_item_id,resolved_reason,resolved_at,resolved_by"
     }
 }
 
@@ -179,6 +188,11 @@ class SupabasePreparationRepository(private val postgrest: Postgrest) : Preparat
     override suspend fun flag(task: PrepTask, reason: FlagReason?) = call("flag_prep_task") {
         put("p_id", task.id)
         put("p_flag_reason", reason?.code)
+        put("p_expected_version", task.version)
+    }
+
+    override suspend fun resolve(task: PrepTask) = call("resolve_prep_flag") {
+        put("p_id", task.id)
         put("p_expected_version", task.version)
     }
 
