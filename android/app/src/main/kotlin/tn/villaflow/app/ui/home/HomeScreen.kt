@@ -116,14 +116,19 @@ fun HomeScreen(
         }
     ) {
         val board = state.board ?: return@RefreshableScreen
+        // The card names the products to buy again: the tab opens on those same products.
+        val cards = actions.copy(onStocks = {
+            model.showRestock()
+            actions.onStocks()
+        })
         item(key = "summary") {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (pillBelow) SyncPill(sync, actions.onSync)
                 if (isOwner) {
                     state.overview?.let { SetupCard(it, actions) }
-                    OwnerHome(board, state, actions)
+                    OwnerHome(board, state, cards)
                 } else {
-                    ManagerHome(board, state, actions)
+                    ManagerHome(board, state, cards)
                 }
             }
         }

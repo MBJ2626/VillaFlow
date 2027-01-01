@@ -1,11 +1,14 @@
 package tn.villaflow.app.ui.stocks
 
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.StockCategory
 import tn.villaflow.app.domain.StockFilter
@@ -34,7 +37,7 @@ data class StocksState(
 }
 
 @HiltViewModel
-class StocksViewModel @Inject constructor(villa: CurrentVilla, sync: Synchronizer) :
+class StocksViewModel @Inject constructor(villa: CurrentVilla, sync: Synchronizer, restock: RestockRequest) :
     VillaListViewModel(villa, sync) {
     private val mutableState = MutableStateFlow(StocksState())
     val state: StateFlow<StocksState> = mutableState.asStateFlow()
@@ -47,6 +50,12 @@ class StocksViewModel @Inject constructor(villa: CurrentVilla, sync: Synchronize
                     categories = data.stock.categories,
                     shopping = data.stock.shopping.count { line -> line.isOpen }
                 )
+            }
+        }
+        viewModelScope.launch {
+            restock.pending.filter { it }.collect {
+                mutableState.update { it.copy(filter = StockFilter(restock = true)) }
+                restock.taken()
             }
         }
     }
