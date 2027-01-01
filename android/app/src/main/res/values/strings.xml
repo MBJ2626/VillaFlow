@@ -558,13 +558,14 @@
     <string name="home_to_handle">À traiter</string>
     <string name="home_nothing_urgent">Rien d\'urgent pour le moment.</string>
     <string name="home_arrival">Arrivée %1$s</string>
+    <string name="home_departure">Départ %1$s</string>
     <string name="home_resume_prep">Reprendre la préparation</string>
     <plurals name="home_restock"><item quantity="one">%1$d produit à racheter</item><item quantity="many">%1$d produits à racheter</item><item quantity="other">%1$d produits à racheter</item></plurals>
     <string name="home_restock_low">%1$s (faible)</string>
     <string name="home_restock_out">%1$s (épuisé)</string>
     <string name="home_action_expense">Dépense</string>
     <string name="home_action_cash">Caisse</string>
-    <string name="home_action_purchase">Achat</string>
+    <string name="home_action_shopping">Courses</string>
     <string name="home_action_prepare">Préparer</string>
     <string name="home_spent">Dépensé en %1$s</string>
     <string name="home_paid">Payé en %1$s</string>
@@ -777,6 +778,8 @@
     <string name="error_manager_only">Seul le gérant peut faire ce changement.</string>
     <string name="error_checkin_date_required">Indiquez la date d\'arrivée.</string>
     <string name="error_checkin_date_past">La date d\'arrivée ne peut pas être passée.</string>
+    <string name="error_checkout_date_required">Indiquez la date de départ, ou retirez l\'heure de départ.</string>
+    <string name="error_checkout_before_checkin">Le départ doit venir après l\'arrivée.</string>
     <string name="error_date_invalid">Cette date n\'est pas valide.</string>
     <string name="error_time_invalid">Cette heure n\'est pas valide.</string>
     <string name="error_zone_required">Choisissez la pièce de la tâche.</string>
@@ -816,7 +819,7 @@
     <string name="prep_reopen">Rouvrir</string>
     <string name="prep_arrival">Arrivée</string>
     <string name="prep_ready_since">Villa prête depuis le %1$s</string>
-    <string name="prep_edit_arrival">Modifier le check-in</string>
+    <string name="prep_edit_arrival">Modifier les dates</string>
     <string name="prep_flagged_title">À traiter (%1$d)</string>
     <string name="prep_no_tasks">Aucune tâche pour l\'instant.</string>
     <string name="prep_zones_title">Pièces</string>
@@ -838,6 +841,11 @@
     <string name="prep_field_time">Heure d\'arrivée</string>
     <string name="prep_field_optional">Facultatif</string>
     <string name="prep_field_time_clear">Retirer l\'heure</string>
+    <string name="prep_field_checkout">Date de départ</string>
+    <string name="prep_field_checkout_time">Heure de départ</string>
+    <string name="prep_field_checkout_clear">Retirer la date de départ</string>
+    <string name="prep_field_checkout_time_clear">Retirer l\'heure de départ</string>
+    <string name="prep_departure">Départ</string>
     <string name="prep_field_title">Titre</string>
     <string name="prep_field_title_help">Vous pouvez le changer, par exemple avec le nom des arrivants</string>
     <!-- Liste de préparation (lot 3) -->

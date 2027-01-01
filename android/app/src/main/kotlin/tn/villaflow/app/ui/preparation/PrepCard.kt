@@ -67,6 +67,13 @@ fun PrepCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            open.checkoutText()?.let { departure ->
+                Text(
+                    stringResource(R.string.home_departure, departure.replaceFirstChar(Char::lowercase)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         ProgressLine(tasks.progress(), Modifier.padding(top = 4.dp))
         if (flagged > 0) {

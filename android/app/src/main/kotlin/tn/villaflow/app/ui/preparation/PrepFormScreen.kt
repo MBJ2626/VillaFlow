@@ -1,5 +1,6 @@
 package tn.villaflow.app.ui.preparation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -75,10 +76,30 @@ fun PrepFormScreen(
     ) {
         val current = form ?: return@TitledScreen LoadingRow()
         if (model.isNew) Explanation(stringResource(R.string.prep_new_help))
-        CheckinDateField(current.checkinDate, model.today, submit.error.takeIf { it.isDateError }) { date ->
-            model.edit { it.copy(checkinDate = date) }
+        DateField(
+            R.string.prep_field_checkin,
+            current.checkinDate,
+            model.today,
+            submit.error.takeIf { it.isDateError }
+        ) { date -> model.edit { it.copy(checkinDate = date) } }
+        TimeField(R.string.prep_field_time, R.string.prep_field_time_clear, current.checkinTime, 15) { time ->
+            model.edit { it.copy(checkinTime = time) }
         }
-        CheckinTimeField(current.checkinTime) { time -> model.edit { it.copy(checkinTime = time) } }
+        // Optional: it tells when the villa is free again, never a deadline for the tasks.
+        DateField(
+            R.string.prep_field_checkout,
+            current.checkoutDate,
+            current.checkinDate ?: model.today,
+            submit.error.takeIf { it.isCheckoutError },
+            clearLabel = R.string.prep_field_checkout_clear,
+            onClear = { model.edit { it.copy(checkoutDate = null, checkoutTime = null) } }
+        ) { date -> model.edit { it.copy(checkoutDate = date) } }
+        TimeField(
+            R.string.prep_field_checkout_time,
+            R.string.prep_field_checkout_time_clear,
+            current.checkoutTime,
+            11
+        ) { time -> model.edit { it.copy(checkoutTime = time) } }
         FormField(
             current.title,
             { text -> model.edit { it.copy(title = text) } },
@@ -93,7 +114,7 @@ fun PrepFormScreen(
             capitalization = KeyboardCapitalization.Sentences,
             singleLine = false
         )
-        ErrorMessage(submit.error.takeUnless { it.isDateError })
+        ErrorMessage(submit.error.takeUnless { it.isDateError || it.isCheckoutError })
         PrimaryButton(
             stringResource(if (model.isNew) R.string.prep_start else R.string.save),
             model::save,
@@ -105,21 +126,44 @@ fun PrepFormScreen(
 private val AppError?.isDateError: Boolean
     get() = this == AppError.CHECKIN_DATE_REQUIRED || this == AppError.CHECKIN_DATE_PAST
 
+private val AppError?.isCheckoutError: Boolean
+    get() = this == AppError.CHECKOUT_DATE_REQUIRED || this == AppError.CHECKOUT_BEFORE_CHECKIN
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CheckinDateField(
+private fun DateField(
+    @StringRes label: Int,
     date: LocalDate?,
     today: LocalDate,
     error: AppError?,
+    @StringRes clearLabel: Int? = null,
+    onClear: (() -> Unit)? = null,
     onChange: (LocalDate) -> Unit
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
-    PickerButton(
-        R.drawable.ic_calendar,
-        stringResource(R.string.prep_field_checkin),
-        date?.longDay() ?: stringResource(R.string.prep_field_choose),
-        isError = error != null
-    ) { choosing = true }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PickerButton(
+            R.drawable.ic_calendar,
+            stringResource(label),
+            date?.longDay()
+                ?: stringResource(
+                    if (onClear ==
+                        null
+                    ) {
+                        R.string.prep_field_choose
+                    } else {
+                        R.string.prep_field_optional
+                    }
+                ),
+            modifier = Modifier.weight(1f),
+            isError = error != null
+        ) { choosing = true }
+        if (date != null && onClear != null && clearLabel != null) {
+            IconButton(onClick = onClear) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(clearLabel))
+            }
+        }
+    }
     ErrorMessage(error)
     if (choosing) {
         // The picker counts in UTC days. Past days cannot be picked.
@@ -153,26 +197,32 @@ private fun CheckinDateField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CheckinTimeField(time: LocalTime?, onChange: (LocalTime?) -> Unit) {
+private fun TimeField(
+    @StringRes label: Int,
+    @StringRes clearLabel: Int,
+    time: LocalTime?,
+    defaultHour: Int,
+    onChange: (LocalTime?) -> Unit
+) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         PickerButton(
             R.drawable.ic_clock,
-            stringResource(R.string.prep_field_time),
+            stringResource(label),
             time?.hourText() ?: stringResource(R.string.prep_field_optional),
             modifier = Modifier.weight(1f)
         ) { choosing = true }
         if (time != null) {
             IconButton(onClick = { onChange(null) }) {
-                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.prep_field_time_clear))
+                Icon(painterResource(R.drawable.ic_close), stringResource(clearLabel))
             }
         }
     }
     if (choosing) {
-        val picker = rememberTimePickerState(time?.hour ?: 15, time?.minute ?: 0, is24Hour = true)
+        val picker = rememberTimePickerState(time?.hour ?: defaultHour, time?.minute ?: 0, is24Hour = true)
         AlertDialog(
             onDismissRequest = { choosing = false },
-            title = { Text(stringResource(R.string.prep_field_time)) },
+            title = { Text(stringResource(label)) },
             text = { TimePicker(picker) },
             confirmButton = {
                 TextButton(onClick = {

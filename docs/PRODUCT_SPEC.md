@@ -157,7 +157,7 @@ Chaque modification incrémente un champ `version` (verrou optimiste) : si l'aut
 - Indicateur de synchronisation (à jour / en attente / erreur)
 
 > **Décision du 20/12/2026 (Benja, direction graphique D et nouveau tableau de bord) :** l'Accueil dépend du rôle.
-> - **Gérant, « Aujourd'hui »** : caisse et reste dû, puis « À traiter » (préparation en cours, produits à racheter), quatre actions rapides (Dépense, Caisse, Achat, Préparer), le mois sur l'arche bleue (total, nombre de dépenses, mois précédent, sources) et les dernières opérations. Le bouton « + Dépense » flottant est remplacé par l'action rapide.
+> - **Gérant, « Aujourd'hui »** : caisse et reste dû, puis « À traiter » (préparation en cours, produits à racheter), quatre actions rapides (Dépense, Caisse, Courses vers la liste d’achats, Préparer), le mois sur l'arche bleue (total, nombre de dépenses, mois précédent, sources) et les dernières opérations. Le bouton « + Dépense » flottant est remplacé par l'action rapide.
 > - **Propriétaire** : reste dû sur l'arche jaune avec « Rembourser », caisse face à son seuil avec « Recharger », « Payé en <mois> » par source, préparation en cours, produits à racheter, dernières opérations. Le bouton « + Dépense » flottant reste.
 > - La répartition par catégorie quitte l'Accueil : elle reste dans Rapports.
 

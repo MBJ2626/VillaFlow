@@ -58,6 +58,7 @@ import tn.villaflow.app.ui.expenses.visual
 import tn.villaflow.app.ui.monthName
 import tn.villaflow.app.ui.operations.OperationTile
 import tn.villaflow.app.ui.preparation.checkinText
+import tn.villaflow.app.ui.preparation.checkoutText
 import tn.villaflow.app.ui.preparation.countdown
 import tn.villaflow.app.ui.theme.ArchShape
 import tn.villaflow.app.ui.theme.OutlineWidth
@@ -275,6 +276,13 @@ fun PrepHero(session: PrepSession, state: HomeState, onOpen: (String) -> Unit) {
                 style = MaterialTheme.typography.headlineSmall,
                 color = villa.onArch
             )
+            session.checkoutText()?.let { departure ->
+                Text(
+                    stringResource(R.string.home_departure, departure.replaceFirstChar(Char::lowercase)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = villa.onArchMuted
+                )
+            }
         }
         val fraction = progress.fraction
         if (fraction != null) {
@@ -369,7 +377,7 @@ fun QuickActions(state: HomeState, actions: HomeActions) {
             )
         },
         { QuickTile(R.drawable.ic_wallet, R.string.home_action_cash, false, it, actions.onCash) },
-        { QuickTile(R.drawable.ic_cart, R.string.home_action_purchase, false, it, actions.onPurchase) },
+        { QuickTile(R.drawable.ic_cart, R.string.home_action_shopping, false, it, actions.onShopping) },
         {
             QuickTile(R.drawable.ic_checklist, R.string.home_action_prepare, false, it) {
                 if (open != null) actions.onPreparation(open.id) else actions.onNewPreparation()

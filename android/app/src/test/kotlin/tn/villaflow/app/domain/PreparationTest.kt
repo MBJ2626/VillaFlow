@@ -2,6 +2,7 @@ package tn.villaflow.app.domain
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -123,6 +124,35 @@ class PreparationTest {
             assertEquals(AppError.CHECKIN_DATE_PAST, PrepForm(checkinDate = today.minusDays(1)).error(today))
             assertNull(PrepForm(checkinDate = today).error(today))
             assertNull(PrepForm(checkinDate = today.plusDays(4)).error(today))
+        }
+
+        @Test
+        fun `the check-out is optional and comes after the check-in`() {
+            val arrival = today.plusDays(3)
+            assertNull(PrepForm(checkinDate = arrival).error(today))
+            assertNull(PrepForm(checkinDate = arrival, checkoutDate = arrival.plusDays(4)).error(today))
+            assertEquals(
+                AppError.CHECKOUT_BEFORE_CHECKIN,
+                PrepForm(checkinDate = arrival, checkoutDate = arrival.minusDays(1)).error(today)
+            )
+        }
+
+        @Test
+        fun `leaving the day of the arrival needs a later time`() {
+            val day = today.plusDays(2)
+            val form = PrepForm(checkinDate = day, checkinTime = LocalTime.of(16, 0), checkoutDate = day)
+            assertNull(form.error(today))
+            assertEquals(
+                AppError.CHECKOUT_BEFORE_CHECKIN,
+                form.copy(checkoutTime = LocalTime.of(11, 0)).error(today)
+            )
+            assertNull(form.copy(checkoutTime = LocalTime.of(18, 0)).error(today))
+        }
+
+        @Test
+        fun `a check-out time needs its date`() {
+            val form = PrepForm(checkinDate = today, checkoutTime = LocalTime.of(11, 0))
+            assertEquals(AppError.CHECKOUT_DATE_REQUIRED, form.error(today))
         }
     }
 
