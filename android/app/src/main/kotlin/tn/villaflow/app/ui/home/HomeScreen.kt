@@ -45,6 +45,7 @@ import tn.villaflow.app.ui.expenses.AddExpenseButton
 import tn.villaflow.app.ui.operations.ListedOperationRow
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
+import tn.villaflow.app.ui.sync.AmountsNoteLine
 import tn.villaflow.app.ui.sync.SyncPill
 
 /** Where the home screen leads. */
@@ -124,6 +125,7 @@ fun HomeScreen(
         item(key = "summary") {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (pillBelow) SyncPill(sync, actions.onSync)
+                AmountsNoteLine(sync, actions.onSync)
                 if (isOwner) {
                     state.overview?.let { SetupCard(it, actions) }
                     OwnerHome(board, state, cards)

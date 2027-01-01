@@ -593,6 +593,9 @@
     <string name="home_other_categories">Autres</string>
     <string name="home_latest">Dernières opérations</string>
     <string name="home_see_all">Voir tout</string>
+    <plurals name="home_amounts_not_sent"><item quantity="one">Montants avec %1$d opération pas encore envoyée</item><item quantity="many">Montants avec %1$d opérations pas encore envoyées</item><item quantity="other">Montants avec %1$d opérations pas encore envoyées</item></plurals>
+    <string name="home_amounts_read_at">Montants lus le %1$s</string>
+    <string name="home_amounts_never_read">Montants pas encore vérifiés avec le serveur</string>
     <string name="home_empty">Aucune opération pour le moment. Ajoutez une première dépense.</string>
 
     <!-- Historique -->
