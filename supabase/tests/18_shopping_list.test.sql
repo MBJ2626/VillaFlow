@@ -60,7 +60,7 @@ select throws_ok($$ select t.add(jsonb_build_object('label', 'Clous', 'wanted_qu
                  'QUANTITY_INVALID', 'whole units only');
 select throws_ok($$ select t.add(jsonb_build_object('label', 'Clous', 'priority', 'urgent')) $$, 'P0001',
                  'PRIORITY_INVALID', 'normal or high');
-select is(t.count('select count(*) from public.shopping_items'), 3::bigint, 'refused lines leave nothing');
+select is(t.count('select count(*) from public.shopping_items where property_id = ' || quote_literal(t.id('villa'))), 3::bigint, 'refused lines leave nothing');
 
 -- Changing an open line
 select is((public.update_shopping_item(t.id('paper_line'), '{"wanted_quantity": "18", "priority": "normal"}',
