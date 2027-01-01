@@ -27,6 +27,25 @@ class PreparationTest {
     private fun session(id: String, state: PrepState, checkin: LocalDate, created: Long = 0) =
         PrepSession(id, id, checkin, null, null, state, null, 1, Instant.ofEpochSecond(created))
 
+    @Test
+    fun `points to deal with and points dealt with are counted apart, nothing is lost`() {
+        val early = Instant.parse("2026-12-18T09:00:00Z")
+        val tasks = listOf(
+            task("fridge", flag = FlagReason.REPAIR),
+            task(
+                "towels"
+            ).copy(resolved = FlagReason.MISSING_PRODUCT, resolvedAt = early, resolvedBy = "owner"),
+            task("soap", flag = FlagReason.MISSING_PRODUCT).resolvedNow("manager", early.plusSeconds(60)),
+            task("lamp")
+        )
+        val points = tasks.points()
+        assertEquals(listOf("fridge"), points.toDeal.map { it.id })
+        assertEquals(listOf("soap", "towels"), points.dealt.map { it.id })
+        assertEquals(FlagReason.MISSING_PRODUCT, points.dealt.first().resolved)
+        assertEquals(1, tasks.closeSummary().flagged)
+        assertEquals(task("lamp"), task("lamp").resolvedNow("manager", early))
+    }
+
     @Nested
     inner class Progress {
         @Test

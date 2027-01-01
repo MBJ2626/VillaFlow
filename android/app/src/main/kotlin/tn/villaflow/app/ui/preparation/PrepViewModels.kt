@@ -20,6 +20,7 @@ import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.FlagReason
 import tn.villaflow.app.domain.PrepData
 import tn.villaflow.app.domain.PrepForm
+import tn.villaflow.app.domain.PrepPoints
 import tn.villaflow.app.domain.PrepProgress
 import tn.villaflow.app.domain.PrepSession
 import tn.villaflow.app.domain.PrepTask
@@ -33,6 +34,7 @@ import tn.villaflow.app.domain.Synchronizer
 import tn.villaflow.app.domain.TaskState
 import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.domain.closeSummary
+import tn.villaflow.app.domain.points
 import tn.villaflow.app.domain.progress
 import tn.villaflow.app.domain.shoppingTarget
 import tn.villaflow.app.domain.zones
@@ -71,16 +73,22 @@ data class PrepScreenState(
     val stock: StockData = StockData(),
     val shopped: Shopped? = null,
     /** A product being put on the shopping list: its button waits. */
-    val shopping: String? = null
+    val shopping: String? = null,
+    /** Names of the members, by id, for who dealt with a point. */
+    val names: Map<String, String> = emptyMap()
 ) {
     val zones: List<PrepZone> get() = tasks.zones()
     val progress: PrepProgress get() = tasks.progress()
     val flagged: List<PrepTask> get() = tasks.filter { it.isFlagged }
+    val points: PrepPoints get() = tasks.points()
     val summary: CloseSummary get() = tasks.closeSummary()
 
     /** Both members tick, flag and write notes (audit choice 3B, 19/12/2026), while the preparation is open. */
     val canTick: Boolean get() = session?.isOpen == true
     val canAdd: Boolean get() = session?.isOpen == true
+
+    /** A point is dealt with during the preparation or after its closing (choice 1A, 19/12/2026). */
+    val canResolve: Boolean get() = session != null
 }
 
 /**
@@ -95,7 +103,7 @@ class PrepSessionViewModel @Inject constructor(
     private val repository: PreparationRepository,
     private val members: SessionStore,
     private val stock: StockRepository,
-    clock: Clock
+    private val clock: Clock
 ) : SubmitViewModel() {
     private val askedSession: String? = handle["sessionId"]
     private val askedTask: String? = handle["taskId"]
@@ -138,7 +146,8 @@ class PrepSessionViewModel @Inject constructor(
                         error = error,
                         stock = data.stock,
                         shopped = shoppedNow,
-                        shopping = shoppingNow
+                        shopping = shoppingNow,
+                        names = data.overview.members.associate { it.userId to it.name }
                     )
                 }
         }
@@ -168,6 +177,12 @@ class PrepSessionViewModel @Inject constructor(
 
     fun flag(task: PrepTask, reason: FlagReason?) =
         change(task, task.copy(flag = reason)) { repository.flag(task, reason) }
+
+    /** "Correction traitée": the point leaves "À traiter" and stays, dealt with. */
+    fun resolve(task: PrepTask) {
+        if (!task.isFlagged) return
+        change(task, task.resolvedNow(members.me?.userId, clock.instant())) { repository.resolve(task) }
+    }
 
     fun note(task: PrepTask, note: String) =
         change(task, task.copy(note = note.trim().ifEmpty { null })) { repository.setNote(task, note) }

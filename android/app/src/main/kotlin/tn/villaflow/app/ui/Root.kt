@@ -112,6 +112,7 @@ import tn.villaflow.app.ui.settings.SettingsScreen
 import tn.villaflow.app.ui.stocks.ShoppingListScreen
 import tn.villaflow.app.ui.stocks.StockBadgeViewModel
 import tn.villaflow.app.ui.stocks.StockCatalogScreen
+import tn.villaflow.app.ui.stocks.StockCountScreen
 import tn.villaflow.app.ui.stocks.StockItemDetailScreen
 import tn.villaflow.app.ui.stocks.StockItemFormScreen
 import tn.villaflow.app.ui.stocks.StockMovementFormScreen
@@ -193,6 +194,9 @@ private fun FailedScreen(error: AppError, onRetry: () -> Unit, onSignOut: () -> 
 )
 
 @Serializable private data class StockMovements(val itemId: String)
+
+/** A new quick inventory, or the correction of a refused one. */
+@Serializable private data class StockCount(val queuedId: String? = null)
 
 /** The products of an expense already entered, or the correction of a refused reception. */
 @Serializable
@@ -455,8 +459,12 @@ private fun VillaNavHost(
                 onAdd = dropUnlessResumed { navigation.navigate(StockCatalog) },
                 onOpen = { navigation.open(StockItemDetail(it)) },
                 onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
-                onShopping = dropUnlessResumed { navigation.navigate(ShoppingList()) }
+                onShopping = dropUnlessResumed { navigation.navigate(ShoppingList()) },
+                onCount = dropUnlessResumed { navigation.navigate(StockCount()) }
             )
+        }
+        composable<StockCount> {
+            StockCountScreen(onClose = close, onSaved = { sent -> saved(R.string.stock_count_saved, sent) })
         }
         composable<ShoppingList> { entry ->
             ShoppingListScreen(
@@ -642,6 +650,7 @@ private fun NavGraphBuilder.notificationsAndReports(navigation: NavHostControlle
 
 private fun NavHostController.open(subject: NotificationSubject) = when (subject) {
     NotificationSubject.OfCashbox -> openTab(Tab.CASH)
+    NotificationSubject.OfRestock -> openTab(Tab.STOCKS)
     is NotificationSubject.OfProduct -> open(StockItemDetail(subject.itemId))
     is NotificationSubject.OfMonth -> open(Reports(subject.month.toString()))
     is NotificationSubject.OfOperation -> open(subject.operation.detail())
@@ -674,6 +683,7 @@ private fun NewOperation.correction(): Any = when (this) {
     is NewOperation.OfMovement -> MovementEdit(queuedId = operationId)
     is NewOperation.OfReimbursement -> ReimbursementEdit(queuedId = operationId)
     is NewOperation.OfStockMovement -> StockMovementEdit(queuedId = operationId)
+    is NewOperation.OfStockCount -> StockCount(queuedId = operationId)
     // Nothing to correct in a line: the list shows why it is missing.
     is NewOperation.OfShoppingItem -> ShoppingList()
 }

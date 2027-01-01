@@ -26,9 +26,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tn.villaflow.app.R
+import tn.villaflow.app.domain.AmountsNote
 import tn.villaflow.app.domain.LocalState
 import tn.villaflow.app.domain.SyncState
 import tn.villaflow.app.domain.SyncStatus
+import tn.villaflow.app.domain.amountsNote
+import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.theme.Tone
 import tn.villaflow.app.ui.theme.Tones
 
@@ -114,6 +117,42 @@ fun SyncStrip(state: SyncState, onClick: () -> Unit) {
         Icon(painterResource(state.status.icon), null, Modifier.size(18.dp), tone.content)
         Text(
             if (withCount) stringResource(R.string.sync_offline_waiting, state.waiting) else label,
+            style = MaterialTheme.typography.labelLarge,
+            color = tone.content,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tone.content)
+    }
+}
+
+/** Above the home amounts while they are not the server's: they count what is not sent, or date from the last reading. */
+@Composable
+fun AmountsNoteLine(state: SyncState, onClick: () -> Unit) {
+    val note = state.amountsNote() ?: return
+    val text = when (note) {
+        is AmountsNote.NotSent -> pluralStringResource(
+            R.plurals.home_amounts_not_sent,
+            note.count,
+            note.count
+        )
+        is AmountsNote.ReadAt -> stringResource(R.string.home_amounts_read_at, note.at.label())
+        AmountsNote.NeverRead -> stringResource(R.string.home_amounts_never_read)
+    }
+    val tone = if (note is AmountsNote.NotSent) neutral else state.status.tone
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(tone.container, MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(painterResource(R.drawable.ic_clock), null, Modifier.size(18.dp), tone.content)
+        Text(
+            text,
             style = MaterialTheme.typography.labelLarge,
             color = tone.content,
             modifier = Modifier.weight(1f)

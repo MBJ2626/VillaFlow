@@ -39,6 +39,7 @@ import tn.villaflow.app.domain.StockUnit
 import tn.villaflow.app.domain.TaskState
 import tn.villaflow.app.manager
 import tn.villaflow.app.snapshot
+import tn.villaflow.app.ui.preparation.PrepChecklistViewModel
 import tn.villaflow.app.ui.preparation.PrepSessionViewModel
 import tn.villaflow.app.ui.preparation.Shopped
 import tn.villaflow.app.villa
@@ -69,6 +70,8 @@ private class FakePreparation :
 
     override suspend fun flag(task: PrepTask, reason: FlagReason?) = record("flag ${task.id} $reason")
 
+    override suspend fun resolve(task: PrepTask) = record("resolve ${task.id}")
+
     override suspend fun setNote(task: PrepTask, note: String) = record("note ${task.id}")
 
     override suspend fun close(session: PrepSession) = record("close ${session.id}")
@@ -88,6 +91,11 @@ private class FakePreparation :
 
     override suspend fun moveChecklistZone(villaId: String, zone: String, direction: MoveDirection) =
         record("checklist-zone $zone $direction")
+
+    override suspend fun renameChecklistZone(villaId: String, zone: String, name: String) =
+        record("zone-rename $zone $name")
+
+    override suspend fun deactivateChecklistZone(villaId: String, zone: String) = record("zone-off $zone")
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -150,6 +158,28 @@ class PrepSessionViewModelTest {
             clock
         ).also { advanceUntilIdle() }
     }
+
+    @Test
+    fun `a point dealt with moves to the dealt ones at once, with who and when, also once closed`() =
+        runTest {
+            val flagged = towels.copy(flag = FlagReason.REPAIR)
+            phone.store.holds(
+                phone.store.onServer.copy(
+                    prep = PrepData(listOf(session.copy(state = PrepState.READY)), listOf(flagged))
+                )
+            )
+            val model = model()
+            assertTrue(model.state.value.canResolve)
+            model.resolve(model.state.value.tasks.single())
+            advanceUntilIdle()
+            val points = model.state.value.points
+            assertTrue(points.toDeal.isEmpty())
+            val dealt = points.dealt.single()
+            assertEquals(FlagReason.REPAIR, dealt.resolved)
+            assertEquals(manager.userId, dealt.resolvedBy)
+            assertEquals(Instant.parse("2026-12-18T09:00:00Z"), dealt.resolvedAt)
+            assertEquals(listOf("resolve towels"), repository.calls)
+        }
 
     @Test
     fun `a tick shows at once and is marked as being sent until the server answers`() = runTest {
@@ -259,5 +289,61 @@ class PrepSessionViewModelTest {
         advanceUntilIdle()
         assertEquals(1, phone.stock.calls.size)
         assertEquals(listOf("flag soap-task MISSING_PRODUCT"), repository.calls)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcher::class)
+class PrepChecklistRoomsTest {
+    private val clock = clockAt("2026-12-18T09:00:00Z")
+    private fun item(id: String, zone: String) =
+        PrepChecklistItem(id, zone, 1, 1, id, null, true, null, true, 1)
+    private val phone = Phone().apply {
+        store.holds(
+            snapshot().copy(
+                prep = PrepData(checklist = listOf(item("sink", "Cuisine"), item("bed", "Chambre")))
+            )
+        )
+    }
+    private val repository = FakePreparation()
+
+    private fun TestScope.model(): PrepChecklistViewModel {
+        phone.villas.mine = villa to manager
+        val app = with(phone) { open(clock) }
+        return PrepChecklistViewModel(app.villa, app.sync, repository, app.session).also {
+            advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun `a room is added with its first task, renamed or removed as a whole`() = runTest {
+        val model = model()
+        model.addZone(" Piscine ", "Nettoyer le bassin")
+        advanceUntilIdle()
+        model.renameZone("Cuisine", "Cuisine d'été")
+        advanceUntilIdle()
+        model.removeZone("Chambre")
+        advanceUntilIdle()
+        assertEquals(
+            listOf(
+                "checklist-add Piscine Nettoyer le bassin",
+                "zone-rename Cuisine Cuisine d'été",
+                "zone-off Chambre"
+            ),
+            repository.calls
+        )
+    }
+
+    @Test
+    fun `a new room never takes the name of another, and keeping the name sends nothing`() = runTest {
+        val model = model()
+        model.addZone("cuisine", "Vider le frigo")
+        assertEquals(AppError.ZONE_EXISTS, model.submit.value.error)
+        model.forgetError()
+        model.renameZone("Cuisine", "Cuisine ")
+        model.renameZone("Cuisine", " ")
+        assertEquals(AppError.ZONE_REQUIRED, model.submit.value.error)
+        advanceUntilIdle()
+        assertTrue(repository.calls.isEmpty())
     }
 }

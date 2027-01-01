@@ -72,7 +72,10 @@ internal data class PrepTaskRow(
     @SerialName("flag_reason") val flagReason: String? = null,
     val note: String? = null,
     val version: Int,
-    @SerialName("stock_item_id") val stockItemId: String? = null
+    @SerialName("stock_item_id") val stockItemId: String? = null,
+    @SerialName("resolved_reason") val resolvedReason: String? = null,
+    @SerialName("resolved_at") val resolvedAt: String? = null,
+    @SerialName("resolved_by") val resolvedBy: String? = null
 ) {
     /** Null for a state that a newer server knows and this version does not. An unknown flag still flags. */
     fun toDomain(): PrepTask? = PrepTask(
@@ -92,13 +95,19 @@ internal data class PrepTaskRow(
         },
         note = note,
         version = version,
-        stockItemId = stockItemId
+        stockItemId = stockItemId,
+        resolved = resolvedReason?.let { code ->
+            FlagReason.entries.firstOrNull { it.code == code }
+                ?: FlagReason.OTHER
+        },
+        resolvedAt = resolvedAt?.toInstant(),
+        resolvedBy = resolvedBy
     )
 
     companion object {
         const val COLUMNS =
             "id,session_id,zone,zone_order,sort_order,title,help,is_required,state,na_reason," +
-                "flag_reason,note,version,stock_item_id"
+                "flag_reason,note,version,stock_item_id,resolved_reason,resolved_at,resolved_by"
     }
 }
 
@@ -182,6 +191,11 @@ class SupabasePreparationRepository(private val postgrest: Postgrest) : Preparat
         put("p_expected_version", task.version)
     }
 
+    override suspend fun resolve(task: PrepTask) = call("resolve_prep_flag") {
+        put("p_id", task.id)
+        put("p_expected_version", task.version)
+    }
+
     override suspend fun setNote(task: PrepTask, note: String) = call("update_prep_task_note") {
         put("p_id", task.id)
         put("p_note", note.trim().ifEmpty { null })
@@ -235,6 +249,19 @@ class SupabasePreparationRepository(private val postgrest: Postgrest) : Preparat
             put("p_property_id", villaId)
             put("p_zone", zone)
             put("p_direction", direction.step)
+        }
+
+    override suspend fun renameChecklistZone(villaId: String, zone: String, name: String) =
+        call("rename_prep_checklist_zone") {
+            put("p_property_id", villaId)
+            put("p_zone", zone)
+            put("p_name", name.trim())
+        }
+
+    override suspend fun deactivateChecklistZone(villaId: String, zone: String) =
+        call("deactivate_prep_checklist_zone") {
+            put("p_property_id", villaId)
+            put("p_zone", zone)
         }
 
     private fun JsonObjectBuilder.putChecklist(form: ChecklistForm) {

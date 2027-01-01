@@ -149,6 +149,26 @@ class StockTest {
     }
 
     @Test
+    fun `the home card and the stock list show the same products to buy again`() {
+        val categories = listOf(StockCategory("hyg", "Hygiène", 1, true))
+        val items = listOf(
+            TrackedItem(item("a", "Chlore"), qty("1"), StockLevel.LOW),
+            TrackedItem(item("b", "Savon"), qty("8"), StockLevel.AVAILABLE),
+            TrackedItem(item("c", "Papier toilette"), qty("0"), StockLevel.OUT),
+            TrackedItem(item("d", "Éponges"), qty("2"), StockLevel.LOW)
+        )
+        // Run out first, then low, each in the order of the list.
+        assertEquals(listOf("c", "a", "d"), items.toRestock().map { it.item.id })
+        val filter = StockFilter(restock = true)
+        assertTrue(filter.isActive)
+        assertEquals(
+            items.toRestock().map { it.item.id }.toSet(),
+            items.matching(filter, categories).map { it.item.id }.toSet()
+        )
+        assertTrue(listOf(items[1]).toRestock().isEmpty())
+    }
+
+    @Test
     fun `the form names what keeps it from being sent`() {
         val empty = StockItemForm(operationId = "op", categoryId = null, quantity = "1,5", target = "0")
         assertEquals(

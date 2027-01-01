@@ -63,6 +63,9 @@ sealed interface NotificationSubject {
 
     data object OfCashbox : NotificationSubject
 
+    /** Several products became low or ran out at once, after a quick inventory. */
+    data object OfRestock : NotificationSubject
+
     data class OfProduct(val itemId: String) : NotificationSubject
 
     data class OfMonth(val month: YearMonth) : NotificationSubject
@@ -82,6 +85,7 @@ fun subjectOf(
     productId != null -> NotificationSubject.OfProduct(productId)
     prep != null -> NotificationSubject.OfPreparation(prep)
     type == NotificationType.CASH_LOW -> NotificationSubject.OfCashbox
+    type == NotificationType.STOCK_LOW -> NotificationSubject.OfRestock
     type == NotificationType.MONTHLY_REPORT ->
         NotificationSubject.OfMonth(YearMonth.from(announcedOn).minusMonths(1))
     else -> null

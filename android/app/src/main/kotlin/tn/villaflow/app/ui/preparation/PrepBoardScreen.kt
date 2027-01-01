@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.CloseSummary
+import tn.villaflow.app.domain.PrepPoints
 import tn.villaflow.app.domain.PrepSession
 import tn.villaflow.app.domain.PrepTask
 import tn.villaflow.app.domain.PrepZone
@@ -51,6 +52,7 @@ import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
 import tn.villaflow.app.ui.components.VillaOutlinedButton
+import tn.villaflow.app.ui.day
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.theme.Tones
 
@@ -81,7 +83,13 @@ fun PrepBoardScreen(
             SectionTitle(stringResource(R.string.prep_progress_title))
             ProgressLine(state.progress)
         }
-        Flagged(state.flagged) { onZone(session.id, it.zone) }
+        Points(
+            state.points,
+            names = state.names,
+            canResolve = state.canResolve,
+            sending = state.sending,
+            onResolve = model::resolve
+        ) { onZone(session.id, it.zone) }
         Zones(state.zones) { onZone(session.id, it.name) }
         if (state.canAdd) {
             VillaOutlinedButton(
@@ -190,8 +198,82 @@ private fun Header(session: PrepSession, state: PrepScreenState, onEdit: () -> U
     }
 }
 
+/** "À traiter", each with its "Correction traitée" button, then "Traités": nothing is erased. */
 @Composable
-private fun Flagged(tasks: List<PrepTask>, onOpen: (PrepTask) -> Unit) {
+private fun Points(
+    points: PrepPoints,
+    names: Map<String, String>,
+    canResolve: Boolean,
+    sending: Set<String>,
+    onResolve: (PrepTask) -> Unit,
+    onOpen: (PrepTask) -> Unit
+) {
+    Flagged(points.toDeal, canResolve, sending, onResolve, onOpen)
+    Dealt(points.dealt, names, onOpen)
+}
+
+@Composable
+private fun Dealt(tasks: List<PrepTask>, names: Map<String, String>, onOpen: (PrepTask) -> Unit) {
+    if (tasks.isEmpty()) return
+    SectionCard(spacing = 4.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = Tones.GREEN.current.content,
+                modifier = Modifier.size(20.dp)
+            )
+            SectionTitle(stringResource(R.string.prep_dealt_title, tasks.size))
+        }
+        tasks.forEachIndexed { index, task ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { onOpen(task) }
+                    .heightIn(min = 56.dp)
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        task.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Explanation(
+                        listOfNotNull(task.zone, task.resolved?.let { stringResource(it.label) })
+                            .joinToString(" · ")
+                    )
+                    val at = task.resolvedAt?.day()?.shortDay()
+                    val who = task.resolvedBy?.let(names::get)
+                    if (at != null) {
+                        Explanation(
+                            if (who != null) {
+                                stringResource(R.string.prep_dealt_by, who, at)
+                            } else {
+                                stringResource(R.string.prep_dealt_on, at)
+                            }
+                        )
+                    }
+                }
+                Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Flagged(
+    tasks: List<PrepTask>,
+    canResolve: Boolean,
+    sending: Set<String>,
+    onResolve: (PrepTask) -> Unit,
+    onOpen: (PrepTask) -> Unit
+) {
     if (tasks.isEmpty()) return
     SectionCard(spacing = 4.dp) {
         Row(
@@ -233,6 +315,21 @@ private fun Flagged(tasks: List<PrepTask>, onOpen: (PrepTask) -> Unit) {
                     task.note?.let { Explanation(it) }
                 }
                 Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
+            }
+            if (canResolve) {
+                VillaOutlinedButton(
+                    onClick = { onResolve(task) },
+                    enabled = task.id !in sending,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 8.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.prep_resolve), maxLines = 1)
+                }
             }
         }
     }

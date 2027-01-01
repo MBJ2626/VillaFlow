@@ -28,6 +28,11 @@ class NotificationsTest {
             NotificationSubject.OfProduct("paper"),
             notification("n", NotificationType.STOCK_LOW, operation = null).copy(productId = "paper").subject
         )
+        // The summary of a quick inventory names no product: it opens the stock.
+        assertEquals(
+            NotificationSubject.OfRestock,
+            notification("n", NotificationType.STOCK_LOW, operation = null).subject
+        )
     }
 
     @Test

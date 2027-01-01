@@ -62,6 +62,7 @@ import tn.villaflow.app.domain.ShoppingForm
 import tn.villaflow.app.domain.ShoppingItem
 import tn.villaflow.app.domain.ShoppingPriority
 import tn.villaflow.app.domain.ShoppingState
+import tn.villaflow.app.domain.StockCountForm
 import tn.villaflow.app.domain.StockItem
 import tn.villaflow.app.domain.StockItemContent
 import tn.villaflow.app.domain.StockMovementForm
@@ -453,6 +454,9 @@ class FakeStock :
 
     override suspend fun record(form: StockMovementForm) =
         record("record ${form.operationId} ${form.kind} ${form.quantity}")
+
+    override suspend fun count(villaId: String, form: StockCountForm) =
+        record("count ${form.operationId} " + form.lines.joinToString { "${it.itemName}=${it.counted}" })
 
     override suspend fun reverse(movementId: String, reason: String, operationId: String) =
         record("reverse $movementId $reason")

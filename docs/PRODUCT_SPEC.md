@@ -398,3 +398,15 @@ Choix de Benja sur les six questions de l'audit (« 1A 2A 3B 4A 5B 6B ») :
 | Montant d'une dépense payée par la caisse modifié | La sortie de caisse liée est corrigée directement, sans contre-écriture ; l'historique garde l'ancien et le nouveau montant |
 | Inscriptions fermées sur `villaflow-dev` | Benja le vérifie lui-même dans Supabase ; pas d'essai de restauration en ligne pour l'instant |
 | Ordre des travaux | Corrections de l'audit d'abord ; « Préparer la villa » attend |
+
+### Décisions de la roadmap P1 / P2 du 19/12/2026
+
+Choix de Benja sur les cinq questions de l'étude de faisabilité (« 1A 2A 3A 4A 5A ») :
+
+| Sujet | Décision |
+|---|---|
+| Clôturer une préparation avec un point encore à traiter | Reste permis, avec le rappel du nombre de points restants (décision 2A de l'audit maintenue) |
+| Vocabulaire | « Point à traiter » et « problème », jamais « anomalie » ni « signalement » |
+| Notifications après un inventaire rapide | Une seule notification qui résume les produits passés en stock faible ou épuisé |
+| Inventaire saisi hors ligne | Le compte fait foi : la quantité comptée remplace le stock au moment de la synchronisation |
+| P2 (maintenance, kits, dépenses récurrentes) | Détaillé seulement après la livraison de P1 |

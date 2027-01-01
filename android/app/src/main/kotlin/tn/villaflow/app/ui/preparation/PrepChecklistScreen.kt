@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -79,16 +80,22 @@ fun PrepChecklistScreen(
     val submit by model.submit.collectAsStateWithLifecycle()
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by rememberSaveable { mutableStateOf(false) }
+    var editingZone by rememberSaveable { mutableStateOf<String?>(null) }
+    var removingZone by rememberSaveable { mutableStateOf(false) }
+    var addingZone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(submit.done) {
         if (submit.done) {
             editingId = null
             removing = false
+            editingZone = null
+            removingZone = false
+            addingZone = false
         }
     }
     TitledScreen(stringResource(R.string.checklist_title), onBack) {
         if (!state.loaded) return@TitledScreen LoadingRow()
         NextTimeNote()
-        if (editingId == null) PrepError(submit.error)
+        if (editingId == null && editingZone == null && !addingZone) PrepError(submit.error)
         state.zones.forEachIndexed { index, zone ->
             ZoneCard(
                 zone = zone,
@@ -97,6 +104,10 @@ fun PrepChecklistScreen(
                 canGoDown = index < state.zones.lastIndex,
                 busy = submit.busy,
                 onMoveZone = { model.moveZone(zone.name, it) },
+                onEditZone = {
+                    model.forgetError()
+                    editingZone = zone.name
+                },
                 onMove = model::move,
                 onEdit = {
                     model.forgetError()
@@ -119,6 +130,55 @@ fun PrepChecklistScreen(
             )
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.prep_add_task))
+        }
+        VillaOutlinedButton(
+            onClick = {
+                model.forgetError()
+                addingZone = true
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_add),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.checklist_zone_add))
+        }
+    }
+    if (addingZone) {
+        NewZoneDialog(
+            busy = submit.busy,
+            error = submit.error,
+            onSave = model::addZone,
+            onDismiss = { addingZone = false }
+        )
+    }
+    val zone = state.zones.firstOrNull { it.name == editingZone }
+    if (zone != null) {
+        ZoneDialog(
+            zone = zone.name,
+            busy = submit.busy,
+            error = submit.error,
+            onSave = { name ->
+                if (name.trim() == zone.name) editingZone = null else model.renameZone(zone.name, name)
+            },
+            onRemove = { removingZone = true },
+            onDismiss = { editingZone = null }
+        )
+        if (removingZone) {
+            ConfirmDialog(
+                title = stringResource(R.string.checklist_zone_remove_title, zone.name),
+                text = pluralStringResource(
+                    R.plurals.checklist_zone_remove_text,
+                    zone.items.size,
+                    zone.items.size
+                ),
+                confirm = stringResource(R.string.checklist_zone_remove),
+                onConfirm = { model.removeZone(zone.name) },
+                onDismiss = { removingZone = false }
+            )
         }
     }
     val items = state.zones.flatMap { it.items }
@@ -179,6 +239,7 @@ private fun ZoneCard(
     canGoDown: Boolean,
     busy: Boolean,
     onMoveZone: (MoveDirection) -> Unit,
+    onEditZone: () -> Unit,
     onMove: (PrepChecklistItem, MoveDirection) -> Unit,
     onEdit: (PrepChecklistItem) -> Unit,
     onProduct: (String) -> Unit
@@ -194,6 +255,14 @@ private fun ZoneCard(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).semantics { heading() }
             )
+            val editLabel = stringResource(R.string.checklist_zone_edit, zone.name)
+            IconButton(
+                onClick = onEditZone,
+                enabled = !busy,
+                modifier = Modifier.semantics { contentDescription = editLabel }
+            ) {
+                Icon(painterResource(R.drawable.ic_edit), contentDescription = null)
+            }
             MoveButtons(
                 up = stringResource(R.string.checklist_zone_up, zone.name),
                 down = stringResource(R.string.checklist_zone_down, zone.name),
@@ -289,6 +358,100 @@ private fun MoveButtons(
     ) {
         Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
     }
+}
+
+/** A new room, with its first task: a room without a task does not exist. */
+@Composable
+private fun NewZoneDialog(
+    busy: Boolean,
+    error: AppError?,
+    onSave: (name: String, firstTask: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var task by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.checklist_zone_new_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FormField(
+                    name,
+                    { name = it },
+                    stringResource(R.string.checklist_zone_name),
+                    capitalization = KeyboardCapitalization.Sentences,
+                    error = error.takeIf { it == AppError.ZONE_REQUIRED || it == AppError.ZONE_EXISTS }
+                )
+                FormField(
+                    task,
+                    { task = it },
+                    stringResource(R.string.checklist_zone_first_task),
+                    capitalization = KeyboardCapitalization.Sentences,
+                    help = stringResource(R.string.checklist_zone_first_task_help),
+                    error = error.takeIf { it == AppError.TITLE_REQUIRED }
+                )
+                PrepError(
+                    error.takeUnless {
+                        it == AppError.TITLE_REQUIRED ||
+                            it == AppError.ZONE_REQUIRED ||
+                            it == AppError.ZONE_EXISTS
+                    }
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name, task) }, enabled = !busy) {
+                Text(stringResource(R.string.prep_add_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+/** Renaming a room, or removing it from the checklist. */
+@Composable
+private fun ZoneDialog(
+    zone: String,
+    busy: Boolean,
+    error: AppError?,
+    onSave: (String) -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by rememberSaveable { mutableStateOf(zone) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.checklist_zone_edit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FormField(
+                    name,
+                    { name = it },
+                    stringResource(R.string.checklist_zone_name),
+                    capitalization = KeyboardCapitalization.Sentences,
+                    error = error.takeIf { it == AppError.ZONE_REQUIRED || it == AppError.ZONE_EXISTS }
+                )
+                PrepError(error.takeUnless { it == AppError.ZONE_REQUIRED || it == AppError.ZONE_EXISTS })
+                TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_remove),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.checklist_zone_remove),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name) }, enabled = !busy) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 /** Adding a task when [item] is null; changing it, or taking it off the list, otherwise. */

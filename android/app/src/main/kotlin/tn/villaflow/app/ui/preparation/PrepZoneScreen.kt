@@ -152,7 +152,7 @@ fun PrepZoneScreen(
                                 editing = what
                             }
                         },
-                        onClearFlag = { model.flag(task, null) },
+                        onClearFlag = { model.resolve(task) },
                         onBackToDo = { model.toggle(task) }
                     )
                 }
@@ -642,7 +642,7 @@ private fun TaskMenu(
                 onEdit(Editing.FLAG)
             }
             if (task.isFlagged) {
-                MenuItem(R.string.prep_menu_unflag, R.drawable.ic_close) {
+                MenuItem(R.string.prep_menu_unflag, R.drawable.ic_check) {
                     open = false
                     onClearFlag()
                 }

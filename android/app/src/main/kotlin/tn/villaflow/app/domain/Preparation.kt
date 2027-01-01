@@ -52,10 +52,28 @@ data class PrepTask(
     val note: String?,
     val version: Int,
     /** The product of the stock this task is about, copied from the checklist at the start. */
-    val stockItemId: String? = null
+    val stockItemId: String? = null,
+    /** A point dealt with ("Correction traitée") keeps its reason, who dealt with it and when. */
+    val resolved: FlagReason? = null,
+    val resolvedAt: Instant? = null,
+    val resolvedBy: String? = null
 ) {
     val isFlagged: Boolean get() = flag != null
+
+    val isResolved: Boolean get() = !isFlagged && resolved != null
+
+    /** What the phone shows until the server answers: the point moves to "Traités", nothing is lost. */
+    fun resolvedNow(by: String?, at: Instant): PrepTask =
+        if (flag == null) this else copy(flag = null, resolved = flag, resolvedAt = at, resolvedBy = by)
 }
+
+/** The points of a preparation: those still to deal with, and those dealt with, the latest first. */
+data class PrepPoints(val toDeal: List<PrepTask>, val dealt: List<PrepTask>)
+
+fun List<PrepTask>.points(): PrepPoints = PrepPoints(
+    toDeal = ordered().filter { it.isFlagged },
+    dealt = filter { it.isResolved }.sortedByDescending { it.resolvedAt }
+)
 
 /** What the server holds of the preparations of the villa. */
 data class PrepData(
@@ -257,8 +275,11 @@ interface PreparationRepository {
     /** Manager only. Fails with VERSION_CONFLICT if someone else changed the task first. */
     suspend fun setState(task: PrepTask, state: TaskState, naReason: String?)
 
-    /** Manager only. A null [reason] takes the flag off. */
+    /** Either member. Changing the reason of a point, or raising one; never called without a reason. */
     suspend fun flag(task: PrepTask, reason: FlagReason?)
+
+    /** Either member, also once the preparation is closed: the point is dealt with and kept. */
+    suspend fun resolve(task: PrepTask)
 
     /** Manager only. Blank clears the note. */
     suspend fun setNote(task: PrepTask, note: String)
@@ -280,4 +301,10 @@ interface PreparationRepository {
     suspend fun moveChecklistItem(item: PrepChecklistItem, direction: MoveDirection)
 
     suspend fun moveChecklistZone(villaId: String, zone: String, direction: MoveDirection)
+
+    /** Every active task of the room takes the new name. Fails with ZONE_EXISTS for another room's name. */
+    suspend fun renameChecklistZone(villaId: String, zone: String, name: String)
+
+    /** Every active task of the room leaves the checklist, deactivated; started preparations keep theirs. */
+    suspend fun deactivateChecklistZone(villaId: String, zone: String)
 }

@@ -158,14 +158,19 @@ fun List<TrackedItem>.summary() = StockSummary(
     out = count { it.level == StockLevel.OUT }
 )
 
-/** [level] null shows every product. */
+/** [level] null shows every product. [restock] keeps those low or run out, as the home card lists them. */
 data class StockFilter(
     val query: String = "",
     val level: StockLevel? = null,
-    val categoryId: String? = null
+    val categoryId: String? = null,
+    val restock: Boolean = false
 ) {
-    val isActive: Boolean get() = query.isNotBlank() || level != null || categoryId != null
+    val isActive: Boolean get() = query.isNotBlank() || level != null || categoryId != null || restock
 }
+
+/** The products to buy again: low or run out, those run out first. */
+fun List<TrackedItem>.toRestock(): List<TrackedItem> =
+    filter { it.level != StockLevel.AVAILABLE }.sortedBy { it.level != StockLevel.OUT }
 
 fun List<TrackedItem>.matching(filter: StockFilter, categories: List<StockCategory>): List<TrackedItem> {
     val words = filter.query.trim().searchable()
@@ -173,6 +178,7 @@ fun List<TrackedItem>.matching(filter: StockFilter, categories: List<StockCatego
     return filter { tracked ->
         val content = tracked.item.content
         (filter.level == null || tracked.level == filter.level) &&
+            (!filter.restock || tracked.level != StockLevel.AVAILABLE) &&
             (filter.categoryId == null || content.categoryId == filter.categoryId) &&
             (
                 words.isEmpty() ||

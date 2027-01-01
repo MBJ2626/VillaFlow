@@ -66,6 +66,7 @@ val AppError.message: Int
             AppError.DATE_INVALID -> R.string.error_date_invalid
             AppError.TIME_INVALID -> R.string.error_time_invalid
             AppError.ZONE_REQUIRED -> R.string.error_zone_required
+            AppError.ZONE_EXISTS -> R.string.error_zone_exists
             AppError.PREPARATION_ALREADY_OPEN -> R.string.error_preparation_already_open
             AppError.PREPARATION_CLOSED -> R.string.error_preparation_closed
             AppError.PREPARATION_NOT_CLOSED -> R.string.error_preparation_not_closed

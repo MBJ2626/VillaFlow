@@ -69,6 +69,9 @@ interface StockRepository {
     /** Sending the same [StockMovementForm.operationId] again records nothing new. */
     suspend fun record(form: StockMovementForm)
 
+    /** A quick inventory; sending the same [StockCountForm.operationId] again changes nothing. */
+    suspend fun count(villaId: String, form: StockCountForm)
+
     /** Undoes [movementId] with the opposite movement, dated today. */
     suspend fun reverse(movementId: String, reason: String, operationId: String)
 
