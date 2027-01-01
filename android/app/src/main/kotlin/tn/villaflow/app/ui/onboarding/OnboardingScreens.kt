@@ -3,7 +3,6 @@ package tn.villaflow.app.ui.onboarding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 @Composable
 fun NameScreen(model: OnboardingViewModel = hiltViewModel()) {
@@ -76,7 +76,7 @@ fun VillaChoiceScreen(invitations: List<ReceivedInvitation>, model: OnboardingVi
             SectionCard {
                 SectionTitle(stringResource(R.string.waiting_title))
                 Explanation(stringResource(R.string.waiting_explanation))
-                OutlinedButton(
+                VillaOutlinedButton(
                     onClick = model::checkInvitations,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

@@ -19,17 +19,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -80,6 +77,8 @@ import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
+import tn.villaflow.app.ui.components.VillaFilterChip
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.expenses.CategoryTile
 import tn.villaflow.app.ui.expenses.SourceBadge
@@ -202,7 +201,7 @@ private fun Spans(state: ReportsState, onShow: (Span) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             spans.forEach { (span, label) ->
-                FilterChip(state.span == span, { onShow(span) }, { Text(label) })
+                VillaFilterChip(state.span == span, { onShow(span) }, { Text(label) })
             }
         }
     } else {
@@ -230,7 +229,7 @@ private fun Filters(state: ReportsState, model: ReportsViewModel) {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilterChip(
+        VillaFilterChip(
             selected = state.span == Span.CUSTOM,
             onClick = { choosingDates = true },
             label = {
@@ -262,7 +261,7 @@ private fun Filters(state: ReportsState, model: ReportsViewModel) {
             OperationType.entries.map { it to stringResource(it.label) },
             filter.type
         ) { model.filter { copy(type = it) } }
-        FilterChip(
+        VillaFilterChip(
             selected = filter.includeVoided,
             onClick = { model.filter { copy(includeVoided = !includeVoided) } },
             label = { Text(stringResource(R.string.report_with_voided)) }
@@ -283,7 +282,7 @@ private fun <T> ChoiceChip(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
+        VillaFilterChip(
             selected = selected != null,
             onClick = { open = true },
             label = { Text(choices.firstOrNull { it.first == selected }?.second ?: name) },
@@ -545,12 +544,10 @@ private fun ExportBar(state: ReportsState, report: Report, onExport: (ExportForm
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val enabled = !report.isEmpty && state.exporting == null
-                OutlinedButton(
+                VillaOutlinedButton(
                     onClick = { onExport(ExportFormat.CSV) },
                     enabled = enabled,
                     shape = MaterialTheme.shapes.medium,
-                    colors =
-                    ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)
                 ) {
                     Text(

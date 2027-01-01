@@ -29,7 +29,10 @@ data class PrepSession(
     val state: PrepState,
     val closedAt: Instant?,
     val version: Int,
-    val createdAt: Instant
+    val createdAt: Instant,
+    /** When the tenant leaves: optional, never before the check-in, and no deadline for the tasks. */
+    val checkoutDate: LocalDate? = null,
+    val checkoutTime: LocalTime? = null
 ) {
     val isOpen: Boolean get() = state == PrepState.IN_PROGRESS
 }
@@ -135,22 +138,41 @@ fun List<PrepTask>.closeSummary() = CloseSummary(
 /** Negative once the arrival is past. */
 fun PrepSession.daysUntilCheckin(today: LocalDate): Long = ChronoUnit.DAYS.between(today, checkinDate)
 
-/** The new preparation, or the one being changed. The check-in is required and never in the past. */
+/**
+ * The new preparation, or the one being changed. The check-in is required and never in the past. The
+ * check-out is optional; when given, it comes after the check-in, and its time needs its date.
+ */
 data class PrepForm(
     val title: String = "",
     val checkinDate: LocalDate? = null,
     val checkinTime: LocalTime? = null,
-    val note: String = ""
+    val note: String = "",
+    val checkoutDate: LocalDate? = null,
+    val checkoutTime: LocalTime? = null
 ) {
     fun error(today: LocalDate): AppError? = when {
         checkinDate == null -> AppError.CHECKIN_DATE_REQUIRED
         checkinDate.isBefore(today) -> AppError.CHECKIN_DATE_PAST
+        checkoutTime != null && checkoutDate == null -> AppError.CHECKOUT_DATE_REQUIRED
+        checkoutDate != null && leavesBeforeArriving(checkinDate) -> AppError.CHECKOUT_BEFORE_CHECKIN
         else -> null
     }
 
+    private fun leavesBeforeArriving(checkin: LocalDate): Boolean {
+        val checkout = checkoutDate ?: return false
+        if (checkout != checkin) return checkout.isBefore(checkin)
+        return checkinTime != null && checkoutTime != null && !checkoutTime.isAfter(checkinTime)
+    }
+
     companion object {
-        fun of(session: PrepSession) =
-            PrepForm(session.title, session.checkinDate, session.checkinTime, session.note.orEmpty())
+        fun of(session: PrepSession) = PrepForm(
+            session.title,
+            session.checkinDate,
+            session.checkinTime,
+            session.note.orEmpty(),
+            session.checkoutDate,
+            session.checkoutTime
+        )
     }
 }
 

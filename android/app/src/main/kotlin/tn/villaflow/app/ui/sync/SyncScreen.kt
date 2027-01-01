@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaButton
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.relativeTo
 import tn.villaflow.app.ui.stocks.quantityText
@@ -123,7 +123,7 @@ private fun Refused(
         Entered(queued)
         ErrorMessage(queued.error ?: AppError.UNKNOWN)
         if (onSwitch != null) {
-            Button(
+            VillaButton(
                 onClick = onSwitch,
                 enabled = enabled,
                 shape = MaterialTheme.shapes.medium,

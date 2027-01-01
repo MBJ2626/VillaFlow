@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import tn.villaflow.app.domain.progress
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
+import tn.villaflow.app.ui.components.VillaButton
 import tn.villaflow.app.ui.theme.Tones
 
 /**
@@ -49,7 +49,7 @@ fun PrepCard(
         }
         if (open == null) {
             Explanation(stringResource(R.string.prep_card_none))
-            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            VillaButton(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.prep_new_title), fontWeight = FontWeight.SemiBold)
             }
             return@SectionCard
@@ -67,6 +67,13 @@ fun PrepCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            open.checkoutText()?.let { departure ->
+                Text(
+                    stringResource(R.string.home_departure, departure.replaceFirstChar(Char::lowercase)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         ProgressLine(tasks.progress(), Modifier.padding(top = 4.dp))
         if (flagged > 0) {
@@ -78,7 +85,7 @@ fun PrepCard(
                 )
             }
         }
-        Button(onClick = { onOpen(open.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        VillaButton(onClick = { onOpen(open.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.prep_resume), fontWeight = FontWeight.SemiBold)
         }
     }

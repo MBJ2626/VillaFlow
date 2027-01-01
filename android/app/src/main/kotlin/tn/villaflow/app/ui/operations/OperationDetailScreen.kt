@@ -19,7 +19,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +65,7 @@ import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.expenses.label as labelRes
 import tn.villaflow.app.ui.expenses.visual
 import tn.villaflow.app.ui.label
@@ -134,7 +134,7 @@ fun <T> OperationDetailScreen(
             )
             History(details.history, categories(details.operation), rate(details.operation))
             if (active) {
-                OutlinedButton(
+                VillaOutlinedButton(
                     onClick = {
                         model.clearError()
                         voiding = true

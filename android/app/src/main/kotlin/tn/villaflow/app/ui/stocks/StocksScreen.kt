@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,10 +37,15 @@ import tn.villaflow.app.domain.StockLevel
 import tn.villaflow.app.domain.TrackedItem
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
+import tn.villaflow.app.ui.components.SunFab
+import tn.villaflow.app.ui.components.VillaFilterChip
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.components.isLargeText
 import tn.villaflow.app.ui.expenses.SearchField
 import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
+import tn.villaflow.app.ui.theme.OutlineWidth
+import tn.villaflow.app.ui.theme.VillaTheme
 
 /** The stock tab: four counts that filter, search, categories, then the products (spec Stocks section 3). */
 @Composable
@@ -88,7 +90,7 @@ fun StocksScreen(
         item(key = "summary") { Summary(state) { level -> model.filter { copy(level = level) } } }
         item(key = "purchase") {
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                VillaOutlinedButton(
                     onClick = onShopping,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
@@ -103,7 +105,7 @@ fun StocksScreen(
                         maxLines = 1
                     )
                 }
-                OutlinedButton(
+                VillaOutlinedButton(
                     onClick = onPurchase,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
@@ -126,13 +128,13 @@ fun StocksScreen(
                     Modifier.horizontalScroll(rememberScrollState()).padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    VillaFilterChip(
                         selected = state.filter.categoryId == null,
                         onClick = { model.filter { copy(categoryId = null) } },
                         label = { Text(stringResource(R.string.stocks_all_categories)) }
                     )
                     state.usedCategories.forEach { category ->
-                        FilterChip(
+                        VillaFilterChip(
                             selected = state.filter.categoryId == category.id,
                             onClick = {
                                 model.filter {
@@ -174,13 +176,7 @@ fun StocksScreen(
 
 @Composable
 private fun AddProductButton(onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-        text = { Text(stringResource(R.string.stocks_add), fontWeight = FontWeight.Bold) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
-    )
+    SunFab(onClick, stringResource(R.string.stocks_add))
 }
 
 /** Tracked, available, low, out: each count is also the filter that shows those products. */
@@ -232,10 +228,7 @@ private fun SummaryTile(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLowest
         },
-        border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) accent else MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = BorderStroke(if (selected) OutlineWidth else 1.5.dp, VillaTheme.colors.ink),
         modifier =
         modifier
             .heightIn(min = 72.dp)

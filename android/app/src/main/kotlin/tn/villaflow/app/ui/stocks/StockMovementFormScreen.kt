@@ -3,7 +3,6 @@ package tn.villaflow.app.ui.stocks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.PrimaryButton
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaFilterChip
 import tn.villaflow.app.ui.operations.DateField
 import tn.villaflow.app.ui.operations.Notice
 
@@ -73,7 +73,7 @@ fun StockMovementFormScreen(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             form.kind.reasons.forEach { reason ->
-                FilterChip(
+                VillaFilterChip(
                     selected = form.reason == reason,
                     onClick = { model.edit { copy(reason = reason) } },
                     label = { Text(stringResource(reason.label)) }

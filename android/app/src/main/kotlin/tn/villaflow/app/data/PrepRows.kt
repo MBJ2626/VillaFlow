@@ -28,6 +28,8 @@ internal data class PrepSessionRow(
     val title: String,
     @SerialName("checkin_date") val checkinDate: String,
     @SerialName("checkin_time") val checkinTime: String? = null,
+    @SerialName("checkout_date") val checkoutDate: String? = null,
+    @SerialName("checkout_time") val checkoutTime: String? = null,
     val note: String? = null,
     val state: String,
     @SerialName("closed_at") val closedAt: String? = null,
@@ -44,11 +46,14 @@ internal data class PrepSessionRow(
         state = PrepState.entries.firstOrNull { it.code == state } ?: return null,
         closedAt = closedAt?.toInstant(),
         version = version,
-        createdAt = createdAt.toInstant()
+        createdAt = createdAt.toInstant(),
+        checkoutDate = checkoutDate?.let(LocalDate::parse),
+        checkoutTime = checkoutTime?.let(LocalTime::parse)
     )
 
     companion object {
-        const val COLUMNS = "id,title,checkin_date,checkin_time,note,state,closed_at,version,created_at"
+        const val COLUMNS =
+            "id,title,checkin_date,checkin_time,checkout_date,checkout_time,note,state,closed_at,version,created_at"
     }
 }
 
@@ -243,6 +248,8 @@ class SupabasePreparationRepository(private val postgrest: Postgrest) : Preparat
         put("title", form.title.trim())
         put("checkin_date", form.checkinDate?.toString())
         put("checkin_time", form.checkinTime?.toString().orEmpty())
+        put("checkout_date", form.checkoutDate?.toString())
+        put("checkout_time", form.checkoutTime?.toString().orEmpty())
         put("note", form.note.trim())
     }
 

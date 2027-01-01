@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +74,9 @@ import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
+import tn.villaflow.app.ui.components.SunFab
+import tn.villaflow.app.ui.components.VillaFilterChip
+import tn.villaflow.app.ui.components.villaTopBarColors
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.MonthMenu
 import tn.villaflow.app.ui.relativeTo
@@ -86,13 +87,13 @@ private val listWidth = 560.dp
 @Composable
 fun AddExpenseButton(onClick: () -> Unit) {
     val description = stringResource(R.string.expense_add_description)
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-        text = { Text(stringResource(R.string.expense_add), fontWeight = FontWeight.Bold) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier.semantics { contentDescription = description }
+    SunFab(
+        onClick,
+        stringResource(R.string.expense_add),
+        Modifier.semantics {
+            contentDescription =
+                description
+        }
     )
 }
 
@@ -115,13 +116,14 @@ fun ExpenseListScreen(
         floatingActionButton = { AddExpenseButton(onAdd) },
         topBar = {
             TopAppBar(
+                colors = villaTopBarColors(),
                 title = {
                     if (searching) {
                         SearchField(state.filter.query) { model.filter { copy(query = it) } }
                     } else {
                         Text(
                             stringResource(R.string.tab_expenses),
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineSmall,
                             modifier = Modifier.semantics { heading() }
                         )
                     }
@@ -247,13 +249,13 @@ private fun Filters(state: ExpenseListState, model: ExpenseListViewModel) {
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
+            VillaFilterChip(
                 selected = state.filter.source == null,
                 onClick = { model.filter { copy(source = null) } },
                 label = { Text(stringResource(R.string.list_all_sources)) }
             )
             FundingSource.entries.forEach { source ->
-                FilterChip(
+                VillaFilterChip(
                     selected = state.filter.source == source,
                     onClick = { model.filter { copy(source = if (this.source == source) null else source) } },
                     label = { Text(stringResource(source.visual.label)) },

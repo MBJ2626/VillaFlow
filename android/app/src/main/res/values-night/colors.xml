@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#0D1526</color>
+    <color name="splash_background">#0D1424</color>
     <color name="launcher_background">#0D1526</color>
     <color name="logo_house">#DCE8FF</color>
     <color name="logo_wave">#6F9BFF</color>
-    <color name="villa_sky_top">#12244A</color>
-    <color name="villa_sky_bottom">#2B4A80</color>
-    <color name="villa_sand">#5B5547</color>
-    <color name="villa_wall">#C9D3E6</color>
 </resources>

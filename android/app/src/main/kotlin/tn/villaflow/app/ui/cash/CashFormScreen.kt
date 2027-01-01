@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.components.SectionCard
+import tn.villaflow.app.ui.components.VillaFilterChip
 import tn.villaflow.app.ui.operations.AmountField
 import tn.villaflow.app.ui.operations.DateField
 import tn.villaflow.app.ui.operations.Notice
@@ -133,7 +133,7 @@ private fun <T> Choice(
         )
         FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             choices.forEach { (choice, name) ->
-                FilterChip(
+                VillaFilterChip(
                     selected = choice == selected,
                     onClick = { onSelect(choice) },
                     label = { Text(stringResource(name)) }

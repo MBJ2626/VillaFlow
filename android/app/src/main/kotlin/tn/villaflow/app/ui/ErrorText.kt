@@ -61,6 +61,8 @@ val AppError.message: Int
             AppError.MANAGER_ONLY -> R.string.error_manager_only
             AppError.CHECKIN_DATE_REQUIRED -> R.string.error_checkin_date_required
             AppError.CHECKIN_DATE_PAST -> R.string.error_checkin_date_past
+            AppError.CHECKOUT_DATE_REQUIRED -> R.string.error_checkout_date_required
+            AppError.CHECKOUT_BEFORE_CHECKIN -> R.string.error_checkout_before_checkin
             AppError.DATE_INVALID -> R.string.error_date_invalid
             AppError.TIME_INVALID -> R.string.error_time_invalid
             AppError.ZONE_REQUIRED -> R.string.error_zone_required

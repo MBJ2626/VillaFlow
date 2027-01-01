@@ -16,7 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +39,7 @@ import tn.villaflow.app.domain.searchable
 import tn.villaflow.app.ui.components.ErrorMessage
 import tn.villaflow.app.ui.components.Explanation
 import tn.villaflow.app.ui.components.FormField
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 /** The products a purchase brings in, each with its quantity, and a way to add one more. */
 @Composable
@@ -100,7 +100,7 @@ fun PurchaseLinesEditor(
             }
         }
         ErrorMessage(error)
-        OutlinedButton(
+        VillaOutlinedButton(
             onClick = { choosing = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {

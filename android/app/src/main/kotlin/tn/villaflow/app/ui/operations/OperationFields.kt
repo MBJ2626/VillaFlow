@@ -21,7 +21,6 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -57,11 +56,14 @@ import tn.villaflow.app.R
 import tn.villaflow.app.domain.AppError
 import tn.villaflow.app.domain.FundingSource
 import tn.villaflow.app.domain.PaymentMethod
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.expenses.label
 import tn.villaflow.app.ui.expenses.visual
 import tn.villaflow.app.ui.message
 import tn.villaflow.app.ui.relativeTo
+import tn.villaflow.app.ui.theme.OutlineWidth
 import tn.villaflow.app.ui.theme.Tones
+import tn.villaflow.app.ui.theme.VillaTheme
 import tn.villaflow.app.ui.villaToday
 
 /** The figure people look at first, so the largest thing on the screen. */
@@ -122,8 +124,8 @@ fun SourceCard(
         shape = MaterialTheme.shapes.medium,
         color = if (selected) tone.container else colors.surfaceContainerLowest,
         border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) tone.content else colors.outlineVariant
+            if (selected) OutlineWidth else 1.5.dp,
+            if (selected) VillaTheme.colors.ink else colors.outlineVariant
         )
     ) {
         Column(
@@ -183,7 +185,7 @@ fun Notice(text: String, action: String? = null, onAction: () -> Unit = {}) {
 @Composable
 fun DateField(date: LocalDate, onChange: (LocalDate) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(
+    VillaOutlinedButton(
         onClick = { choosing = true },
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)

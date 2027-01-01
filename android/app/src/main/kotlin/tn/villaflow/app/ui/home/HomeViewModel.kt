@@ -15,7 +15,9 @@ import tn.villaflow.app.domain.CurrentVilla
 import tn.villaflow.app.domain.Dashboard
 import tn.villaflow.app.domain.PrepData
 import tn.villaflow.app.domain.SessionStore
+import tn.villaflow.app.domain.StockLevel
 import tn.villaflow.app.domain.Synchronizer
+import tn.villaflow.app.domain.TrackedItem
 import tn.villaflow.app.domain.VillaData
 import tn.villaflow.app.domain.VillaOverview
 import tn.villaflow.app.domain.dashboard
@@ -32,6 +34,12 @@ data class HomeState(
     val categories: List<Category> get() = data?.categories.orEmpty()
     val prep: PrepData get() = data?.prep ?: PrepData()
     val unread: Int get() = data?.notifications.orEmpty().count { !it.isRead }
+
+    /** Products low or run out, those run out first. */
+    val restock: List<TrackedItem>
+        get() = data?.stock?.tracked().orEmpty()
+            .filter { it.level != StockLevel.AVAILABLE }
+            .sortedBy { it.level != StockLevel.OUT }
     val isCashLow: Boolean
         get() = board != null && lowThreshold != null && board.cashBalance < lowThreshold
 }

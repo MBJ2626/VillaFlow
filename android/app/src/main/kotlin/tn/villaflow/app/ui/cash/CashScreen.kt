@@ -10,15 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,9 +40,11 @@ import tn.villaflow.app.ui.LocalMoney
 import tn.villaflow.app.ui.RateNote
 import tn.villaflow.app.ui.components.EmptyState
 import tn.villaflow.app.ui.components.Explanation
-import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.SectionTitle
+import tn.villaflow.app.ui.components.VillaButton
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.components.isLargeText
+import tn.villaflow.app.ui.home.InkOnSun
 import tn.villaflow.app.ui.label
 import tn.villaflow.app.ui.operations.MonthMenu
 import tn.villaflow.app.ui.operations.OperationRow
@@ -51,7 +52,10 @@ import tn.villaflow.app.ui.operations.RefreshableScreen
 import tn.villaflow.app.ui.operations.cardRows
 import tn.villaflow.app.ui.relativeTo
 import tn.villaflow.app.ui.sync.WaitingBadge
+import tn.villaflow.app.ui.theme.ArchShape
 import tn.villaflow.app.ui.theme.Tones
+import tn.villaflow.app.ui.theme.VillaTheme
+import tn.villaflow.app.ui.theme.boldFrame
 
 @Composable
 fun CashScreen(
@@ -111,47 +115,59 @@ fun CashScreen(
     }
 }
 
+/** The balance on the yellow arch, as on the boards of direction D: the same in both themes. */
 @Composable
 private fun Balance(balance: BigDecimal, lowThreshold: BigDecimal?) {
     val money = LocalMoney.current
-    SectionCard {
-        Column(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Explanation(stringResource(R.string.cash_balance))
-            Text(
-                money.full(money.today(balance)),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            if (lowThreshold != null) {
-                val tone = Tones.AMBER.current
-                Row(
-                    Modifier
-                        .background(tone.container, MaterialTheme.shapes.small)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(painterResource(R.drawable.ic_warning), null, Modifier.size(18.dp), tone.content)
-                    Text(
-                        stringResource(R.string.cash_low, money.full(money.today(lowThreshold))),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = tone.content
-                    )
-                }
+    val arch = ArchShape()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .boldFrame(arch, InkOnSun, VillaTheme.colors.shadow)
+            .clip(arch)
+            .background(VillaTheme.colors.sun)
+            .padding(start = 20.dp, end = 20.dp, top = 44.dp, bottom = 20.dp)
+            .semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            stringResource(R.string.cash_balance),
+            style = MaterialTheme.typography.bodyLarge,
+            color = InkOnSun
+        )
+        Text(
+            money.full(money.today(balance)),
+            style = MaterialTheme.typography.displaySmall,
+            color = InkOnSun,
+            textAlign = TextAlign.Center
+        )
+        if (lowThreshold != null) {
+            Row(
+                Modifier
+                    .background(Color.White, MaterialTheme.shapes.small)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(painterResource(R.drawable.ic_warning), null, Modifier.size(18.dp), LowOnSun)
+                Text(
+                    stringResource(R.string.cash_low, money.full(money.today(lowThreshold))),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = LowOnSun
+                )
             }
         }
     }
 }
 
+/** The warning on the yellow arch, on white: contrast above 6:1. */
+private val LowOnSun = Color(0xFF8A4B00)
+
 @Composable
 private fun Actions(onAdd: (MovementType) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        VillaButton(
             onClick = { onAdd(MovementType.TOP_UP) },
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
@@ -180,7 +196,7 @@ private fun Actions(onAdd: (MovementType) -> Unit) {
 
 @Composable
 private fun OtherAction(@StringRes label: Int, modifier: Modifier, onClick: () -> Unit) {
-    OutlinedButton(
+    VillaOutlinedButton(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.heightIn(min = 48.dp)

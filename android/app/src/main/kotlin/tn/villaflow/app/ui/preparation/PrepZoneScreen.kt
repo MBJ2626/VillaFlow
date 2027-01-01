@@ -21,12 +21,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -74,6 +72,8 @@ import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaFilterChip
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 import tn.villaflow.app.ui.operations.ReceiptPicker
 import tn.villaflow.app.ui.operations.ReceiptThumbnail
 import tn.villaflow.app.ui.operations.ReceiptViewer
@@ -159,7 +159,7 @@ fun PrepZoneScreen(
             }
         }
         if (state.canAdd) {
-            OutlinedButton(
+            VillaOutlinedButton(
                 onClick = {
                     model.forgetError()
                     adding = true
@@ -775,7 +775,7 @@ fun AddTaskDialog(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         zones.forEach { name ->
-                            FilterChip(selected = name == zone, onClick = {
+                            VillaFilterChip(selected = name == zone, onClick = {
                                 zone = name
                             }, label = { Text(name) })
                         }

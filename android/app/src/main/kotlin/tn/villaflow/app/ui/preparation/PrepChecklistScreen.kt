@@ -17,12 +17,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +60,8 @@ import tn.villaflow.app.ui.components.FormField
 import tn.villaflow.app.ui.components.LoadingRow
 import tn.villaflow.app.ui.components.SectionCard
 import tn.villaflow.app.ui.components.TitledScreen
+import tn.villaflow.app.ui.components.VillaFilterChip
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 private const val NEW = "new"
 
@@ -105,7 +105,7 @@ fun PrepChecklistScreen(
                 onProduct = onProduct
             )
         }
-        OutlinedButton(
+        VillaOutlinedButton(
             onClick = {
                 model.forgetError()
                 editingId = NEW
@@ -341,7 +341,9 @@ private fun ChecklistDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     zones.forEach { name ->
-                        FilterChip(selected = name == zone, onClick = { zone = name }, label = { Text(name) })
+                        VillaFilterChip(selected = name == zone, onClick = {
+                            zone = name
+                        }, label = { Text(name) })
                     }
                 }
                 Row(
@@ -401,7 +403,7 @@ private fun ProductPicker(products: List<StockItem>, selected: String?, onSelect
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Box {
-            OutlinedButton(onClick = {
+            VillaOutlinedButton(onClick = {
                 open = true
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(

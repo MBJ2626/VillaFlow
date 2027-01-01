@@ -1,5 +1,6 @@
 package tn.villaflow.app.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +33,7 @@ import tn.villaflow.app.domain.Currency
 import tn.villaflow.app.domain.Member
 import tn.villaflow.app.domain.Role
 import tn.villaflow.app.domain.SessionState
+import tn.villaflow.app.domain.ThemeChoice
 import tn.villaflow.app.domain.Villa
 import tn.villaflow.app.domain.formatAmount
 import tn.villaflow.app.domain.loginOf
@@ -53,6 +55,7 @@ import tn.villaflow.app.ui.home.OverviewState
 import tn.villaflow.app.ui.home.PendingInvitationRow
 import tn.villaflow.app.ui.home.VillaViewModel
 import tn.villaflow.app.ui.label
+import tn.villaflow.app.ui.theme.VillaTheme
 import tn.villaflow.app.ui.update.UpdateViewModel
 
 @Composable
@@ -93,6 +96,7 @@ fun SettingsScreen(
                 onHistory
             )
         }
+        ThemeCard()
         CurrencyCard()
         UpdateCard()
         SectionCard {
@@ -150,6 +154,55 @@ private fun UpdateCard(model: UpdateViewModel = hiltViewModel()) {
     }
 }
 
+/** For this phone. Automatic follows the dark mode of the phone, even when it changes in the evening. */
+@Composable
+private fun ThemeCard(model: ThemeViewModel = hiltViewModel()) {
+    val chosen by model.choice.collectAsStateWithLifecycle()
+    SectionCard {
+        SectionTitle(stringResource(R.string.theme_title))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ThemeChoice.entries.forEach { choice ->
+                SegmentedButton(
+                    selected = choice == chosen,
+                    onClick = { model.choose(choice) },
+                    shape = SegmentedButtonDefaults.itemShape(choice.ordinal, ThemeChoice.entries.size),
+                    colors = villaSegmentedColors(),
+                    border = villaSegmentedBorder(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    // Three words side by side: the yellow says which one is chosen.
+                    icon = {},
+                    label = {
+                        Text(
+                            stringResource(
+                                when (choice) {
+                                    ThemeChoice.LIGHT -> R.string.theme_light
+                                    ThemeChoice.DARK -> R.string.theme_dark
+                                    ThemeChoice.SYSTEM -> R.string.theme_system
+                                }
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                )
+            }
+        }
+        Explanation(stringResource(R.string.theme_text))
+    }
+}
+
+@Composable
+private fun villaSegmentedColors() = SegmentedButtonDefaults.colors(
+    activeContainerColor = VillaTheme.colors.sun,
+    activeContentColor = VillaTheme.colors.onSun,
+    activeBorderColor = VillaTheme.colors.ink,
+    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+    inactiveBorderColor = VillaTheme.colors.ink
+)
+
+@Composable
+private fun villaSegmentedBorder() = BorderStroke(1.5.dp, VillaTheme.colors.ink)
+
 /** Only for the person who chooses, on this phone. */
 @Composable
 private fun CurrencyCard(model: MoneyViewModel = hiltViewModel()) {
@@ -163,6 +216,8 @@ private fun CurrencyCard(model: MoneyViewModel = hiltViewModel()) {
                     selected = currency == state.currency,
                     onClick = { model.choose(currency) },
                     shape = SegmentedButtonDefaults.itemShape(currency.ordinal, Currency.entries.size),
+                    colors = villaSegmentedColors(),
+                    border = villaSegmentedBorder(),
                     modifier = Modifier.heightIn(min = 48.dp),
                     label = {
                         Text(

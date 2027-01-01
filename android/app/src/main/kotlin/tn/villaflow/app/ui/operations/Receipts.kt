@@ -33,13 +33,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +77,8 @@ import kotlinx.coroutines.withContext
 import tn.villaflow.app.R
 import tn.villaflow.app.domain.DraftReceipt
 import tn.villaflow.app.ui.components.ErrorMessage
+import tn.villaflow.app.ui.components.VillaButton
+import tn.villaflow.app.ui.components.VillaOutlinedButton
 
 private const val PDF = "application/pdf"
 private const val MAX_ZOOM = 5f
@@ -151,23 +151,23 @@ fun ReceiptPicker(
         }
         val cameraButton = Modifier.fillMaxWidth().heightIn(min = if (prominent) 52.dp else 48.dp)
         if (prominent) {
-            Button(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
+            VillaButton(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
                 IconAndText(R.drawable.ic_camera, takeText)
             }
         } else {
-            OutlinedButton(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
+            VillaOutlinedButton(takePhoto, cameraButton, !importing, MaterialTheme.shapes.medium) {
                 IconAndText(R.drawable.ic_camera, takeText)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            VillaOutlinedButton(
                 onClick = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 enabled = !importing,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
             ) { IconAndText(R.drawable.ic_image, stringResource(R.string.receipt_gallery)) }
             if (documents) {
-                OutlinedButton(
+                VillaOutlinedButton(
                     onClick = { pdfs.launch(arrayOf(PDF)) },
                     enabled = !importing,
                     shape = MaterialTheme.shapes.medium,
