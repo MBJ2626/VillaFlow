@@ -158,6 +158,18 @@ private fun Header(session: PrepSession, state: PrepScreenState, onEdit: () -> U
                     fontWeight = FontWeight.SemiBold
                 )
                 if (session.isOpen) Explanation(session.countdown(state.today))
+                session.checkoutText()?.let { departure ->
+                    Text(
+                        stringResource(R.string.prep_departure),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Text(
+                        departure,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
         session.note?.let { Explanation(it) }

@@ -82,6 +82,14 @@ fun PrepSession.checkinText(): String = checkinTime?.let {
     stringResource(R.string.prep_checkin_at, checkinDate.longDay(), it.hourText())
 } ?: checkinDate.longDay()
 
+/** The check-out in the same words, or null when none was given. */
+@Composable
+fun PrepSession.checkoutText(): String? {
+    val date = checkoutDate ?: return null
+    return checkoutTime?.let { stringResource(R.string.prep_checkin_at, date.longDay(), it.hourText()) }
+        ?: date.longDay()
+}
+
 /** "Aujourd'hui", "Demain", "Dans 4 jours", "Passée depuis 2 jours". */
 @Composable
 fun PrepSession.countdown(today: LocalDate): String {

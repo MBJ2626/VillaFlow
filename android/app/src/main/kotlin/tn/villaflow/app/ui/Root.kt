@@ -417,7 +417,7 @@ private fun VillaNavHost(
                     onNewPreparation = dropUnlessResumed { navigation.navigate(PrepEdit()) },
                     onPastPreparations = dropUnlessResumed { navigation.navigate(PrepPast) },
                     onStocks = { navigation.openTab(Tab.STOCKS) },
-                    onPurchase = dropUnlessResumed { navigation.navigate(ExpenseEdit()) },
+                    onShopping = dropUnlessResumed { navigation.navigate(ShoppingList()) },
                     onReimburse = dropUnlessResumed { navigation.navigate(ReimbursementEdit()) },
                     onTopUp = dropUnlessResumed { navigation.navigate(MovementEdit()) }
                 )

@@ -64,7 +64,7 @@ data class HomeActions(
     val onNewPreparation: () -> Unit,
     val onPastPreparations: () -> Unit,
     val onStocks: () -> Unit,
-    val onPurchase: () -> Unit,
+    val onShopping: () -> Unit,
     val onReimburse: () -> Unit,
     val onTopUp: () -> Unit
 )
