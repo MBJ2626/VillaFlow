@@ -16,7 +16,7 @@ create function t.body() returns text language sql security definer as $$
 create function t.qty(p_item text) returns numeric language sql security definer as $$
   select private.stock_quantity(t.id(p_item)) $$;
 create function t.moves() returns bigint language sql security definer as $$
-  select count(*) from public.stock_movements where reason = 'count' $$;
+  select count(*) from public.stock_movements where reason = 'count' and property_id = t.id('villa') $$;
 create function t.count(p_op uuid, variadic p_lines text[]) returns jsonb language sql as $$
   select public.record_stock_count(jsonb_build_object(
     'property_id', t.id('villa'), 'movement_date', current_date::text, 'comment', 'Inventaire rapide',
